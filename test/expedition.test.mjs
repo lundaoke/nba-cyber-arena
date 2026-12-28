@@ -45,12 +45,12 @@ test('shield excludes selected player from loss; card consumption and no invalid
  const old=structuredClone(s);await assert.rejects(expeditionAction(s,{revision:s.revision-1,type:'play'}));assert.deepEqual(s,old);
  s=await act(s,'play',{}, {runner:fake(1,2)});assert.ok(s.roster.includes(id));assert.equal(s.shielded,null);
 });
-test('summon replaces same identity on all future Bosses and consumes only on success',async()=>{
+test('summon replaces same identity on early future Bosses, retains final mirror, consumes only on success',async()=>{
  let s;
  for(let i=1;i<200;i++){s=await draft(i);if(s.route.some(r=>r.bossId==='bulls-1996'))break}
  assert.ok(s.route.some(r=>r.bossId==='bulls-1996'));s.cards.summon=1;
  const initial=structuredClone(s);s=await act(s,'summon',{id:'Jordan',bossId:'bulls-1996'});
- assert.equal(s.cards.summon,0);assert.ok(s.roster.includes('Jordan'));assert.ok(Object.values(s.bosses).every(b=>!b.members.includes('Jordan')));
+ assert.equal(s.cards.summon,0);assert.ok(s.roster.includes('Jordan'));assert.ok(!s.bosses['bulls-1996'].members.includes('Jordan'));assert.ok(s.bosses[s.route.at(-1).bossId].members.includes('Jordan'));
  let bad=structuredClone(initial);bad.bosses['bulls-1996'].reserves=[];
  const frozen=structuredClone(bad);await assert.rejects(act(bad,'summon',{id:'Jordan',bossId:'bulls-1996'}));assert.deepEqual(bad,frozen);
 });
@@ -135,4 +135,19 @@ test('random event arbitration: one per regular match, early nine only, guest ha
   assert.equal(q.matches[0].events.length,1);assert.ok(q.events.used.includes('air'));assert.equal(p.r[0],orig.r[0]+9);assert.deepEqual(q.pool['Dr J'],orig);found=true;
  }
  assert.ok(found)
+});
+test('late identity mirror uses distinct IDs, preserves legend roster, optional true-body card and 5% variation',async()=>{
+ let s=await draft(45);
+ const final=s.route.at(-1).bossId;s.cards.summon=1;
+ s=await act(s,'summon',{bossId:final,id:'Jordan'});
+ assert.ok(s.bosses[final].members.includes('Jordan'));
+ for(let i=0;i<11;i++){s=await act(s,'play',{}, {runner:fake(0,1)});s=await claim(s)}
+ assert.equal(s.round,11);const original=structuredClone(s.pool.Jordan);const m=expeditionView(s).mirrors.find(p=>p.ownId==='Jordan');assert.ok(m);
+ s.cards.real=1;s=await act(s,'real',{id:'Jordan'});assert.equal(s.cards.real,1);assert.equal(expeditionView(s).mirrors.find(p=>p.ownId==='Jordan').trueSide,0);
+ let match;
+ s=await act(s,'play',{}, {runner:async args=>{match=args.teams;return fake(0,1)(args)}});
+ assert.equal(s.cards.real,0);assert.equal(s.phase,'won');const r=match[0].find(p=>p.n==='Jordan'),c=match[1].find(p=>identity(p)===identity(r));
+ assert.equal(r.mirrorRole,'real');assert.equal(c.mirrorRole,'clone');assert.notEqual(c.n,r.n);assert.equal(c.portraitId,'Jordan');
+ for(let i=0;i<4;i++)assert.ok(Math.abs(Math.abs(c.r[i]/r.r[i]-1)-.05)<.012);
+ assert.deepEqual(s.pool.Jordan,original);assert.equal(new Set(match.flat().map(p=>p.n)).size,match.flat().length);
 });
