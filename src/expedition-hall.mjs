@@ -1,6 +1,7 @@
 /** Read-only Hall of Fame over committed Expedition records. No replay, seed,
  * future route, raw ratings, or live-game state appears in the public result. */
 import {gameMvp,campaignMvp} from './mode-awards.mjs';
+import {validPlayingTime} from './spatial-record.mjs';
 import {expeditionChallengeProgress,expeditionChallengeCatalog} from './expedition-challenges.mjs';
 const VERSION=1;
 const guest='favor-lebron-michael-curry';
@@ -25,7 +26,7 @@ function statsSide(m,side,refByCanonical){
  const rows=[];
  for(let i=0;i<stats.length;i++){
   const p=stats[i],card=roster.find(c=>id(c)===p?.n);
-  if(!card||!int(seconds[i])||fields.some(f=>!int(p?.[f])))return null;
+  if(!card||!validPlayingTime(seconds[i],m.result.simulation)||fields.some(f=>!int(p?.[f])))return null;
   if(seconds[i]===0&&fields.some(f=>p[f]>0))return null;
   rows.push({stat:p,card,player:playerCard(card,refByCanonical.get(identity(card))),seconds:seconds[i]});
  }

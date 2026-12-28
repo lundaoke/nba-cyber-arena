@@ -41,9 +41,12 @@
 <section class="panel" id="coach-settings"><div class="panel-title"><div><h3>安排教练</h3></div><span class="tag">真人 / AI</span></div><div id="seat-list"></div><button id="coach-model-open" type="button" class="secondary">模型设置（可选）</button></section></div>
       <section class="panel" id="format-panel" aria-labelledby="format-title">
         <div class="panel-title"><h3 id="format-title">比赛形式</h3></div>
-        <div class="coach-grid">      <label>对抗赛制（仅两队）<select id="series-best-of"><option value="0">常规单场 / 循环赛</option><option value="3">三局两胜</option><option value="5">五局三胜</option><option value="7">七局四胜</option></select></label>
+        <div class="coach-grid">
+          <label>比赛引擎<select id="simulation" aria-describedby="simulation-help"><option value="classic">经典 · 回合模拟</option><option value="spatial">空间 · 全场追踪</option></select></label>
+          <label>对抗赛制（仅两队）<select id="series-best-of"><option value="0">常规单场 / 循环赛</option><option value="3">三局两胜</option><option value="5">五局三胜</option><option value="7">七局四胜</option></select></label>
       <label id="series-pause-wrap" class="check" hidden><input id="pause-between" type="checkbox" checked> 系列赛每场结束后暂停</label>
-</div>
+        </div>
+        <p class="muted" id="simulation-help">空间模式按球员位置模拟比赛，赛后可回看跑位与球路。回放会占用更多本机存储空间。</p>
       </section>
       <section class="panel" aria-labelledby="rules-title" data-advanced-only>
         <div class="panel-title"><div><h3 id="rules-title">对抗与判罚</h3></div><span class="tag" id="rules-lock-caption">开始选秀后锁定</span></div>

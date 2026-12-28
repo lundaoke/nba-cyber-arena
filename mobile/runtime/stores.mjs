@@ -3,7 +3,7 @@ import {aggregateExpeditionHall,lineupHallCandidate} from '../../src/expedition-
 import {expeditionChallengeCatalog,expeditionChallengeProgress} from '../../src/expedition-challenges.mjs';
 import { database } from '../../src/data.mjs';
 import { validateStored } from '../../src/custom-player.mjs';
-import { makeRecord, historySummary, ID_PATTERN } from '../../src/history-store.mjs';
+import { makeRecord, historySummary, ID_PATTERN, spatialMatchReplay } from '../../src/history-store.mjs';
 import { EXPEDITION_VERSION, createExpedition, expeditionAction, expeditionView, expeditionTemplates, expeditionPoolOptions } from '../../src/expedition.mjs';
 
 const runId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -60,7 +60,7 @@ function view({id,createdAt,updatedAt,state}){
   return {id,createdAt,updatedAt,...expeditionView(state)};
 }
 function summary({id,updatedAt,state:s}){
-  return {id,updatedAt,phase:s.phase,...(s.heartMode?{heartMode:true,hearts:s.hearts,heartLimit:s.heartLimit}:{}),round:s.round+1,seed:s.seed,played:s.matches.length,roster:s.roster.length,poolPreset:s.poolPreset??'all',challenge:s.challenge?.id??null,challengeStatus:expeditionChallengeProgress(s)?.status??null};
+  return {id,updatedAt,phase:s.phase,...(s.simulation==='spatial'?{simulation:'spatial'}:{}),...(s.heartMode?{heartMode:true,hearts:s.hearts,heartLimit:s.heartLimit}:{}),round:s.round+1,seed:s.seed,played:s.matches.length,roster:s.roster.length,poolPreset:s.poolPreset??'all',challenge:s.challenge?.id??null,challengeStatus:expeditionChallengeProgress(s)?.status??null};
 }
 function checkId(id){
   if(typeof id!=='string'||!runId.test(id))throw error('无效征途ID',404);
@@ -100,7 +100,7 @@ function expeditions(db){
     async create(input={}){
       const id=randomUUID(),stamp=now();
       const seed=input.seed??(crypto.getRandomValues(new Uint32Array(1))[0]||1);
-      const state=createExpedition({seed,difficulty:input.difficulty,rules:input.rules,template:input.template,poolPreset:input.poolPreset,challenge:input.challenge,opponentBoostEnabled:input.opponentBoostEnabled,heartMode:true,seriesFormat:input.seriesFormat??'auto',conquestEnabled:input.conquestEnabled??false});
+      const state=createExpedition({seed,difficulty:input.difficulty,rules:input.rules,simulation:input.simulation,template:input.template,poolPreset:input.poolPreset,challenge:input.challenge,opponentBoostEnabled:input.opponentBoostEnabled,heartMode:true,seriesFormat:input.seriesFormat??'auto',conquestEnabled:input.conquestEnabled??false});
       const row={id,createdAt:stamp,updatedAt:stamp,state},result=view(row);
       await db.update(['runs','runList'],id,(_,tx)=>{
         tx.add('runs',id,row);
@@ -114,6 +114,10 @@ function expeditions(db){
       if(!Number.isSafeInteger(index)||index<0)throw error('比赛不存在',404);
       const match=await db.get('replays',[id,index]);
       if(!match)throw error('比赛不存在',404);
+      if(match.result?.simulation==='spatial'){
+        try{return spatialMatchReplay(match)}
+        catch{throw error('空间回放损坏或不可读，征途进度已保留')}
+      }
       return match;
     },
     async action(id,input){

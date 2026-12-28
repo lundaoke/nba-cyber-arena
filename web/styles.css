@@ -726,3 +726,73 @@ td .avatar-name{vertical-align:middle}
 #home .mode-copy{gap:2px}
 @media(min-width:850px){#home .mode-entry{min-height:178px}}
 @media(max-width:600px){#home .mode-entry{min-height:78px;padding:10px 12px}#home .home-heading{margin-bottom:10px}.app-help-trigger{font-size:13px;min-height:40px;padding:6px 9px}.masthead>div:nth-child(2){min-width:0}}
+
+/* Shared full-court tracker. Keep the scoreboard and controls stationary while names change. */
+.tracking,.court-replay{
+  --court-home:#ffc27e;--court-away:#7ee2d4;
+  width:100%;min-width:0;max-width:850px;margin-inline:auto;
+}
+.tracking{overflow:hidden;border:1px solid #455553;border-radius:12px;background:#162224;font-variant-numeric:tabular-nums}
+.tracking-score,.tracking-bar,.tracking-info,.tracking-players,.replay-controls{display:grid;align-items:center;gap:8px}
+.tracking-score{grid-template-columns:minmax(0,1fr) 2em auto 2em minmax(0,1fr);text-align:center;padding:8px 12px;background:#101819;font-size:clamp(21px,3vw,32px);line-height:1.3}
+.tracking-score strong{font-size:clamp(12px,1.5vw,16px)}
+.tracking-score strong,.tracking-plan,.tracking-actor,.tracking-name span{overflow:hidden;min-width:0;text-overflow:ellipsis;white-space:nowrap}
+.tracking-score strong:first-child,.tracking-score b:first-of-type{color:var(--court-home)}
+.tracking-score strong:last-child,.tracking-score b:last-of-type{color:var(--court-away)}
+.tracking-score span{font:700 15px/1.3 ui-monospace,monospace;color:#fff;white-space:nowrap}
+.tracking-info{grid-template-columns:minmax(0,1fr) auto;padding:5px 12px;background:#223030;color:#eddfcc;font-size:13px;min-height:31px}
+.tracking[data-offense="0"] .tracking-plan{color:var(--court-home)}
+.tracking[data-offense="1"] .tracking-plan{color:var(--court-away)}
+.tracking-clock{color:#b7d8d4;white-space:nowrap}
+.tracking-clock.urgent{color:#ff9587}
+.tracking-stage{position:relative;background:#31231e}
+.tracking-floor{display:block;width:100%;height:auto}
+.tracking-missing{position:absolute;inset:0;display:grid;place-content:center;color:#ffdfbd}
+.tracking .side-0{--club:var(--court-home)}
+.tracking .side-1{--club:var(--court-away)}
+.tracking-routes{display:none}
+.show-routes .tracking-routes{display:block}
+.tracking-route{stroke:var(--club);stroke-width:3;fill:none}
+.tracking-route line{stroke-dasharray:9 7;opacity:.92}
+.tracking-player text{fill:#111c20;font:800 23px/1 system-ui;pointer-events:none}
+.tracking-body{fill:var(--club);stroke:#172224;stroke-width:3}
+.tracking-halo{stroke:#fff;stroke-width:3;fill:none;opacity:0}
+.tracking-player.owner .tracking-halo,.tracking-player.selected .tracking-halo{opacity:1}
+.tracking-player.selected .tracking-halo{stroke-dasharray:8 4}
+.tracking-bar{grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:6px 10px 0}
+.tracking-phase{font-size:14px;color:#ffcf96}
+.tracking-actor{color:#deebe8;font-size:14px}
+.tracking-call{margin:0 10px 8px;font-size:14px;line-height:1.5;height:3em;overflow:auto;overflow-wrap:anywhere;color:#e0e9e7;scrollbar-width:thin}
+.tracking .tracking-toggle{padding:4px 10px;font-size:13px;min-height:36px}
+.tracking .tracking-toggle[aria-pressed=true]{color:var(--accent2);background:#473627;border-color:var(--accent)}
+.tracking-players{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:7px;border-top:1px solid #415050}
+.tracking button.tracking-name{width:100%;display:flex;align-items:center;gap:5px;color:#eef6f2;padding:5px;min-width:0;min-height:38px;background:#1d2b2d;border:1px solid transparent;font-size:13px;font-weight:550}
+.tracking-name b{display:grid;place-content:center;width:19px;height:19px;flex:none;background:var(--club);color:#142122;border-radius:50%;font-size:12px}
+.tracking button.tracking-name.owner,.tracking button.tracking-name[aria-pressed=true]{border-color:var(--club);color:var(--club)}
+.tracking button.tracking-name[aria-pressed=true]{background:#304242}
+.court-replay{margin:0 auto 16px;contain:inline-size}
+.court-replay .replay-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 0;color:var(--accent2)}
+.replay-title span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.court-replay input[type=range]{display:block;cursor:pointer;padding:0;margin:0;accent-color:var(--accent);min-height:38px;border:0;background:none}
+.replay-controls{grid-template-columns:repeat(5,minmax(0,1fr))}
+.replay-controls :is(button,select){padding:7px 4px;text-align:center;font-size:14px;min-width:0;white-space:nowrap}
+.replay-controls select{cursor:pointer}
+.replay-details{overflow:hidden}
+.event-replay .tracking-info{display:block}
+.event-replay .tracking-call{margin-top:12px;height:4.5em}
+@media(max-width:650px){
+  .tracking-score{gap:4px;padding:8px 5px}
+  .tracking-score span{font-size:12px}
+  .tracking-info,.tracking-bar{gap:6px;padding-inline:8px}
+  .tracking-phase,.tracking-actor,.tracking-call{font-size:13px}
+  .tracking-marker{transform:scale(1.25)}
+  .tracking .tracking-players{gap:2px;padding:4px}
+  .tracking button.tracking-name{flex-direction:column;font-size:11px;gap:1px;padding:3px 0;line-height:1.35}
+  .tracking-name span{max-width:100%}
+  .tracking-name b{width:16px;height:16px;font-size:11px}
+  .replay-controls{gap:5px;grid-template-columns:repeat(6,minmax(0,1fr))}
+  .replay-controls button{grid-column:span 2}
+  .replay-controls select{grid-column:span 3}
+  .replay-controls :is(button,select){font-size:13px}
+  .replay-details{padding-inline:4px}
+}

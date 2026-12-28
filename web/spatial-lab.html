@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>半场攻防实验室 · 赛博篮球</title>
+<style>
+/* shared */
+body{background:radial-gradient(ellipse at 12% -10%,#203e3a 0,#101617 60%);min-height:100vh}
+main{max-width:1130px;margin:0 auto;padding:16px clamp(10px,2vw,32px)}
+.lab-head,.toolbar,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lab-head{justify-content:space-between;margin-bottom:12px}
+h1{font-size:clamp(25px,3vw,40px);letter-spacing:-.045em;margin:5px 0}
+.eyebrow{color:#ffbd73;letter-spacing:.18em}p{line-height:1.6;margin:5px 0;color:#bdccc9}
+.toolbar{padding:14px 16px;background:#192425;border-radius:12px;border:1px solid #354645;margin:0 0 14px;align-items:end}
+.toolbar label{flex:1;min-width:114px;font-size:13px;margin:0;color:#afc7c1}
+.toolbar :is(select,input){width:100%;min-width:0;font-size:15px;height:42px}
+.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(320px,1fr);gap:14px}
+.logbook{background:#162123;border:1px solid #405051;border-radius:12px;padding:16px;min-width:0}
+.logbook h2{font-size:18px;display:flex;justify-content:space-between;margin:0 0 12px}
+#time{font:14px monospace;color:#ffbc67}
+ol{list-style:none;padding:0;margin:0;max-height:452px;overflow:auto}
+li{border-top:1px solid #334641;display:grid;grid-template-columns:49px 1fr;font-size:14px;padding:10px 0;color:#e2eee9;line-height:1.6}
+li time{font:13px monospace;padding-top:4px;color:#89cfc6}
+.controls{gap:7px;margin-top:10px}.controls button{flex:auto;min-height:44px;padding:8px}.controls select{margin:0;max-width:82px;height:44px}
+#feedback{font-size:14px;margin-top:12px;color:#9ad2c9}
+#court .tracking-floor{aspect-ratio:685/630}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:0}
+.controls select{max-width:none;width:100%}
+.logbook{margin-top:14px}
+@media(min-width:831px) and (max-height:920px){.lab-head p,.lab-head .eyebrow{display:none}h1{font-size:26px}.toolbar{padding:8px 12px}#court .tracking-floor{max-height:49vh;width:auto;max-width:100%;margin:auto}ol{max-height:39vh}}
+@media(max-width:830px){.layout{grid-template-columns:1fr}ol{max-height:165px}.lab-head{margin-bottom:8px}.lab-head>span{display:none}main{padding-block:10px}.toolbar{gap:8px;padding:8px}.toolbar label{min-width:100px}.tracking-name span{font-size:12px}}
+</style></head>
+<body><main>
+<div class="lab-head"><div><div class="eyebrow">CYBER ARENA / SPATIAL LAB</div><h1>半场攻防实验室</h1>
+<p>同一组球员、同一个种子，换一种防守，看传球路线和出手机会如何变化。</p></div>
+<span class="tag">10 Hz 仿真 · 本机运行</span></div>
+<form class="toolbar" id="settings">
+<label>进攻布置<select id="attack"></select></label>
+<label>防守布置<select id="defense"></select></label>
+<label>进攻方初始体力<select id="energy"><option value="100">100% · 充沛</option><option value="50">50% · 有消耗</option><option value="22">22% · 疲劳</option></select></label>
+<label>随机种子<input id="seed" type="number" min="1" max="4294967295" required value="11"></label>
+<button class="primary" type="submit">重新开球</button></form>
+<div class="layout"><div id="court"></div><section>
+<div class="controls"><button id="pause" class="primary">暂停</button><button id="next">单步 0.1 秒</button>
+<select id="rate" aria-label="倍速"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+<button id="save">保存现场</button><button id="load">恢复现场</button><button id="end">结算球权</button></div>
+<p id="feedback" role="status"></p>
+<aside class="logbook"><h2>本次进攻 <span id="time">0.0 s</span></h2><ol id="events"></ol></aside></section></div>
+<p>使用虚构的五人机制测试阵容。点击球员追踪动作与体力。橙方进攻，青方防守。球员位置和球路由共享引擎逐步计算。</p>
+</main><script>/* engine */</script></body></html>

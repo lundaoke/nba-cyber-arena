@@ -30,7 +30,7 @@ for(const id of Object.keys(database.players)){
   if(bytes){write('avatars/'+avatarFile,bytes);portraits[id]=avatarFile}
 }
 
-for(const file of ['styles.css','expedition.css','history.css','scouting.js','avatar-ui.js','custom-player-ui.js']){
+for(const file of ['styles.css','expedition.css','history.css','scouting.js','spatial-court.js','avatar-ui.js','custom-player-ui.js']){
   copyFileSync(join(root,'web',file),join(out,file));
 }
 for(const file of ['mobile.css','mobile-ui.js','bridge.js','model.js']){

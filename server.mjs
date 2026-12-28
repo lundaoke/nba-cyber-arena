@@ -4,7 +4,7 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { createLocalAvatars } from './src/avatars.mjs';
 import { database } from './src/data.mjs';
-import { playGame, summarize } from './src/simulate.mjs';
+import { playGame, summarize, normalizeSimulation } from './src/simulate.mjs';
 import { normalizeRules } from './src/officiating.mjs';
 import { ruleCoach, validatePlan } from './src/coach.mjs';
 import { createDraft, getDraftView, pickPlayer, countryEligibility } from './src/draft.mjs';
@@ -23,7 +23,7 @@ import {COACH_POOL,coachCard,coachBondsForRoster,createExpeditionCoach} from './
 import {COACH_ATTRIBUTES,waltonBoostRoster} from './src/coach-attributes.mjs';
 import {createAuction,getAuctionView,auctionAction,npcAuctionAction} from './src/auction.mjs';
 import {resolveTrade} from './src/trade.mjs';
-const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css'],['/expedition','expedition.html'],['/expedition.html','expedition.html'],['/expedition.js','expedition.js'],['/expedition.css','expedition.css']]);
+const assets = new Map([['/spatial-court.js','spatial-court.js'],['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css'],['/expedition','expedition.html'],['/expedition.html','expedition.html'],['/expedition.js','expedition.js'],['/expedition.css','expedition.css']]);
 const mime = {'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8'};
 const difficulties = new Set(['easy','normal','hard']);
 const MAX_SESSIONS=32, MAX_BODY=128*1024;
@@ -86,7 +86,7 @@ function normalizeConfig(input, models, fixedRoster=false) {
  });
  if(input.conquest===true&&seats.some(x=>x.countryPool!=='all'))throw err('国籍限定阵容不支持跨队夺将');
  if(mode==='auction'&&(decades.length||seats.some(x=>x.era||x.countryPool!=='all')||input.conquest===true))throw err('拍卖选秀暂只支持不限制年代或国籍的全球池，且不支持夺将');
- return {teamCount,rosterSize,rounds,seriesBestOf,pauseBetween,draftSeconds,mode,budget:['budget','auction'].includes(mode)?budget:undefined,decades,groupCounts,seats,conquest:input.conquest===true,rules:normalizeRules(input.rules)};
+ return {teamCount,rosterSize,rounds,seriesBestOf,pauseBetween,draftSeconds,mode,budget:['budget','auction'].includes(mode)?budget:undefined,decades,groupCounts,seats,conquest:input.conquest===true,rules:normalizeRules(input.rules),simulation:normalizeSimulation(input.simulation)};
 }
 export function createArenaServer({pool=database.players,models=modelConfig(),planFactory,customPlayerFile=null,historyDirectory=null,expeditionDirectory=null,avatarDir,avatarOverrideDir=fileURLToPath(new URL('./web/custom-avatars/',import.meta.url))}={}) {
  models={...models};
@@ -340,7 +340,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
      const prior=s.matches.filter(m=>m.pair.includes(team)).map(m=>{const k=m.pair.indexOf(team);return {...m,teams:[m.teams[k]],result:{...m.result,seconds:[m.result.seconds[k]]}}});
      return [p.n,openingEnergy(prior,p)];
     })));
-    const result=await playGame({teams:gameRosters,seed:gameSeed,rules:s.config.rules,initialEnergyByPlayer,coaches:coaches.map((c,i)=>async v=>{
+    const result=await playGame({teams:gameRosters,seed:gameSeed,rules:s.config.rules,simulation:s.config.simulation,initialEnergyByPlayer,coaches:coaches.map((c,i)=>async v=>{
      s.live={pair,quarter:v.quarter,clock:v.clock,score:v.score,recent:v.recent};
      const team=pair[i];
      if(s.config.seriesBestOf)v={...v,seriesHistory:s.matches.map(m=>({score:m.result.score,winner:m.result.winner,teamStats:m.teamStats,ownStats:m.result.stats[i],opponentStats:m.result.stats[1-i],mvp:m.mvp}))};
@@ -355,6 +355,11 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
       match.historyId=historyStore.save({sessionId:s.id,matchIndex:s.matches.length,playedAt:match.playedAt,teams:pair.map((i,j)=>({name:s.config.seats[i].name,players:gameRosters[j].map(p=>({n:p.n,cn:p.cn,season:p.season,fullName:p.fullName,basketballCountry:p.basketballCountry}))})),config:s.config,result,pair}).id;
      }catch{match.historyWarning='本场比分与统计有效，但本地战绩保存失败。请检查历史目录权限。';s.error=match.historyWarning;}
     }else if(historyError){match.historyWarning=historyError;s.error=historyError;}
+    // Polling and series calculations only need the possession log. The full
+    // court recording is fetched by historyId; retain it here if saving failed.
+    if(match.historyId&&result.simulation==='spatial'){
+      match.result={...result,history:result.history.map(({spatial,...possession})=>possession)};
+    }
     s.matches.push(match);
     if(s.config.conquest){s.live=null;await processConquest(s,pair,result.winner);}
     if(s.config.seriesBestOf){const wins=s.matches.filter(m=>m.pair[m.result.winner]===pair[result.winner]).length;if(wins>=Math.ceil(s.config.seriesBestOf/2))break games;

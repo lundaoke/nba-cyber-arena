@@ -6,6 +6,8 @@ import { randomUUID } from 'node:crypto';
 import { synergyLabel, synergyCatalog } from './traits.mjs';
 import { gameMvp } from './mode-awards.mjs';
 import { validateEnergyMap, valuesByPlayer } from './energy.mjs';
+import { normalizeSimulation } from './simulate.mjs';
+import { spatialEvent, spatialProjection, validPlayingTime } from './spatial-record.mjs';
 
 const UUID='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const UUID_PATTERN=new RegExp('^'+UUID+'$');
@@ -65,12 +67,13 @@ function projectEvent(e){
  if(!out.event)throw Error('Invalid historical event type');
  return out;
 }
-function projectHistory(h){
+function projectHistory(h,spatial){
  if(!recordObject(h))throw Error('Invalid historical possession');
  const out={...scalarFields(h,['event','team','q','start','clock','reason']),score:pair(h.score,'history score')};
  for(const k of ['before','momentum','qf'])if(numbers(h[k]))out[k]=numbers(h[k]);
  if(Array.isArray(h.lineup)&&h.lineup.length===2&&h.lineup.every(x=>strings(x)))out.lineup=h.lineup.map(strings);
- if(Array.isArray(h.events))out.events=h.events.map(projectEvent);
+ if(spatial&&h.event!=='timeout')out.spatial=spatial(h.spatial);
+ if(Array.isArray(h.events))out.events=h.events.map(e=>spatial?{...projectEvent(e),...spatialEvent(e)}:projectEvent(e));
  if(Array.isArray(h.synergies)){
   const used=new Set(),valid=[];
   for(const x of h.synergies){
@@ -106,6 +109,7 @@ function projectRules(input){
 function projectConfig(config={}){
  if(!recordObject(config))config={};
  const out={...scalarFields(config,['teamCount','rosterSize','mode','budget','rounds','seriesBestOf','conquest']),...projectRules(config.rules)};
+ if(Object.hasOwn(config,'simulation'))out.simulation=normalizeSimulation(config.simulation);
  if(numbers(config.decades))out.decades=numbers(config.decades);
  if(numbers(config.groupCounts))out.groupCounts=numbers(config.groupCounts);
  // No model object, endpoint, model profile/account, key, credentials or raw
@@ -128,7 +132,7 @@ function projectPlayerMaps(result,teams){
  const proto=Object.getPrototypeOf(input);
  if((proto!==Object.prototype&&proto!==null)||Reflect.ownKeys(input).length!==ids.length||ids.some(id=>{
   const field=Object.getOwnPropertyDescriptor(input,id);
-  return !field?.enumerable||!Object.hasOwn(field,'value')||!integer(field.value)||field.value!==secondsByPlayer[id];
+  return !field?.enumerable||!Object.hasOwn(field,'value')||!validPlayingTime(field.value,result.simulation)||field.value!==secondsByPlayer[id];
  }))throw Error('Historical secondsByPlayer must match roster playing times');
  return {
   initialEnergyByPlayer:validateEnergyMap(result.initialEnergyByPlayer,ids,{complete:true,field:'initialEnergyByPlayer'}),
@@ -138,6 +142,8 @@ function projectPlayerMaps(result,teams){
 }
 function projectResult(result,teams){
  if(!recordObject(result))throw Error('Invalid game result');
+ const simulation=normalizeSimulation(result.simulation);
+ const spatial=simulation==='spatial'?spatialProjection(teams.map(t=>t.players)):null;
  const score=pair(result.score,'final score');
  if(score[0]===score[1]||result.winner!==(score[0]>score[1]?0:1))throw Error('Invalid completed-game winner');
  if(!integer(result.seed,1,0xffffffff))throw Error('Invalid game seed');
@@ -148,7 +154,7 @@ function projectResult(result,teams){
   return scalarFields(p,STAT_KEYS);
  }));
  if(stats.some((rows,i)=>rows.reduce((sum,p)=>sum+p.pts,0)!==score[i]))throw Error('Historical box score mismatch');
- if(!Array.isArray(result.seconds)||result.seconds.length!==2||result.seconds.some((s,i)=>!numbers(s)||s.some(x=>!integer(x))||s.length!==teams[i].players.length))throw Error('Invalid historical playing times');
+ if(!Array.isArray(result.seconds)||result.seconds.length!==2||result.seconds.some((s,i)=>!numbers(s)||s.some(x=>!validPlayingTime(x,simulation))||s.length!==teams[i].players.length))throw Error('Invalid historical playing times');
  if(!Array.isArray(result.quarters)||result.quarters.length<4||result.quarters.some((q,i)=>q?.quarter!==i+1))throw Error('Invalid historical quarters');
  const quarters=result.quarters.map(q=>({quarter:q.quarter,score:pair(q.score,'quarter score'),points:pair(q.points,'quarter points')}));
  let cumulative=[0,0];
@@ -161,7 +167,8 @@ function projectResult(result,teams){
  return {version:requiredText(result.version,'engine version',100),seed:result.seed,...projectRules(result.rules),score,winner:result.winner,quarters,
   possessions:pair(result.possessions,'possessions'),stats,seconds:result.seconds.map(numbers),...projectPlayerMaps(result,teams),
   teamTurnovers:pair(result.teamTurnovers,'team turnovers'),timeouts:pair(result.timeouts,'timeouts'),
-  decisions:result.decisions.map(projectDecision),history:result.history.map(projectHistory)};
+  ...(result.simulation!==undefined?{simulation}:{}),
+  decisions:result.decisions.map(projectDecision),history:result.history.map(h=>projectHistory(h,spatial))};
 }
 function makeRecord(input){
  if(!recordObject(input)||typeof input.sessionId!=='string'||!UUID_PATTERN.test(input.sessionId)||!integer(input.matchIndex,0,999999))throw Error('Invalid history session or match index');
@@ -172,16 +179,28 @@ function makeRecord(input){
  const teams=input.teams.map(projectTeam);
  if(new Set(teams.flatMap(t=>t.players.map(p=>p.n))).size!==teams[0].players.length+teams[1].players.length)throw Error('Duplicate player across historical teams');
  const result=projectResult(input.result,teams);
+ const config=projectConfig(input.config);
+ if(config.simulation!==undefined&&config.simulation!==normalizeSimulation(result.simulation))throw Error('Historical simulation mismatch');
  const record={schemaVersion:SCHEMA_VERSION,id,sessionId:input.sessionId,matchIndex:input.matchIndex,playedAt:stamp.toISOString(),
-  teams,config:projectConfig(input.config),result,mvp:gameMvp({teams:teams.map(t=>t.players),result})};
+  teams,config,result,mvp:gameMvp({teams:teams.map(t=>t.players),result})};
  if(input.pair!==undefined)record.pair=pair(input.pair,'league pair');
  return record;
 }
 function historySummary(r){
  return {id:r.id,sessionId:r.sessionId,matchIndex:r.matchIndex,playedAt:r.playedAt,
+  ...(r.result.simulation==='spatial'?{simulation:'spatial'}:{}),
   teams:r.teams.map(t=>({name:t.name,playerCount:t.players.length})),score:[...r.result.score],
   winner:r.result.winner,version:r.result.version,seed:r.result.seed,mode:r.config.mode??null,mvp:r.mvp??gameMvp({teams:r.teams.map(t=>t.players),result:r.result}),
   ...(r.pair?{pair:[...r.pair]}:{})};
+}
+// A valid compression header or IndexedDB key alone says nothing about the
+// recorded lineups, frame shape or score. Reuse the normal replay projection
+// on demand, without loading the recording during a campaign list or resume.
+export function spatialMatchReplay(match){
+ if(match?.result?.simulation!=='spatial')throw Error('Invalid spatial recording');
+ const teams=match.teams.map((players,t)=>projectTeam({name:String(t),players}));
+ if(teams.length!==2)throw Error('Invalid spatial teams');
+ return {...match,result:projectResult(match.result,teams)};
 }
 // The offline worker shares the exact same record validation and public summary.
 export { makeRecord, historySummary, ID_PATTERN };

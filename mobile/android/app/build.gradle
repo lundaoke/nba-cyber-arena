@@ -29,7 +29,16 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    if (providers.gradleProperty('spatialPreview').getOrElse('false').toBoolean()) {
+        sourceSets.debug.res.srcDir 'src/spatial/res'
+    }
     buildTypes {
+        debug {
+            if (providers.gradleProperty('spatialPreview').getOrElse('false').toBoolean()) {
+                applicationIdSuffix ".spatial"
+                versionNameSuffix "-spatial"
+            }
+        }
         release {
             applicationIdSuffix ".release"
             minifyEnabled true

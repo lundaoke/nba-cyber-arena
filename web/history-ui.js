@@ -1,4 +1,5 @@
 /** Read-only, local historical match viewer; independent of live-game state. */
+import {mountReplay,describeCourtEvent} from './spatial-court.js';
 const PAGE_SIZE=20;
 const MODE_NAMES={snake:'蛇形选秀',alternate:'顺序选秀',grouped:'分组选秀',budget:'预算选秀'};
 const TACTICS={
@@ -82,6 +83,7 @@ function tacticalDetails(e,name){
  * RNG rolls and internal rating/expected-opportunity/matchup numbers. */
 export function describeHistoryEvent(e,name=x=>x==null?'—':String(x)){
  if(!e||typeof e!=='object')return '未识别的事件';
+ if(e.text)return describeCourtEvent(e,name);
  const p=name(e.p),d=e.def?name(e.def):'';
  switch(e.event){
   case 'shot':return [tacticalDetails(e,name),p+' '+(e.subtype??e.type??'出手'),e.contest,d?'防守：'+d:'',e.block?'被封盖':e.made?'命中':'未中',e.foul?'投篮犯规':'',e.initiation==='noCall'?'主动造接触未获哨':'',e.made?e.points+' 分':'',e.assist?'助攻：'+name(e.assist):''].filter(Boolean).join(' · ');
@@ -193,6 +195,11 @@ function buildHistoryDetail(record){
  info.append(el('span','history-archive-label','历史档案 · 非实时比赛'),el('span','',dateText(record.playedAt)),el('span','',historyMode(record.config?.mode,record.config)),el('span','', '种子 '+text(r.seed)),el('span','', '引擎 '+text(r.version)));
  info.append(el('span','',historyRules(r.rules??record.config?.rules)));
  out.append(info,scoreHeader(record));if(record.mvp)out.append(el('p','history-mvp','MVP · '+record.mvp.name+' · '+record.mvp.points+'分 / '+record.mvp.rebounds+'篮板 / '+record.mvp.assists+'助攻'));
+ if(r.history?.length){
+   const replay=el('section','history-subsection');
+   mountReplay(replay,r,{teams:record.teams.map(t=>t.name),name});
+   out.append(replay);
+ }
  const quarters=section('各节比分');
  quarters.append(table(['节次',record.teams[0].name+' 单节',record.teams[1].name+' 单节','累计比分'],(r.quarters??[]).map(q=>[period(q.quarter),q.points[0],q.points[1],q.score.join(' : ')]),'各节比分'));
  out.append(quarters,buildStatistics(record,name));

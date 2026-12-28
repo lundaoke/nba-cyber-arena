@@ -1,6 +1,7 @@
 /** Optional expedition achievements. Uses completed game snapshots; this
  * module never changes player ratings, officiating, rewards or game outcomes. */
 import {countryEligibility} from './draft.mjs';
+import {validPlayingTime} from './spatial-record.mjs';
 const VERSION=1;
 const SPECS=Object.freeze([
  {id:'underdog',label:'平民逆袭',description:'用低价值角色球员撑起胜利，而不是只靠头号球星。',target:6,
@@ -46,13 +47,14 @@ function evidence(challenge,team,result,{hidden=false,finalRegular=false,regular
  const base={version:VERSION,id:rule.id,hidden:Boolean(hidden),finalRegular:Boolean(finalRegular),regularRound,won:result?.winner===0};
  const stats=result?.stats?.[0],seconds=result?.seconds?.[0];
  const valid=Array.isArray(team)&&Array.isArray(stats)&&Array.isArray(seconds)&&stats.length===team.length&&seconds.length===team.length&&
-  stats.every((p,i)=>p?.n===team[i]?.n)&&seconds.every(x=>Number.isSafeInteger(x)&&x>=0)&&seconds.reduce((a,b)=>a+b,0)>0;
+  stats.every((p,i)=>p?.n===team[i]?.n)&&seconds.every(x=>validPlayingTime(x,result.simulation))&&seconds.reduce((a,b)=>a+b,0)>0;
  if(hidden||!valid)return {...base,verified:false,conditionMet:false,qualified:false,metrics:null,reason:hidden?'隐藏加赛不计入挑战':'比赛参与证据不完整'};
- const totalSeconds=seconds.reduce((a,b)=>a+b,0);
+ const unit=result.simulation==='spatial'?10:1;
+ const totalSeconds=seconds.reduce((a,b)=>a+b*unit,0)/unit;
  let metrics,conditionMet,reason;
  if(rule.id==='underdog'||rule.id==='international'){
   const predicate=rule.id==='underdog'?low:international;
-  const eligibleSeconds=seconds.reduce((n,t,i)=>n+(predicate(team[i])?t:0),0);
+  const eligibleSeconds=seconds.reduce((n,t,i)=>n+(predicate(team[i])?t*unit:0),0)/unit;
   metrics={eligibleSeconds,totalSeconds,share:eligibleSeconds/totalSeconds,players:team.filter((p,i)=>predicate(p)&&seconds[i]>0).map(p=>p.n)};
   conditionMet=eligibleSeconds*2>=totalSeconds;
   reason=(rule.id==='underdog'?'低价值球员':'国际球员')+'实际上场时间占比 '+(metrics.share*100).toFixed(1)+'%（要求≥50%）';

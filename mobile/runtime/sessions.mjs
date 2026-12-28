@@ -1,5 +1,5 @@
 // Worker entry template. buildSessions() fills the shared sections before bundling.
-import {playGame,summarize} from './src/simulate.mjs';
+import {playGame,summarize,normalizeSimulation} from './src/simulate.mjs';
 import {normalizeRules} from './src/officiating.mjs';
 import {ruleCoach,validatePlan} from './src/coach.mjs';
 import {createDraft,getDraftView,pickPlayer,countryEligibility} from './src/draft.mjs';

@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sampleCourt,caption,durationMs,isSpatial,hasTracking,rosterAtFrame} from '../web/spatial-court.js';
+import {spatialProjection} from '../src/spatial-record.mjs';
+
+const ids=Array.from({length:10},(_,i)=>'player'+i);
+const changed=['reserve',...ids.slice(1)];
+function frame(tick,x,subs){
+  const f=[tick,30-(tick-10)/10,tick>=12?14:2,'read',tick<12?0:1,x,8,2.5,tick>=12?3:0,0,'pass'];
+  for(let i=0;i<10;i++)f.push(x+i,3+i,1,0,0,x+1,6,'screen',80);
+  if(subs)f.push(subs);
+  return f;
+}
+function possession(){
+  const teams=[ids.slice(0,5).concat('reserve'),ids.slice(5)].map(side=>side.map(id=>({id})));
+  const project=spatialProjection(teams);
+  return {q:1,spatial:project({v:1,dir:1,action:'pop',defense:'hedge',focus:'roll',ids,
+    frames:[frame(10,1),frame(12,2),frame(14,8,changed),frame(16,10)]}),
+    events:[{tick:10,text:'接球'},{tick:13,text:'分球'},{text:'终结'}]};
+}
+
+test('court uses the 10 Hz game clock, interpolates position, and keeps discrete events on their ticks',()=>{
+  const row=possession(),initial=structuredClone(row);
+  const mid=sampleCourt(row.spatial,100);
+  assert.equal(mid.tick,11);
+  assert.equal(mid.players[0].x,1.5);
+  assert.equal(mid.players[0].targetX,2);
+  assert.equal(mid.ball.x,1.5);
+  assert.equal(mid.clock,29.9);
+  assert.equal(mid.owner,0);
+  assert.equal(mid.score[0],0);
+  assert.equal(mid.shotClock,2);
+  assert.equal(caption(row,mid),'接球');
+  const scored=sampleCourt(row.spatial,200);
+  assert.equal(scored.owner,1);
+  assert.equal(scored.score[0],3);
+  assert.equal(scored.shotClock,14);
+  assert.equal(caption(row,scored),'接球');
+  assert.match(caption(row,sampleCourt(row.spatial,300)),/分球$/);
+  const end=sampleCourt(row.spatial,durationMs(row,true));
+  assert.equal(end.tick,16);
+  assert.match(caption(row,end),/终结$/);
+  assert.deepEqual(row,initial);
+});
+
+test('seeking across an in-possession substitution never blends two different players',()=>{
+  const {spatial}=possession();
+  const after=sampleCourt(spatial,500),at=sampleCourt(spatial,400),before=sampleCourt(spatial,399);
+  assert.equal(after.players[0].id,'reserve');
+  assert.equal(after.players[0].x,9);
+  assert.equal(at.players[0].id,'reserve');
+  assert.equal(at.players[0].x,8);
+  assert.equal(before.players[0].id,ids[0]);
+  assert.equal(before.players[0].x,2);
+  assert.deepEqual(sampleCourt(spatial,500),after);
+  assert.deepEqual(sampleCourt(spatial,-1),sampleCourt(spatial,0));
+});
+
+test('stripped and missing coordinates are distinguished from classic game records',()=>{
+  const row=possession();
+  assert.ok(hasTracking({history:[{event:'timeout'},row]}));
+  assert.ok(isSpatial({history:[row]}));
+  const stripped={simulation:'spatial',history:[{q:1,lineup:[ids.slice(0,5),ids.slice(5)]}]};
+  assert.ok(isSpatial(stripped));
+  assert.equal(hasTracking(stripped),false);
+  assert.equal(isSpatial({history:stripped.history}),false);
+  assert.equal(sampleCourt(null,0),null);
+  assert.equal(sampleCourt({...row.spatial,v:2},0),null);
+  assert.equal(sampleCourt({...row.spatial,frames:[]},0),null);
+  assert.equal(sampleCourt({...row.spatial,frames:[[10,11]]},0),null);
+  assert.equal(sampleCourt({...row.spatial,frames:[frame(10,1),frame(9,2)]},0),null);
+});
+
+test('status uses the active frame by identity and leaves player statistics at the completed possession',()=>{
+  const status=[['reserve',...ids.slice(0,5)],ids.slice(5)].map(team=>team.map(id=>({id,energy:97,pts:4})));
+  const {spatial}=possession();
+  spatial.frames[1][19]=76;
+  spatial.frames[2][19]=51;
+  spatial.frames[2][18]='rotate';
+  const live=rosterAtFrame(status,sampleCourt(spatial,100));
+  assert.equal(live[0][1].energy,78);
+  assert.equal(live[0][0].energy,97);
+  const after=rosterAtFrame(status,sampleCourt(spatial,400));
+  assert.deepEqual(after[0][0],{id:'reserve',energy:51,pts:4,movement:'轮转'});
+  assert.equal(after[0][1].energy,97);
+  assert.equal(status[0][0].energy,97);
+  assert.equal(rosterAtFrame(status,null),status);
+});
+
+test('free throws and offensive rebounds inside a possession advance on ticks even with the game clock stopped',()=>{
+  const row=possession();
+  row.events=[
+    {tick:10,p:ids[0],event:'ft',text:'罚球命中'},
+    {tick:12,p:ids[0],event:'ft',text:'罚球未中'},
+    {tick:14,p:ids[4],event:'orb',text:'进攻篮板'},
+    {tick:16,p:ids[4],event:'shot',text:'补篮命中'}
+  ];
+  row.spatial.frames.forEach((f,i)=>{
+    f[1]=i<2?30:29.8;
+    f[2]=i<2?1:14;
+    f[3]=i<2?'freeThrow':'rebound';
+    f[8]=i===3?3:1;
+  });
+  const at=ms=>sampleCourt(row.spatial,ms);
+  assert.equal(at(100).clock,30);
+  assert.equal(at(100).score[0],1);
+  assert.equal(caption(row,at(100)),ids[0]+' · 罚球命中');
+  assert.match(caption(row,at(200)),/罚球未中$/);
+  assert.equal(at(399).shotClock,1);
+  assert.equal(at(400).shotClock,14);
+  assert.match(caption(row,at(400)),/进攻篮板$/);
+  assert.equal(at(500).score[0],1);
+  assert.equal(at(600).score[0],3);
+  assert.match(caption(row,at(600)),/补篮命中$/);
+  assert.equal(caption({event:'timeout'},null),'球队暂停');
+});

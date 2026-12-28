@@ -403,3 +403,20 @@ dialog::backdrop{background:#070c0de0}
 #exp-challenge-info[hidden]{display:none!important}
 #exp-challenge-info>summary{cursor:pointer;font-size:.85rem;color:var(--accent2);font-weight:600}
 @media(max-width:600px){.exp-head{gap:8px}.exp-head h1{font-size:19px;white-space:nowrap}.exp-head svg{width:30px;height:30px;flex:none}.exp-head-tools{gap:4px}.exp-head-tools a{font-size:12px}.exp-head-tools .app-help-trigger{font-size:12px;padding:5px 8px}}
+
+/* The tracking view uses the same section, dialog and control positions as the classic feed. */
+#exp-tracking{max-width:850px}
+#exp-simulation-help{margin-top:-8px}
+#exp-tracking .tracking-score #game-clock{font-size:clamp(12px,1.6vw,15px)}
+#exp-film{max-width:820px}
+.tracking-status-note{margin:0 0 10px;color:var(--blue);font-size:13px;line-height:1.55}
+#exp-tracking .tracking-call,#exp-film .tracking-call{white-space:normal;overflow-wrap:anywhere;overscroll-behavior:contain}
+@media(min-width:601px) and (max-height:480px){
+ .watching-tracking :is(#exp-heart-series,#exp-challenge-progress){display:none}
+ #exp-tracking .tracking-players{display:none}
+ #exp-tracking .tracking-score{padding-block:2px;font-size:20px}
+ #exp-tracking .tracking-bar{padding-block:2px}
+ #exp-tracking .tracking-info{min-height:24px;padding-block:2px}
+ #exp-tracking .tracking-call{height:1.6em;margin-block:0 4px;font-size:13px}
+ #exp-tracking .tracking-floor{max-height:max(132px,calc(var(--visible-height,100dvh) - var(--inset-top,0px) - var(--inset-bottom,0px) - 143px))}
+}
