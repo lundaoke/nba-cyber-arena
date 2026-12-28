@@ -1,6 +1,7 @@
 import {eligibleIndices} from './engine.mjs';
 import { getDraftView } from './draft.mjs';
 import { ruleCoach } from './coach.mjs';
+import { canCallPlays } from './playbook.mjs';
 
 const id=p=>p.n??p.id;
 const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
@@ -108,9 +109,9 @@ function matchups(own,opponent){
   visit(0,new Set(),0,{});
   return best.mapping;
 }
-export function npcCoach(difficulty='normal'){
+export function npcCoach(difficulty='normal',style='balanced'){
   level(difficulty);
-  if(difficulty==='easy')return ruleCoach('balanced');
+  if(difficulty==='easy')return ruleCoach(style);
   return async function choose(view){
     const hard=difficulty==='hard', lineup=bestLineup(view,hard);
     const trailing=view.score[1-view.side]-view.score[view.side],closing=view.quarter>=4&&view.clock<=360,
@@ -121,13 +122,34 @@ export function npcCoach(difficulty='normal'){
       oppPost=avg(opponents.map(p=>vector(p,'d',1))),ownPerim=avg(lineup.map(p=>vector(p,'d',0))),ownRim=avg(lineup.map(p=>vector(p,'d',2)));
     let emphasis='balanced';
     if(closing&&trailing>=7)emphasis='perimeter';
+    else if(style==='space'||style==='post')emphasis=style==='space'?'perimeter':'post';
     else if(hard){
       const options=[['perimeter',spacing-oppPerim+2],['rim',inside-oppRim],['post',post-oppPost]].sort((a,b)=>b[1]-a[1]);
       if(options[0][1]>4)emphasis=options[0][0];
     }else if(spacing>86)emphasis='perimeter';else if(inside>89)emphasis='rim';
     const opponentShooting=avg(opponents.map(p=>vector(p,'r',2)));
     let defense=hard?(opponentShooting>88&&ownPerim>=84?'switch':ownRim>=85?'drop':ownPerim>=82?'stay':'help'):'stay';
-    return {lineup:lineup.map(id),pace:trailing>=10?1:closing&&trailing<=-8?-1:0,emphasis,defense,
+    const instructions={};
+    if(canCallPlays(ball[0])){
+      const playbook=emphasis==='post'?['roll','post','offball']:
+        emphasis==='perimeter'?['pop','handoff','offball']:['roll','pop','offball'];
+      instructions.playerTactics={[id(ball[0])]:{role:'organize',usage:'normal',playbook}};
+    }
+    if(hard){
+      const stats=view.opponentStats.filter(row=>opponents.some(p=>id(p)===row.n));
+      const leader=ranked(stats,row=>row.pts)[0];
+      const creator=ranked(opponents,p=>stat(p,'handle')+stat(p,'pass'))[0];
+      const talentedPasser=opponents.some(p=>id(p)===leader?.n&&canCallPlays(p));
+      // Commit help against a concentrated scoring threat, with a higher bar for a playmaker.
+      if(leader&&leader.pts>=10&&leader.pts>=view.score[1-view.side]*(talentedPasser?.43:.32)){
+        defense='double';instructions.doubleTarget=leader.n;
+      }else if(closing&&trailing>=7&&view.clock<100)defense='press';
+      else if(opponentShooting<77)defense='zone23';
+      else if(vector(creator,'r',2)<77)defense='under';
+      else if(lineup.every(p=>vector(p,'d',0)>=78))defense='switchAll';
+      else if(vector(creator,'r',2)>=92&&stat(creator,'pass')<90)defense='hedge';
+    }
+    return {...instructions,lineup:lineup.map(id),pace:trailing>=10?1:closing&&trailing<=-8?-1:0,emphasis,defense,
       crash:hard?(avg(lineup.map(p=>stat(p,'reb')))>83?'crash':opponentShooting>87?'retreat':'balanced'):'balanced',
       handler:id(ball[0]),secondary:id(ball[1]),matchups:hard?matchups(lineup,opponents.slice(0,5)):{},
       timeoutRun:hard?7:9,timeoutDeficit:hard?10:14,timeoutCooldown:hard?120:150,

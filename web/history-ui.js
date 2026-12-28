@@ -4,7 +4,9 @@ const MODE_NAMES={snake:'蛇形选秀',alternate:'顺序选秀',grouped:'分组�
 const TACTICS={
  pace:{'-1':'慢节奏',0:'常规',1:'快节奏'},
  emphasis:{balanced:'均衡',perimeter:'外线进攻',post:'低位进攻',rim:'攻击篮筐'},
- defense:{stay:'保持对位',help:'协防',drop:'沉退',switch:'换防'},
+ playFocus:{auto:'自动选择',roll:'挡拆顺下',pop:'挡拆外弹',handoff:'手递手',offball:'无球掩护',post:'低位',isolation:'单打',transition:'快攻'},
+ defense:{stay:'盯防',help:'协防',drop:'沉退',switch:'挡拆换防',double:'定向包夹',switchAll:'无限换防',
+  hedge:'挡拆延误回位',under:'挡拆绕下',zone23:'2–3 联防',press:'全场紧逼'},
  crash:{balanced:'均衡',crash:'积极冲抢',retreat:'优先回防'},
  role:{balanced:'均衡',organize:'组织',spacer:'空间投手',cutter:'空切',roller:'顺下',post:'低位'},
  usage:{low:'低',normal:'普通',high:'高'}
@@ -41,13 +43,40 @@ export function historyMode(mode,config={}){
  const format=Number.isInteger(config.teamCount)&&Number.isInteger(config.rounds)?(config.teamCount===2&&config.rounds===1?'单场对抗':config.teamCount+' 队 · '+config.rounds+' 轮循环'):'';
  return [format,m,config.conquest?'夺将':''].filter(Boolean).join(' · ');
 }
+export function historyRules(rules){
+ if(!rules)return '吹罚设置未记录';
+ const contact={loose:'宽松',standard:'标准',strict:'严格'}[rules.defensiveContact]??'未记录';
+ const flag=(v,on,off)=>typeof v==='boolean'?(v?on:off):'未记录';
+ return [flag(rules.handCheck,'允许','禁止')+' Hand-check','防守犯规尺度 '+contact,
+  flag(rules.strictInitiation,'严判进攻方主动造接触','进攻方主动造接触按常规判罚')].join(' · ');
+}
 function nameResolver(teams){
  const names=new Map((teams??[]).flatMap(t=>(t.players??[]).map(p=>[p.n??p.id,p.cn??p.fullName??p.n??p.id])));
  return id=>id==null||id===''?'—':text(names.get(id)??id);
 }
 function traceText(s,name){
  if(typeof s!=='string')return '';
+ if(s.startsWith('防守回应:'))return '防守回应：'+tactic('defense',s.slice('防守回应:'.length));
+ if(s.startsWith('战术:'))return '战术：'+tactic('playFocus',s.slice('战术:'.length));
  const m=s.match(/^(持球|参与者|对位|传给):(.+)$/);return m?m[1]+'：'+name(m[2]):s;
+}
+function tacticalDetails(e,name){
+ const details=[];
+ if(e.playCaller)details.push(name(e.playCaller)+' 发起'+(e.tactic?tactic('playFocus',e.tactic):'战术'));
+ if(e.playReason)details.push(e.playReason);
+ if(e.screener)details.push(name(e.screener)+' 掩护');
+ const relay=e.entryHandler&&e.doubleTarget;
+ if(relay)details.push(name(e.entryHandler)+' 传给 '+name(e.doubleTarget)+(e.entryRoute?'（'+e.entryRoute+'）':''));
+ if(e.switchFrom&&e.switchTo)details.push(name(e.switchFrom)+' 与 '+name(e.switchTo)+' 换防');
+ if(e.doubleTarget&&e.helper)details.push(name(e.helper)+' 上前包夹 '+name(e.doubleTarget));
+ if(e.leftOpen)details.push('漏出 '+name(e.leftOpen));
+ if(relay&&e.receiver){
+  details.push(name(e.handler||e.doubleTarget)+(e.event==='to'?' 尝试再传给 ':' 再传给 ')+name(e.receiver)+(e.passRoute?'（'+e.passRoute+'）':''));
+ }else{
+  if(e.passRoute)details.push(e.passRoute);
+  if(e.receiver&&e.event==='to')details.push('传球目标 '+name(e.receiver));
+ }
+ return details.join(' · ');
 }
 /** Uses factual event outcomes only; intentionally excludes probability,
  * RNG rolls and internal rating/expected-opportunity/matchup numbers. */
@@ -55,13 +84,13 @@ export function describeHistoryEvent(e,name=x=>x==null?'—':String(x)){
  if(!e||typeof e!=='object')return '未识别的事件';
  const p=name(e.p),d=e.def?name(e.def):'';
  switch(e.event){
-  case 'shot':return [p+' '+(e.subtype??e.type??'出手'),e.contest,d?'防守：'+d:'',e.block?'被封盖':e.made?'命中':'未中',e.foul?'投篮犯规':'',e.made?e.points+' 分':'',e.assist?'助攻：'+name(e.assist):''].filter(Boolean).join(' · ');
+  case 'shot':return [tacticalDetails(e,name),p+' '+(e.subtype??e.type??'出手'),e.contest,d?'防守：'+d:'',e.block?'被封盖':e.made?'命中':'未中',e.foul?'投篮犯规':'',e.initiation==='noCall'?'主动造接触未获哨':'',e.made?e.points+' 分':'',e.assist?'助攻：'+name(e.assist):''].filter(Boolean).join(' · ');
   case 'ft':return [p,e.reason??'罚球',(e.points??0)+'/'+(e.rolls?.length??'—')+' 罚中',e.retain?'保留球权':''].filter(Boolean).join(' · ');
   case 'orb':return p+' 抢到进攻篮板';
   case 'drb':return p+' 抢到防守篮板';
-  case 'to':return [p+' 失误',e.steal&&d?d+' 抢断':'',e.reason??''].filter(Boolean).join(' · ');
+  case 'to':return [tacticalDetails(e,name),p+' 失误',e.steal&&d?d+' 抢断':'',e.reason??''].filter(Boolean).join(' · ');
   case 'foul':case 'offfoul':case 'technical':case 'violation':
-   return [p,e.reason??({foul:'犯规',offfoul:'进攻犯规',technical:'技术犯规',violation:'违例'}[e.event]),e.victim?'被犯规：'+name(e.victim):'',Number.isFinite(e.pf)?'个人第 '+e.pf+' 犯':''].filter(Boolean).join(' · ');
+   return [tacticalDetails(e,name),p,e.initiation==='offensive'?'主动造接触被判进攻犯规':e.reason??({foul:'犯规',offfoul:'进攻犯规',technical:'技术犯规',violation:'违例'}[e.event]),e.victim?'被犯规：'+name(e.victim):'',Number.isFinite(e.pf)?'个人第 '+e.pf+' 犯':''].filter(Boolean).join(' · ');
   case 'buzzer':return '本节时间结束';
   default:return [text(e.event),e.p?p:'',e.reason??''].filter(Boolean).join(' · ');
  }
@@ -117,9 +146,14 @@ function renderPlan(plan,teamName,name){
  const p=el('div','history-plan');p.append(el('h5','',teamName));
  labeled(p,'在场五人',(plan.lineup??[]).map(name).join('、'));
  labeled(p,'进攻与防守',[plan.pace!==undefined?tactic('pace',plan.pace):'',plan.emphasis?tactic('emphasis',plan.emphasis):'',plan.defense?tactic('defense',plan.defense):'',plan.crash?tactic('crash',plan.crash):''].filter(Boolean).join(' · '));
+ if(plan.playFocus)labeled(p,'教练战术',tactic('playFocus',plan.playFocus));
+ if(plan.defense==='double'&&plan.doubleTarget)labeled(p,'包夹目标',name(plan.doubleTarget));
  labeled(p,'主控 / 副控',[plan.handler,plan.secondary].filter(Boolean).map(name).join(' / '));
  labeled(p,'防守对位',Object.entries(plan.matchups??{}).map(([opponent,own])=>name(own)+' 防 '+name(opponent)).join('；'));
- labeled(p,'个人战术',Object.entries(plan.playerTactics??{}).map(([id,z])=>name(id)+' · '+tactic('role',z.role)+' · 出手倾向 '+tactic('usage',z.usage)+(z.attackTarget?' · 攻击 '+name(z.attackTarget):'')).join('；'));
+ labeled(p,'个人战术',Object.entries(plan.playerTactics??{}).map(([id,z])=>[
+  name(id),tactic('role',z.role),'出手倾向 '+tactic('usage',z.usage),z.attackTarget?'攻击 '+name(z.attackTarget):'',
+  z.playbook?.length?'战术库 '+z.playbook.map(x=>tactic('playFocus',x)).join('、'):''
+ ].filter(Boolean).join(' · ')).join('；'));
  labeled(p,'暂停策略',[plan.timeoutRun!==undefined?'对手连续 '+plan.timeoutRun+' 分':'',plan.timeoutDeficit!==undefined?'落后 '+plan.timeoutDeficit+' 分':'',plan.timeoutCooldown!==undefined?'冷却 '+plan.timeoutCooldown+' 秒':''].filter(Boolean).join('；'));
  if(typeof plan.lateFoul==='boolean')labeled(p,'末段战术犯规',plan.lateFoul?'允许':'不主动采用');
  labeled(p,'教练理由',plan.reason);
@@ -156,6 +190,7 @@ function buildPossessionRecords(rows,teams,name){
 function buildHistoryDetail(record){
  const out=el('div','history-detail'),r=record.result,name=nameResolver(record.teams),info=el('div','history-detail-meta');
  info.append(el('span','history-archive-label','历史档案 · 非实时比赛'),el('span','',dateText(record.playedAt)),el('span','',historyMode(record.config?.mode,record.config)),el('span','', '种子 '+text(r.seed)),el('span','', '引擎 '+text(r.version)));
+ info.append(el('span','',historyRules(r.rules??record.config?.rules)));
  out.append(info,scoreHeader(record));
  const quarters=section('各节比分');
  quarters.append(table(['节次',record.teams[0].name+' 单节',record.teams[1].name+' 单节','累计比分'],(r.quarters??[]).map(q=>[period(q.quarter),q.points[0],q.points[1],q.score.join(' : ')]),'各节比分'));

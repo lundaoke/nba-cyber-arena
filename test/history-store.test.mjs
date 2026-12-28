@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { createHistoryStore } from '../src/history-store.mjs';
 import { loadRosters } from '../src/data.mjs';
 import { playGame,summarize } from '../src/simulate.mjs';
+import { describeHistoryEvent } from '../web/history-ui.js';
 
 const rosters=loadRosters();
 const game=await playGame({teams:rosters,seed:711083});
@@ -37,6 +38,37 @@ test('real playGame history persists full detail, paginated summary and restart'
  assert.deepEqual(store.list({offset:3,limit:2}).items,[]);
  assert.deepEqual(store.list({offset:0,limit:2}),first);
 }));
+test('history preserves optional pass, double-team and switch details alongside old events',async()=>withDirectory(dir=>{
+ const x=input(),plans=x.result.decisions[0].plans;
+ const [handler,receiver,entryHandler]=plans[1].lineup,[def,helper]=plans[0].lineup;
+ Object.assign(plans[0],{defense:'double',doubleTarget:handler});
+ plans[1].defense='switchAll';
+ const shot={event:'shot',p:receiver,def,subtype:'勾手',made:true,points:2,handler,receiver,
+  doubleTarget:handler,helper,leftOpen:receiver,passRoute:'低位喂球',passRisk:0.0234,expectedReturn:1.234};
+ const turnover={event:'to',p:def,receiver:helper,passRoute:'横传',switchFrom:handler,switchTo:receiver,
+  passRisk:0.0456,expectedReturn:0.987};
+ const relay={...shot,entryHandler,entryRoute:'弧顶传球',entryRisk:0.0123};
+ const failedRelay={event:'to',p:handler,handler,receiver,entryHandler,entryRoute:'弧顶传球',entryRisk:0.0123,
+  doubleTarget:handler,helper,leftOpen:receiver,passRoute:'低位喂球'};
+ const old={event:'to',p:def,reason:'传球路线被破坏'};
+ const h=x.result.history.findIndex(row=>row.events?.length);
+ x.result.history[h].events=[shot,turnover,{...old,helper:{raw:'hidden'},internalRatings:[93]},relay,failedRelay];
+ const {id}=createHistoryStore({directory:dir}).save(x);
+ const saved=createHistoryStore({directory:dir}).get(id);
+ assert.equal(saved.schemaVersion,1);
+ assert.deepEqual(saved.result.decisions[0].plans,plans);
+ const events=saved.result.history[h].events;
+ assert.deepEqual(events,[shot,turnover,old,relay,failedRelay]);
+ const names=new Map([[handler,'控卫'],[receiver,'中锋'],[entryHandler,'分卫'],[def,'侧翼'],[helper,'大前锋']]);
+ const lines=events.map(e=>describeHistoryEvent(e,id=>names.get(id)));
+ assert.match(lines[0],/大前锋 上前包夹 控卫.*漏出 中锋.*低位喂球.*中锋 勾手/);
+ assert.match(lines[1],/控卫 与 中锋 换防.*横传.*传球目标 大前锋.*侧翼 失误/);
+ assert.equal(lines[2],'侧翼 失误 · 传球路线被破坏');
+ assert.match(lines[3],/分卫 传给 控卫（弧顶传球）.*大前锋 上前包夹 控卫.*控卫 再传给 中锋（低位喂球）/);
+ assert.match(lines[4],/分卫 传给 控卫（弧顶传球）.*控卫 尝试再传给 中锋（低位喂球）.*控卫 失误/);
+ assert.doesNotMatch(lines.join(' '),/0\.0123|0\.0234|1\.234|0\.0456|0\.987|undefined/);
+}));
+
 test('existing stable history ID never replaced; invalid and duplicate saves do not add files',async()=>withDirectory(dir=>{
  const store=createHistoryStore({directory:dir});
  const a=store.save(input());

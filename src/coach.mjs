@@ -1,15 +1,18 @@
 import {eligibleIndices} from './engine.mjs';
+import {canCallPlays} from './playbook.mjs';
 /** Coach interface. A coach sees public game facts, never the RNG state. */
+const setPlays=['roll','pop','handoff','offball','post','isolation'];
 const tactics = {
   emphasis:['balanced','perimeter','post','rim'],
-  defense:['stay','help','drop','switch'],
+  defense:['stay','help','drop','switch','switchAll','double','hedge','under','zone23','press'],
   crash:['balanced','crash','retreat']
 };
 export function publicView(state, teams, side, reason) {
-  return structuredClone({reason, side, quarter:state.q, clock:state.clock,
+  return structuredClone({reason, side, rules:state.rules,quarter:state.q, clock:state.clock,
     score:state.score, ball:state.ball, teamFouls:state.qf,
     momentum:state.momentum, runs:state.run, timeoutsUsed:state.timeouts,
     eligibleOwnNames:eligibleIndices(state.stats[side]).map(i=>teams[side][i].n),ownRoster:teams[side], opponentRoster:teams[1-side],
+    playmakers:teams[side].filter(canCallPlays).map(p=>p.n),
     ownStats:state.stats[side], opponentStats:state.stats[1-side],
     ownEnergy:state.energy[side], opponentEnergy:state.energy[1-side],
     ownSeconds:state.seconds[side], opponentSeconds:state.seconds[1-side],
@@ -18,7 +21,7 @@ export function publicView(state, teams, side, reason) {
 }
 export function validatePlan(plan, view) {
   if (!plan || typeof plan !== 'object') throw Error('Missing coach plan');
-  const allowed = ['lineup','pace','emphasis','defense','crash','handler','secondary','matchups','timeoutRun','timeoutDeficit','timeoutCooldown','lateFoul','playerTactics','reason'];
+  const allowed = ['lineup','pace','emphasis','playFocus','defense','doubleTarget','crash','handler','secondary','matchups','timeoutRun','timeoutDeficit','timeoutCooldown','lateFoul','playerTactics','reason'];
   for(const key of Object.keys(plan))if(!allowed.includes(key))throw Error('Unsupported coach instruction '+key);
   const roster = view.ownRoster.map(p=>p.n), opposing=view.opponentRoster.map(p=>p.n);
   const a=plan.lineup;
@@ -27,6 +30,10 @@ export function validatePlan(plan, view) {
   if(![-1,0,1].includes(plan.pace))throw Error('Invalid pace');
   for(const k of Object.keys(tactics))if(!tactics[k].includes(plan[k]))throw Error('Invalid '+k);
   for(const k of ['handler','secondary'])if(plan[k]!=null&&!a.includes(plan[k]))throw Error(k+' not on court');
+  if(Object.hasOwn(plan,'playFocus')&&plan.playFocus!=='auto'&&!setPlays.includes(plan.playFocus))throw Error('Invalid playFocus');
+  if(plan.defense==='double'){
+    if(!Object.hasOwn(plan,'doubleTarget')||typeof plan.doubleTarget!=='string'||!opposing.includes(plan.doubleTarget))throw Error('doubleTarget must name an opponent');
+  }else if(Object.hasOwn(plan,'doubleTarget'))throw Error('doubleTarget requires double defense');
   const mp=plan.matchups||{};
   const defenders=Object.values(mp);
   if(Object.keys(mp).some(n=>!opposing.includes(n))||defenders.some(n=>!a.includes(n))||new Set(defenders).size!==defenders.length)throw Error('Invalid independent defensive assignments');
@@ -35,9 +42,15 @@ export function validatePlan(plan, view) {
   if(plan.playerTactics!==undefined){
     if(!plan.playerTactics||typeof plan.playerTactics!=='object'||Array.isArray(plan.playerTactics))throw Error('Invalid player tactics');
     for(const [id,z] of Object.entries(plan.playerTactics)){
-      if(!a.includes(id)||!z||typeof z!=='object'||Array.isArray(z)||Object.keys(z).some(k=>!['role','usage','attackTarget'].includes(k)))throw Error('Invalid player tactic');
+      if(!a.includes(id)||!z||typeof z!=='object'||Array.isArray(z)||Object.keys(z).some(k=>!['role','usage','attackTarget','playbook'].includes(k)))throw Error('Invalid player tactic');
       if(!['balanced','organize','spacer','cutter','roller','post'].includes(z.role)||!['low','normal','high'].includes(z.usage))throw Error('Unsupported player tactical option');
       if(z.attackTarget!=null&&z.attackTarget!==''&&!opposing.includes(z.attackTarget))throw Error('Invalid offensive mismatch target');
+      if(Object.hasOwn(z,'playbook')){
+        const book=z.playbook;
+        if(!canCallPlays(view.ownRoster[roster.indexOf(id)]))throw Error('Only a playmaker may use a playbook');
+        if(!Array.isArray(book)||book.length<2||book.length>4||new Set(book).size!==book.length||
+           !Array.from(book).every(play=>setPlays.includes(play)))throw Error('Invalid playbook: choose 2–4 distinct set plays');
+      }
     }
   }
 
@@ -67,8 +80,10 @@ export function ruleCoach(style='balanced') {
   const trailing=score[1-side]-score[side];
   let emphasis=style==='space'?'perimeter':style==='post'?'post':'balanced';
   if(late&&trailing>=8)emphasis='perimeter';
-  return {lineup:wanted,pace:trailing>=12?1:0,emphasis,defense:style==='post'?'help':'stay',crash:'balanced',
+  const plan={lineup:wanted,pace:trailing>=12?1:0,emphasis,defense:style==='post'?'help':'stay',crash:'balanced',
     handler:ball[0].n,secondary:ball[1].n,matchups:{},timeoutRun:8,timeoutDeficit:12,timeoutCooldown:150,
     lateFoul:quarter>=4&&trailing>0&&trailing<=6,reason:'rule-based rotation and tactical preference'};
+  if(canCallPlays(ball[0]))plan.playerTactics={[ball[0].n]:{role:'organize',usage:'normal',playbook:['roll','pop','offball']}};
+  return plan;
  };
 }

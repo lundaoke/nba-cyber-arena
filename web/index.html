@@ -19,6 +19,25 @@
       <label class="check"><input id="conquest-mode" type="checkbox"> 夺将赛制</label><p class="muted">每场胜方可夺取败方一名球员并释放一人，败方从自由球员补齐阵容（跨时代转会允许）。</p><label>球员池预设<select id="country-preset"><option value="all">自定义球员池（默认全球）</option><option value="usa-world">美国队 vs 国际队（两队）</option></select></label><p class="muted" id="country-notice"></p><label>全局选秀年代<select id="decade"><option value="">所有时代</option></select></label>
       <p class="muted" id="mode-desc">每轮反转球队顺序，降低签位优势。</p>
       </section><section class="panel"><div class="panel-title"><div><div class="eyebrow">TEAM COACHES</div><h3>安排教练</h3></div><span class="tag">真人 / AI</span></div><div id="seat-list"></div><p class="muted">API 或本地模型请先配置 config/models.json；ChatGPT 订阅可通过下方授权接入。每支球队可使用独立模型或内置 NPC，并可分别设置不同年代、美国或国际球员池。国际池不限年代。</p></section></div>
+      <section class="panel" aria-labelledby="rules-title">
+        <div class="panel-title"><div><div class="eyebrow">OFFICIATING</div><h3 id="rules-title">对抗与判罚</h3></div><span class="tag">开始选秀后锁定</span></div>
+        <fieldset id="rules-controls" aria-labelledby="rules-title">
+          <div>
+            <label class="check"><input type="checkbox" id="hand-check" aria-describedby="hand-check-help">允许 Hand-check</label>
+            <p class="muted" id="hand-check-help">允许外线防守人有限度地用手接触持球人，干扰其推进。</p>
+          </div>
+          <div>
+            <label>防守犯规尺度<select id="defensive-contact" aria-describedby="defensive-contact-help">
+              <option value="loose">宽松</option><option value="standard" selected>标准</option><option value="strict">严格</option>
+            </select></label>
+            <p class="muted" id="defensive-contact-help">相同的身体接触，尺度越严格，越容易判防守犯规。</p>
+          </div>
+          <div>
+            <label class="check"><input type="checkbox" id="strict-initiation" aria-describedby="strict-initiation-help">严判进攻方主动造接触</label>
+            <p class="muted" id="strict-initiation-help">进攻方用非自然动作主动制造接触时，获得罚球的机会减少，也可能被判进攻犯规。</p>
+          </div>
+        </fieldset>
+      </section>
       <section class="panel custom-entry" id="custom-player-panel">
         <div><h3>自建球员</h3><p class="muted">创建虚构传奇球员，自选位置、技战术倾向和头像；天赋由引擎摇取，能力总量固定。自建球员会进入下一场选秀。</p></div>
         <div class="custom-entry-actions"><span id="custom-count" class="tag">正在读取</span><button id="custom-open" class="secondary" type="button">创建 / 管理球员</button></div>
@@ -31,6 +50,7 @@
     </section>
     <section id="draft" hidden>
       <div class="section-head"><div><div class="eyebrow">DRAFT ROOM</div><h2>球员选秀室</h2><p id="draft-status" class="muted"></p></div><button class="secondary" id="new-draft">新建赛事</button></div>
+      <p id="draft-rules" class="rules-summary"></p>
       <div class="progress"><div id="draft-progress"></div></div><div id="rosters" class="roster-grid"></div>
       <section id="scout-recommend" class="panel scout-recommend" hidden>
         <div class="panel-title"><div><h3 id="recommend-title">本队推荐</h3><p class="muted">根据全部合法候选、阵容缺口和专项能力推荐，不受下方筛选影响，不替你自动选人。</p></div><button id="toggle-recommend" class="secondary" type="button" aria-expanded="true" aria-controls="recommend-list">收起推荐</button></div>
@@ -62,7 +82,10 @@
     </section>
     <section id="game" hidden>
       <div class="section-head"><div><div class="eyebrow">GAME CENTER</div><h2>比赛中心</h2><p id="game-status" class="muted"></p></div><button class="secondary" id="restart">新建赛事</button></div>
-      <div id="live"></div><div id="coach-requests"></div><div id="conquest"></div><div id="transfers"></div>
+      <p id="game-rules-summary" class="rules-summary"></p>
+      <div id="live"></div>
+      <details id="live-recent" hidden><summary>最近回合与战术</summary><ol id="live-plays" class="history"></ol></details>
+      <div id="coach-requests"></div><div id="conquest"></div><div id="transfers"></div>
       <section class="panel"><div class="panel-title"><h3>赛事积分榜</h3><span class="tag">胜场 / 净胜分 / 总得分</span></div><div id="standings" class="table-scroll"></div></section>
       <section id="results" class="results"></section>
     </section>

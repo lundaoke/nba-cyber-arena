@@ -1,11 +1,11 @@
 import { createEngine, MODEL_VERSION } from './engine.mjs';
 import { publicView, validatePlan, ruleCoach } from './coach.mjs';
 /** Public orchestration: independent agents receive identical checkpoint time, private team perspective. */
-export async function playGame({teams,seed,coaches=[ruleCoach('space'),ruleCoach('balanced')],keepHistory=true}){
+export async function playGame({teams,seed,coaches=[ruleCoach('space'),ruleCoach('balanced')],keepHistory=true,rules}){
  if(teams.length!==2||teams.some(t=>t.length<5)||new Set(teams.flat().map(p=>p.n)).size!==teams.flat().length)throw Error('Invalid game rosters');
  if(!Number.isInteger(seed)||seed<1||seed>0xffffffff)throw Error('Seed must be uint32 nonzero');
  if(!Array.isArray(coaches)||coaches.length!==2||coaches.some(c=>typeof c!=='function'))throw Error('Two independent coach functions required');
- const G=createEngine(teams),s=G.start(G.make(seed)); let plans,actions=[],quarters=[],steps=0;
+ const G=createEngine(teams,rules),s=G.start(G.make(seed)); let plans,actions=[],quarters=[],steps=0;
  const lastTimeout=[null,null];
  async function choose(reason){
    const req=teams.map((_,t)=>publicView(s,teams,t,reason));
@@ -34,7 +34,7 @@ export async function playGame({teams,seed,coaches=[ruleCoach('space'),ruleCoach
   if(!G.advance(s))break;
   await choose('period-break');
  }while(true);
- return {version:MODEL_VERSION,seed,score:s.score,winner:s.score[0]>s.score[1]?0:1,quarters,
+ return {version:MODEL_VERSION,rules:G.rules,seed,score:s.score,winner:s.score[0]>s.score[1]?0:1,quarters,
    possessions:s.poss,stats:s.stats,seconds:s.seconds,teamTurnovers:s.teamTo,timeouts:s.timeouts,
    decisions:actions,...(keepHistory?{history:s.history}:{})};
 }

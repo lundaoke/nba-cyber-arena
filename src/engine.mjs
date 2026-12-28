@@ -1,11 +1,15 @@
-/** NBA Cyber Arena v0.2.0 — deterministic discrete-event experimental simulation. */
-export const MODEL_VERSION='0.3.0';
+/** NBA Cyber Arena — deterministic discrete-event experimental simulation. */
+import { passRoute, passLoss, doubleTeam, directReturn } from './passing.mjs';
+import { normalizeRules, whistleScale, handPressure, shotContact, finishThroughContact } from './officiating.mjs';
+import { canCallPlays, callPlay } from './playbook.mjs';
+export const MODEL_VERSION='0.3.7';
 export function eligibleIndices(stats){const normal=stats.map((x,i)=>({x,i})).filter(({x})=>x.pf<6&&!x.ejected).map(({i})=>i);if(normal.length>=5)return normal;const restored=stats.map((x,i)=>({x,i})).filter(({x})=>x.pf>=6&&!x.ejected).sort((a,b)=>(b.x.disqOrder??0)-(a.x.disqOrder??0)).slice(0,5-normal.length).map(({i})=>i);return normal.concat(restored)}
-export function createEngine(players){
+export function createEngine(players,settings){
+const rules=normalizeRules(settings);
 if(!Array.isArray(players)||players.length!==2||players.some(t=>!Array.isArray(t)||t.length<5))throw Error('Require two rosters with at least 5 players each');
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-function make(seed){return{seed:seed>>>0,initialSeed:seed>>>0,q:1,clock:720,ball:0,first:0,score:[0,0],poss:[0,0],qf:[0,0],lateF:[0,0],momentum:[0,0],run:[0,0],history:[],foulSerial:0,timeouts:[0,0],q4Timeouts:[0,0],lateTimeouts:[0,0],otTimeouts:[0,0],teamTo:[0,0],dead:true,prev:"tip",stats:players.map(t=>t.map(p=>({n:p.n,pts:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0,orb:0,drb:0,ast:0,to:0,stl:0,blk:0,pf:0,disqOrder:null,flagrant:0,ejected:false,open:0,light:0,heavy:0,blocked:0,pm:0}))),energy:players.map(t=>t.map(()=>100)),seconds:players.map(t=>t.map(()=>0)),lastLineups:null}}
+function make(seed){return{rules,seed:seed>>>0,initialSeed:seed>>>0,q:1,clock:720,ball:0,first:0,score:[0,0],poss:[0,0],qf:[0,0],lateF:[0,0],momentum:[0,0],run:[0,0],history:[],foulSerial:0,timeouts:[0,0],q4Timeouts:[0,0],lateTimeouts:[0,0],otTimeouts:[0,0],teamTo:[0,0],dead:true,prev:"tip",stats:players.map(t=>t.map(p=>({n:p.n,pts:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0,orb:0,drb:0,ast:0,to:0,stl:0,blk:0,pf:0,disqOrder:null,flagrant:0,ejected:false,open:0,light:0,heavy:0,blocked:0,pm:0}))),energy:players.map(t=>t.map(()=>100)),seconds:players.map(t=>t.map(()=>0)),lastLineups:null}}
 function rand(s){let x=s.seed||1;x^=x<<13;x^=x>>>17;x^=x<<5;s.seed=x>>>0;return s.seed/4294967296}
 function pick(s,w){const total=w.reduce((a,b)=>a+b,0);if(!(total>0))throw Error("empty choice");let x=rand(s)*total;for(let i=0;i<w.length;i++){x-=w[i];if(x<0)return i}return w.length-1}
 function start(s){s.first=rand(s)<.5?0:1;s.ball=s.first;return s}
@@ -57,11 +61,20 @@ function formWeights(a,k,action){
  if(k===3){w[10]=sz>3?.58:.32;w[11]=sz>3?.34:.08;w[12]=sz>3?.22:.60}
  return w.map((v,i)=>v*style(a,i))
 }
+function switchPair(act,t,hi,partner,action,response){
+ if(response!=='switchAll'&&response!=='switch')return null;
+ if(['roll','pop','handoff'].includes(action))return [act[t].indexOf(hi),act[t].indexOf(partner)];
+ if(response!=='switchAll'||action!=='offball')return null;
+ // A third player screens for the runner away from the ball.
+ const screen=act[t].filter(i=>i!==hi&&i!==partner).sort((a,b)=>size(players[t][b])-size(players[t][a]))[0];
+ return [act[t].indexOf(screen),act[t].indexOf(partner)];
+}
 function opportunities(act,t,hi,map,plans,context,action,partner,screenSuccess,response,energy){
  const o=1-t,roster=players[t],opp=players[o],p=plans[t],d=plans[o],handler=roster[hi],creator=context.vision,space=context.space,trans=context.trans;
- const localMap=map.slice(),hs=act[t].indexOf(hi),ps=act[t].indexOf(partner);
+ const localMap=map.slice(),swap=switchPair(act,t,hi,partner,action,response);
  // The tactical reaction creates an actual switch, not a change to conversion probability.
- if(response==="switch"&&ps>=0&&hs!==ps&&(action==="roll"||action==="pop"||action==="handoff"))[localMap[hs],localMap[ps]]=[localMap[ps],localMap[hs]];
+ if(swap){const [a,b]=swap;[localMap[a],localMap[b]]=[localMap[b],localMap[a]]}
+ const trap=context.trap,dropper=response==='drop'&&['roll','pop'].includes(action)?opp[act[o][map[act[t].indexOf(partner)]]]:null;
  let rows=[];
  for(let slot=0;slot<5;slot++){
   let i=act[t][slot],a=roster[i],j=act[o][localMap[slot]],b=opp[j],mismatch=size(a)-size(b);
@@ -88,7 +101,10 @@ function opportunities(act,t,hi,map,plans,context,action,partner,screenSuccess,r
    if(k===3)fit=clamp(1+(a.r[3]-b.d[1])*.016+mismatch*.18,.14,1.95);
    // A player materially smaller than a superior post defender rarely chooses a deliberate backdown.
    if(k===3&&mismatch<-2)fit*=.24;
-   const forms=formWeights(a,k,action),tw=forms.reduce((x,y)=>x+y,0);
+   const forms=formWeights(a,k,action);
+   // A ball handler cannot catch his own pass. Keep group weight normalized.
+   if(i===hi&&!context.afterCatch)forms[3]=forms[6]=forms[7]=0;
+   const tw=forms.reduce((x,y)=>x+y,0);
    for(let sub=0;sub<forms.length;sub++)if(forms[sub]>0){
     let ds=[b.d[2],b.d[0],b.d[0],b.d[1]][k]-(100-energy[o][j])*.12;
     let screen=(i===hi||i===partner)?screenSuccess:screenSuccess*.35;
@@ -100,8 +116,31 @@ function opportunities(act,t,hi,map,plans,context,action,partner,screenSuccess,r
     // Spacing, passing, screen, reaction, matchup and fatigue of defender act ONLY at opportunity creation.
     let open=clamp(.205+(creator-83)*.0066+(space-2)*.032-(ds-80)*.006+sizeEdge+screen*.095+arcFreedom+(trans?.12:0)-(rimHelp?Math.max(0,rimHelp-80)*.0025:0),.045,.78);
     let heavy=clamp(.34+(ds-82)*.009-(creator-82)*.0044-(space-2)*.023-sizeEdge-screen*.070-(trans?.075:0)+(rimHelp?Math.max(0,rimHelp-68)*.0036:0)+(context.forced?.13:0),.08,.78);
-    if(response==="drop"){if(k===2&&i===hi)open+=.035;if(k===0)heavy+=.06}
-    if(response==="switch"&&i===hi&&(k===1||k===2))heavy+=.035;
+    if(response==="drop"){
+     if(k===2&&i===hi)open+=.035;
+     if(k===0)heavy+=.06+(dropper&&i===hi?(dropper.d[2]-80)*.0025:0);
+    }
+    if(swap&&action!=='offball'&&i===hi&&(k===1||k===2))heavy+=.035;
+    if(response==='hedge'){
+     if(i===hi){open-=.07;heavy+=.12}
+     if(i===partner){open+=.12;heavy-=.08}
+    }
+    if(response==='under'&&i===hi){
+     if(k===0){open-=.08;heavy+=.15}
+     if(k===1||k===2){open+=.15;heavy-=.09}
+    }
+    if(response==='zone23'){
+     if(k===0||k===3){
+      const back=act[o].slice(2).reduce((sum,id)=>sum+opp[id].d[2],0)/3;
+      open-=.08;heavy+=.12+(back-80)*.003;
+     }else{open+=sub===6||sub===3?.15:.075;heavy-=.055}
+    }
+    if(i===hi&&k!==3&&!trans&&!context.afterCatch){
+     const resistance=handPressure(rules,a,b);
+     open-=.05*resistance;heavy+=(k===0?.11:.075)*resistance;
+    }
+    if(trap&&i===trap.target){open*=.25;heavy+=.25+(opp[trap.helper].d[3]-80)*.003}
+    if(trap&&i===trap.leftOpen){open+=.32;heavy*=.32}
     open=clamp(open,.045,.80);heavy=clamp(heavy,.07,.82);if(open+heavy>.95)heavy=.95-open;
     const pv=[open,1-open-heavy,heavy],pvConv=[0,1,2].map(c=>conversion(a,sub,c,energy[t][i],context.mo,context.forced)*(1-blockChance(a,b,sub,c)));
     const expected=pv.reduce((z,x,c)=>z+x*pvConv[c]*(k===2?3:2),0);
@@ -115,11 +154,15 @@ function opportunities(act,t,hi,map,plans,context,action,partner,screenSuccess,r
  }
  return rows
 }
-function decide(s,act,t,hi,map,plans,forced,trans,reb){
+function decide(s,act,t,hi,map,plans,forced,trans,reb,entry=null){
  const o=1-t,roster=players[t],opp=players[o],p=plans[t],d=plans[o],h=roster[hi],hs=act[t].indexOf(hi);
  const vision=h.pass*.60+h.handle*.40-(100-s.energy[t][hi])*.10;
  const space=act[t].reduce((v,i)=>v+(roster[i].r[2]>=88&&roster[i].w[2]>=15?1:0),0);
- let context={vision,space,forced,trans,mo:s.momentum[t]-s.momentum[o]};
+ const ball=entry?entry.i:hi,passer=roster[ball];
+ const trap=d.defense==='double'&&d.doubleTarget===passer.n?
+   doubleTeam(roster,opp,act[t],act[o],map,ball):null;
+ const readSkill=passer.pass*.70+passer.handle*.30-(100-s.energy[t][ball])*.10;
+ let context={vision:entry?readSkill:vision,space,forced,trans,mo:s.momentum[t]-s.momentum[o],trap,afterCatch:!!entry};
  const actions=["roll","pop","handoff","offball","post","isolation","transition"],available=act[t].filter(i=>i!==hi);
  const w=actions.map((a,k)=>{
   if(a==="transition")return trans?2.6:0;
@@ -130,29 +173,124 @@ function decide(s,act,t,hi,map,plans,forced,trans,reb){
   if(reb&&a==="post")base*=1.35;
   return base
  });
- let action=actions[pick(s,w)];
+ const book=p.playerTactics?.[h.n]?.playbook;
+ const fixed=actions.slice(0,6).includes(p.playFocus);
+ const called=book?.length>=2&&canCallPlays(h);
+ const runBreak=!entry&&trans&&rand(s)<w[6]/w.reduce((a,b)=>a+b,0);
+ const scheme=d.defense==='double'&&!trap?'stay':d.defense;
+ const call=entry?entry.call:!runBreak&&called?callPlay({book,attack:roster,defense:opp,
+   active:act[t],opposing:act[o],energy:s.energy[t],map,hi,scheme,emphasis:p.emphasis,focus:p.playFocus,forced}):null;
+ const action=entry?entry.action:runBreak?'transition':call?.action??(fixed?p.playFocus:actions[pick(s,w.slice(0,6))]);
  const partners=available.map(i=>{const a=roster[i];return action==="post"?Math.pow((a.r[3]+size(a)*6)/100,5)*(a.w[3]+2):action==="pop"?Math.pow(a.r[2]/80,4)*(a.w[2]+4)*(1+size(a)*.20):action==="offball"||action==="handoff"?Math.pow(a.r[2]/80,4)*(a.w[2]+6):Math.pow((a.r[0]+size(a)*7)/100,3)*(1+size(a)*.45)});
- if(p.playerTactics?.[h.n]?.attackTarget&&d.defense==="switch"){for(let i=0;i<available.length;i++){const slot=act[t].indexOf(available[i]);if(opp[act[o][map[slot]]].n===p.playerTactics[h.n].attackTarget)partners[i]*=1.65}}
- const partner=available[pick(s,partners)],ps=act[t].indexOf(partner),b=opp[act[o][map[hs]]],bPartner=opp[act[o][map[ps]]];
- let screenSuccess=0;
- if(["roll","pop","handoff","offball"].includes(action)){
-  const chance=clamp(.50+(h.handle-82)*.004+(roster[partner].pass-80)*.002+size(roster[partner])*.035-(b.d[0]-80)*.004-(bPartner.d[0]-80)*.0014,.18,.85);
+ if(p.playerTactics?.[h.n]?.attackTarget&&['switch','switchAll'].includes(d.defense)){for(let i=0;i<available.length;i++){const slot=act[t].indexOf(available[i]);if(opp[act[o][map[slot]]].n===p.playerTactics[h.n].attackTarget)partners[i]*=1.65}}
+ for(const [index,i] of available.entries()){
+  const role=p.playerTactics?.[roster[i].n]?.role;
+  if(action==='roll'&&role==='roller'||action==='post'&&role==='post'||
+     action==='pop'&&role==='spacer'||action==='offball'&&role==='cutter')partners[index]*=1.6;
+ }
+ const partner=entry?entry.partnerIndex:call?.partner??available[pick(s,partners)],ps=act[t].indexOf(partner);
+ const swap=switchPair(act,t,hi,partner,action,d.defense);
+ const screenSlot=action==='offball'?switchPair(act,t,hi,partner,action,'switchAll')[0]:hs;
+ const b=opp[act[o][map[screenSlot]]],bPartner=opp[act[o][map[ps]]];
+ let screenSuccess=entry?entry.screenSuccess:0;
+ if(!entry&&["roll","pop","handoff","offball"].includes(action)){
+  const screener=action==='offball'?roster[act[t][screenSlot]]:roster[partner];
+  const chance=clamp(.50+(h.handle-82)*.004+(screener.pass-80)*.002+size(screener)*.035-(b.d[0]-80)*.004-(bPartner.d[0]-80)*.0014,.18,.85);
   screenSuccess=rand(s)<chance?1:0;
  }
- let response=d.defense==="switch"&&["roll","pop","handoff"].includes(action)?"switch":d.defense==="drop"?"drop":d.defense==="help"?"help":"stay";
+ const screenCoverage=['hedge','under'].includes(d.defense)&&['roll','pop','handoff'].includes(action);
+ const response=trap?'double':swap||screenCoverage||['drop','help','zone23','press'].includes(d.defense)?d.defense:'stay';
+ const coverage={},nextMap=map.slice();
+ if(call)Object.assign(coverage,{playCaller:h.n,playReason:call.reason});
+ if(action==='offball')coverage.screener=roster[act[t][screenSlot]].n;
+ if(action==='roll'||action==='pop')coverage.screener=roster[partner].n;
+ if(swap){
+  const [a,b]=swap;
+  coverage.switchFrom=opp[act[o][map[a]]].n;coverage.switchTo=opp[act[o][map[b]]].n;
+  [nextMap[a],nextMap[b]]=[map[b],map[a]];
+ }
+ if(trap)Object.assign(coverage,{doubleTarget:passer.n,helper:opp[trap.helper].n,leftOpen:roster[trap.leftOpen].n});
  // Actual response can remain primary or switch as instructed; no second random defense attribute deduction.
  const rows=opportunities(act,t,hi,map,plans,context,action,partner,screenSuccess,response,s.energy);
  // Read a potential opening before selecting pass or shot. This determines actual contest once.
  // Only a small number of actual reads are available in the possession, not every geometric possibility.
- const group=new Map();for(const z of rows){const key=z.i+":"+z.k;group.set(key,(group.get(key)||0)+z.raw)}
- let availableGroups=[...group.entries()],reads=[];
- const maxReads=action==="isolation"?2:action==="post"?3:action==="transition"?2:3;
- // Draw finite reads without replacement before the defense is observed.
- for(let z=0;z<Math.min(maxReads,group.size);z++){const i=pick(s,availableGroups.map(x=>x[1]));reads.push(availableGroups[i][0]);availableGroups.splice(i,1)}
- const observed=rows.filter(x=>reads.includes(x.i+":"+x.k)).map(x=>({...x,u:0}));
- const contactDraws={};for(const x of observed){const key=x.i+":"+x.k;if(contactDraws[key]===undefined)contactDraws[key]=rand(s);x.u=contactDraws[key];x.contest=x.u<x.open?0:x.u>1-x.heavy?2:1;x.value=conversion(roster[x.i],x.sub,x.contest,s.energy[t][x.i],context.mo,forced)*(1-blockChance(roster[x.i],opp[x.j],x.sub,x.contest))*(x.k===2?3:2);x.choice=(x.raw/group.get(x.i+":"+x.k))*Math.exp((x.value-1.05)*2.0)}
+ const group=new Map();
+ const candidates=entry?rows.filter(x=>x.i!==ball||x.sub===entry.sub):rows;
+ for(const x of candidates){
+  x.key=x.i+":"+x.k;
+  group.set(x.key,(group.get(x.key)||0)+x.raw);
+ }
+ let groups=[...group].map(([key,w])=>({key,w,i:Number(key.split(':')[0])}));
+ const reads=[];
+ function read(pool){
+  const option=pool[pick(s,pool.map(x=>x.w))];
+  reads.push(option.key);
+  groups=groups.filter(x=>x!==option);
+ }
+ if(trap){
+  // The handler always has the option of forcing a shot. The outlet is not omniscient.
+  read(groups.filter(x=>x.i===ball));
+  const recognition=clamp(.58+(readSkill-83)*.021-(opp[trap.helper].d[3]-80)*.003-(forced?.22:0),.10,.96);
+  if(rand(s)<recognition){
+   read(groups.filter(x=>x.i===trap.leftOpen));
+   // Skilled organizers can also find a safety valve instead of always passing to the same player.
+   if(!forced&&rand(s)<clamp((readSkill-72)*.025,0,.70))
+    read(groups.filter(x=>x.i!==ball&&x.i!==trap.leftOpen));
+  }
+ }else{
+  // Read the called action first. The remaining reads can find a weak-side option.
+  const first=groups.filter(x=>action==='isolation'?x.i===hi:
+    ['post','offball','handoff'].includes(action)?x.i===partner:
+    action==='transition'||x.i===hi||x.i===partner);
+  read(first.length?first:groups);
+  const limit=action==='isolation'||action==='transition'?2:3;
+  while(groups.length&&reads.length<limit)read(groups);
+ }
+ const observed=candidates.filter(x=>reads.includes(x.key));
+ const draws=new Map();
+ for(const x of observed){
+  if(!draws.has(x.key))draws.set(x.key,entry&&x.i===ball?entry.u:rand(s));
+  x.u=draws.get(x.key);
+  x.contest=x.u<x.open?0:x.u>1-x.heavy?2:1;
+  const a=roster[x.i],pts=x.k===2?3:2;
+  if(x.i===trap?.leftOpen&&x.contest!==0){
+   // The helper has left. A third defender can rotate late to contest the outlet.
+   const primary=act[o][map[act[t].indexOf(ball)]];
+   const metric=x.k===0||x.k===3?2:0;
+   x.j=act[o].filter(j=>j!==primary&&j!==trap.helper).sort((a,b)=>opp[b].d[metric]-opp[a].d[metric])[0];
+   x.matchup=size(a)-size(opp[x.j]);
+  }
+  const def=opp[x.j];
+  x.prob=conversion(a,x.sub,x.contest,s.energy[t][x.i],context.mo,forced);
+  x.blockP=blockChance(a,def,x.sub,x.contest);
+  if(x.i!==ball){
+   const route=passRoute(x.k,action,x.i===partner,p.playerTactics?.[a.n]?.role,!!trap);
+   const risk=passLoss(route,passer,def,{contest:x.contest,response,space,energy:s.energy[t][ball],
+     forced,escape:!!trap,released:x.i===trap?.leftOpen});
+   x.pass={passRoute:route,passRisk:risk,receiver:a.n};
+  }
+  const offDribble=(!entry&&x.i===ball)||[4,8,9].includes(x.sub)||x.pass?.passRoute==='外接突破';
+  Object.assign(x,shotContact(rules,a,def,x.k,x.contest,offDribble));
+  x.value=x.prob*(1-x.blockP)*pts;
+  x.contactProb=finishThroughContact(x.prob,x.sub);
+  x.expectedReturn=directReturn(pts,x.prob,x.blockP,x.foulProb,a.ft,x.pass?.passRisk??0,x.offensive,x.contactProb);
+  const outlet=x.i===trap?.leftOpen?1.65:1;
+  x.choice=x.raw/group.get(x.key)*Math.exp((x.expectedReturn-1.05)*2)*outlet;
+ }
  const x=observed[pick(s,observed.map(v=>v.choice))];
- return {...x,handler:hi,partner:roster[partner].n,vision,space,reads:reads.length,trace:["持球:"+h.n,"战术:"+action,"参与者:"+roster[partner].n,"掩护/切入:"+(["roll","pop","handoff","offball"].includes(action)?(screenSuccess?"形成优势":"未形成直接优势"):action==="post"?"低位卡位":action==="transition"?"转换跑位":"持球单打"),"防守回应:"+response,"对位:"+opp[x.j].n,"机会:"+["空位","轻扰","强扰"][x.contest],x.i===hi?"持球出手":"传给:"+roster[x.i].n,"出手:"+subNames[x.sub]],prob:conversion(roster[x.i],x.sub,x.contest,s.energy[t][x.i],context.mo,forced),blockP:blockChance(roster[x.i],opp[x.j],x.sub,x.contest)};
+ const handler=entry&&x.i===ball?hi:ball;
+ if(entry&&x.i===ball){
+  // Selection conditions on the successful entry. Report the value before that pass.
+  x.pass=entry.pass;x.expectedReturn*=1-entry.pass.passRisk;
+ }
+ const extra=entry&&x.i!==ball?{entryHandler:h.n,entryRoute:entry.pass.passRoute,entryRisk:entry.pass.passRisk}:{};
+ const trace=["持球:"+h.n,"战术:"+action,"参与者:"+roster[partner].n,
+  "掩护/切入:"+(['roll','pop','handoff','offball'].includes(action)?(screenSuccess?"形成优势":"未形成直接优势"):
+    action==='post'?'低位卡位':action==='transition'?'转换跑位':'持球单打'),
+  "防守回应:"+response,"对位:"+opp[x.j].n,"机会:"+["空位","轻扰","强扰"][x.contest],
+  x.pass?'传给:'+roster[x.i].n:'持球出手','出手:'+subNames[x.sub]];
+ return {...x,handler,partner:roster[partner].n,partnerIndex:partner,vision:handler===hi?vision:readSkill,
+   space,reads:reads.length,trace,nextMap,call,details:{...coverage,...extra,...x.pass,tactic:action,response,expectedReturn:x.expectedReturn}};
 }
 
 const shotNames=["突破/篮下","中距离","三分","低位"];
@@ -160,55 +298,92 @@ function play(s,plans,keep=true){
  if(s.clock<=0)return null;
  const t=s.ball,o=1-t,p=plans[t],d=plans[o],before=[...s.score],firstClock=s.clock,events=[];let act=lineup(s,plans),map=matchups(act,t,plans),names=act.map((a,j)=>a.map(i=>players[j][i].n));s.lastLineups=names;s.poss[t]++;s.dead=false;
  const roster=players[t],opp=players[o];
- let sc=24,trans=(s.prev==="drb"||s.prev==="steal")&&rand(s)<clamp(.16+.055*(p.pace||0)+(d.crash==="crash"?.11:d.crash==="retreat"?-.05:0)+(s.prev==="steal"?.25:0),.04,.70);
- let done=false,tries=0,retained=false;
- const redraw=()=>{act=lineup(s,plans);map=matchups(act,t,plans)};
+ const press=d.defense==='press';
+ let sc=24,trans=(press||s.prev==="drb"||s.prev==="steal")&&rand(s)<clamp(.16+(press?.09:0)+.055*(p.pace||0)+(d.crash==="crash"?.11:d.crash==="retreat"?-.05:0)+(s.prev==="steal"?.25:0),.04,.70);
+ let done=false,tries=0,afterBoard=false;
+ const redraw=()=>{act=lineup(s,plans);map=matchups(act,t,plans);s.lastLineups=act.map((a,j)=>a.map(i=>players[j][i].n))};
  const ft=(i,n,keepBall=false,why="投篮犯规")=>{let z=s.stats[t][i],a=roster[i],rolls=[];for(let k=0;k<n;k++){let u=rand(s),made=u<a.ft;z.fta++;if(made){z.ftm++;ascore(s,t,i,1,act)}rolls.push({roll:u,made})}events.push({event:"ft",team:t,p:a.n,prob:a.ft,rolls,points:rolls.filter(x=>x.made).length,reason:why,retain:keepBall});return rolls.at(-1).made};
  const technicalForShortRoster=(offender,idx)=>{if(s.stats[offender][idx].pf<6||!eligibleIndices(s.stats[offender]).includes(idx))return;const recipient=1-offender;let shooter=act[recipient].reduce((i,j)=>players[recipient][j].ft>players[recipient][i].ft?j:i,act[recipient][0]);const a=players[recipient][shooter],z=s.stats[recipient][shooter],u=rand(s),made=u<a.ft;z.fta++;if(made){z.ftm++;ascore(s,recipient,shooter,1,act)}events.push({event:"technical",team:offender,p:players[offender][idx].n,reason:"阵容不足五人：六犯留场技术犯规"});events.push({event:"ft",team:recipient,p:a.n,prob:a.ft,rolls:[{roll:u,made}],points:made?1:0,reason:"六犯留场技术罚球",retain:true});};
- const rebound=(lastFT,shot)=>{if(s.clock<=0)return false;const avg=a=>a.reduce((v,i)=>v+players[a===act[t]?t:o][i].reb,0)/5;let own=avg(act[t]),other=avg(act[o]);let prob=clamp(.24+(own-other)*.0055+(p.crash==="crash"?.075:p.crash==="retreat"?-.06:0)-(lastFT?.12:0)+(shot===2?.015:0),.08,.48),team=rand(s)<prob?t:o;let idx=act[team][pick(s,act[team].map((i,slot)=>Math.pow(players[team][i].reb/72,4)*(slot>=3?1.35:1)))];s.stats[team][idx][team===t?"orb":"drb"]++;events.push({event:team===t?"orb":"drb",team,p:players[team][idx].n,prob});s.prev=team===t?"orb":"drb";s.dead=false;if(team===t){sc=14;trans=false}return team===t};
+ const rebound=(lastFT,shot)=>{if(s.clock<=0)return false;const avg=a=>a.reduce((v,i)=>v+players[a===act[t]?t:o][i].reb,0)/5;let own=avg(act[t]),other=avg(act[o]);let prob=clamp(.24+(own-other)*.0055+(p.crash==="crash"?.075:p.crash==="retreat"?-.06:0)-(lastFT?.12:0)+(shot===2?.015:0)+(d.defense==='zone23'?.03:0),.08,.48),team=rand(s)<prob?t:o;let idx=act[team][pick(s,act[team].map((i,slot)=>Math.pow(players[team][i].reb/72,4)*(slot>=3?1.35:1)))];s.stats[team][idx][team===t?"orb":"drb"]++;events.push({event:team===t?"orb":"drb",team,p:players[team][idx].n,prob});s.prev=team===t?"orb":"drb";s.dead=false;if(team===t){sc=14;trans=false;afterBoard=true}return team===t};
  const bad=(i,name,teamOnly=false)=>{if(teamOnly)s.teamTo[t]++;else s.stats[t][i].to++;events.push({event:"violation",team:t,p:teamOnly?"全队":roster[i].n,reason:name});s.prev="dead";s.dead=true;done=true};
  while(!done&&s.clock>0&&tries++<12){s.dead=false;
    const handlers=act[t].map((i,slot)=>{const a=roster[i];return Math.pow((a.pass*.48+a.handle*.52)/80,6)*(slot===0?2.2:slot===1?1.1:.72)*(p.handler===a.n?1.6:p.secondary===a.n?1.24:1)*(p.playerTactics?.[a.n]?.role==="organize"?1.35:1)*(.5+s.energy[t][i]/200)});
    const hs=pick(s,handlers),hi=act[t][hs],handler=roster[hi],hj=act[o][map[hs]],hd=opp[hj];
-   const courtVision=handler.pass*.60+handler.handle*.40-(100-s.energy[t][hi])*.10;
+   const trapped=d.defense==='double'&&d.doubleTarget===handler.n;
+   const resistance=trans||afterBoard?0:handPressure(rules,handler,hd);
+   const fullCourt=press&&tries===1;
+   if(fullCourt)for(const j of act[o])s.energy[o][j]=clamp(s.energy[o][j]-.18,35,100);
    const duration=Math.round(trans?5+rand(s)*7:sc===14?5+rand(s)*8:9+rand(s)*11+(rand(s)<.045?8:0)-1.1*(p.pace||0)+Math.max(0,hd.d[3]-90)*.10);
    const late=s.q>=4&&s.clock<=45&&s.score[t]>s.score[o]&&s.score[t]-s.score[o]<=6&&d.lateFoul;
-   let pressure=clamp(.044+(95-handler.handle)*.0020+(hd.d[3]-83)*.0014+(100-s.energy[t][hi])*.00042+(trans?.01:0),.035,.16);
-   let early=rand(s),nonShoot=clamp(.046+(100-hd.d[3])*.00045+(d.defense==="help"?.013:0),.026,.065); 
+   let pressure=clamp(.044+(95-handler.handle)*.0020+(hd.d[3]-83)*.0014+(100-s.energy[t][hi])*.00042+(trans?.01:0)+(trapped?.018:0)+(fullCourt&&!trans?.032:0)+resistance*.013,.035,.20);
+   const early=rand(s),nonShoot=clamp((.046+(100-hd.d[3])*.00045+(d.defense==="help"?.013:0)+(fullCourt?.009:0)-resistance*.012)*whistleScale(rules),.018,.10);
    if(s.clock>2&&(late||early<nonShoot)){
       let secs=Math.min(s.clock-1,sc-1,late?2+Math.floor(rand(s)*3):4+Math.floor(rand(s)*6));tick(s,secs,act);sc-=secs;const df=defenseFoul(s,o,hj),flag=!late&&rand(s)<.012;
       let reason=late?"战术犯规":flag?"一级恶意犯规":rand(s)<.5?"非法手部接触":"阻挡/拉拽";
       if(flag){s.stats[o][hj].flagrant++;if(s.stats[o][hj].flagrant>=2)s.stats[o][hj].ejected=true}
       events.push({event:"foul",team:o,p:hd.n,victim:handler.n,reason,bonus:df,retain:flag||!df,pf:s.stats[o][hj].pf,qf:s.qf[o]});technicalForShortRoster(o,hj);s.dead=true;
       if(flag){ft(hi,2,true,reason);sc=14;redraw();trans=false;continue}
-      if(df){if(ft(hi,2,false,"球队犯规奖励")){done=true;s.prev="dead"}else done=!rebound(true,0);if(!done)redraw();continue}
+      if(df){redraw();if(ft(hi,2,false,"球队犯规奖励")){done=true;s.prev="dead"}else done=!rebound(true,0);continue}
       sc=Math.max(14,sc);redraw();trans=false;continue;
    }
    if(s.clock>4&&early>=nonShoot&&early<nonShoot+(d.defense==="drop"?.012:d.defense==="help"?.008:.003)){
-     let secs=Math.min(s.clock-1,sc-1,5+Math.floor(rand(s)*5));tick(s,secs,act);sc-=secs;let tech=act[t].reduce((i,j)=>roster[j].ft>roster[i].ft?j:i,act[t][0]);events.push({event:"technical",team:o,p:opp[act[o][4]].n,reason:"防守三秒"});ft(tech,1,true,"防守三秒");sc=Math.max(14,sc);s.dead=true;trans=false;continue;
+     let secs=Math.min(s.clock-1,sc-1,5+Math.floor(rand(s)*5));tick(s,secs,act);sc-=secs;let tech=act[t].reduce((i,j)=>roster[j].ft>roster[i].ft?j:i,act[t][0]);events.push({event:"technical",team:o,p:opp[act[o][4]].n,reason:"防守三秒"});ft(tech,1,true,"防守三秒");sc=Math.max(14,sc);s.dead=true;trans=false;redraw();continue;
    }
-   if(s.clock>2&&early>=nonShoot+.013&&early<nonShoot+.013+pressure){let secs=Math.min(s.clock-1,sc-1,4+Math.floor(rand(s)*9));tick(s,secs,act);sc-=secs;let u=rand(s);
+   if(s.clock>2&&early>=nonShoot+.013&&early<nonShoot+.013+pressure){let secs=Math.min(s.clock-1,sc-1,4+Math.floor(rand(s)*9));
+     const u=rand(s),backcourt=u>=.31&&u<.35&&!trans&&tries===1&&s.clock>8;
+     if(backcourt)secs=8;
+     tick(s,secs,act);sc-=secs;
      if(u<.18){const exception=personal(s,t,hi);if(exception){s.qf[t]++;if(s.clock<=120)s.lateF[t]++;technicalForShortRoster(t,hi)}bad(hi,rand(s)<.55?"进攻撞人":"非法掩护");events.push({event:"offfoul",team:t,p:handler.n,pf:s.stats[t][hi].pf});continue}
      if(u<.31){bad(hi,rand(s)<.6?"走步":"进攻三秒");continue}
-     if(u<.35&&!trans){bad(hi,"八秒违例",true);continue}
+     if(backcourt){bad(hi,"八秒违例",true);continue}
      s.stats[t][hi].to++;const steal=rand(s)<.76;if(steal)s.stats[o][hj].stl++;events.push({event:"to",team:t,p:handler.n,def:hd.n,steal,prob:pressure,roll:early});s.prev=steal?"steal":"dead";s.dead=!steal;done=true;continue;
    }
    // A possession cannot execute after its shot clock. End-period shot has to release before the horn.
    if(duration>sc&&sc<s.clock){tick(s,sc,act);bad(hi,"24秒/14秒进攻时限违例",true);continue}
    if(s.clock<=1){tick(s,s.clock,act);events.push({event:"buzzer"});done=true;continue}
    let forced=duration>=s.clock;let actual=Math.min(duration,s.clock);tick(s,actual,act);sc-=actual;
-   const q=decide(s,act,t,hi,map,plans,forced,trans,sc===14), i=q.i, j=q.j,k=q.k,a=roster[i],b=opp[j],ps=s.stats[t][i],ds=s.stats[o][j],contest=q.contest,prob=q.prob,blockP=q.blockP;
-   // A completed pass is not guaranteed. This is distinct from the earlier ball-handling violation/turnover stage.
-   if(i!==hi){const passRisk=clamp(.014+(90-handler.pass)*.0013+(b.d[3]-83)*.00065+(contest===2?.018:contest===0?-.009:0)+(q.response==="help"?.009:0),.005,.065);const passRoll=rand(s);if(passRoll<passRisk){s.stats[t][hi].to++;const steal=rand(s)<.70;if(steal)ds.stl++;events.push({event:"to",team:t,p:handler.n,def:b.n,steal,reason:"传球路线被破坏",prob:passRisk,roll:passRoll,trace:q.trace.slice(0,7)});s.prev=steal?"steal":"dead";s.dead=!steal;done=true;continue}}
-   let foulProb=clamp([.148,.068,.044,.144][k]+(a.draw-85)*.0015+(100-b.d[3])*.00065+(contest===2?.028:contest===0?-.023:0),.018,.245);
-   let foul=rand(s)<foulProb;
+   let q=decide(s,act,t,hi,map,plans,forced,trans,afterBoard);
+   if(q.response==='switchAll')map=q.nextMap;
+   // First delivery and the optional pass out of a double are separate live-ball risks.
+   function intercepted(read){
+    if(!read.pass)return false;
+    const roll=rand(s);
+    if(roll>=read.pass.passRisk)return false;
+    const steal=rand(s)<.70;
+    s.stats[t][read.handler].to++;
+    if(steal)s.stats[o][read.j].stl++;
+    events.push({event:'to',team:t,p:roster[read.handler].n,def:opp[read.j].n,steal,
+      reason:'传球路线被破坏',prob:read.pass.passRisk,roll,...read.details,
+      trace:[...read.trace.slice(0,7),'传球被破坏']});
+    s.prev=steal?'steal':'dead';s.dead=!steal;done=true;
+    return true;
+   }
+   if(intercepted(q))continue;
+   if(q.pass&&d.defense==='double'&&q.pass.receiver===d.doubleTarget){
+    const entry=q;
+    q=decide(s,act,t,hi,map,plans,forced,trans,afterBoard,entry);
+    if(q.i!==entry.i&&intercepted(q))continue;
+   }
+   const {i,j,k,contest,blockP,foulProb}=q,a=roster[i],b=opp[j],ps=s.stats[t][i],ds=s.stats[o][j];
+   const whistle=rand(s);
+   const foul=whistle<foulProb;
+   const prob=foul?q.contactProb:q.prob;
+   if(!foul&&whistle<foulProb+q.offensive){
+    const exception=personal(s,t,i);
+    if(exception){s.qf[t]++;if(s.clock<=120)s.lateF[t]++;technicalForShortRoster(t,i)}
+    bad(i,'进攻方非自然主动接触');
+    events.push({event:'offfoul',team:t,p:a.n,def:b.n,pf:ps.pf,initiation:'offensive',
+      handler:roster[q.handler].n,...q.details,trace:[...q.trace.slice(0,8),'进攻犯规']});
+    continue;
+   }
    let block=!foul&&rand(s)<blockP,roll=rand(s),made=!block&&roll<prob,pts=k===2?3:2;
    if(foul){defenseFoul(s,o,j);technicalForShortRoster(o,j);s.dead=true}
    if(made||!foul){ps.fga++;if(k===2)ps.tpa++;ps[["open","light","heavy"][contest]]++;if(block){ds.blk++;ps.blocked++}}
-   const e={event:"shot",team:t,p:a.n,def:b.n,handler:handler.n,contest:["空位","轻扰","强扰"][contest],type:shotNames[k],subtype:subNames[q.sub],tactic:q.action,response:q.response,trace:q.trace,expectedOpportunity:q.expected,actualMatchup:q.matchup,reads:q.reads,prob,blockP,roll,made,foul,trans,block,points:0};
-   if(made){ps.fgm++;if(k===2)ps.tpm++;ascore(s,t,i,pts,act);e.points=pts;if(i!==hi&&rand(s)<clamp(.48+(courtVision-80)*.009+(k===2?.16:k===3?-.12:0),.28,.9)){s.stats[t][hi].ast++;e.assist=handler.n}}
+   const e={event:"shot",team:t,p:a.n,def:b.n,handler:roster[q.handler].n,contest:["空位","轻扰","强扰"][contest],type:shotNames[k],subtype:subNames[q.sub],...q.details,trace:q.trace,expectedOpportunity:q.expected,actualMatchup:q.matchup,reads:q.reads,prob,blockP,roll,made,foul,trans,block,points:0};
+   if(made){ps.fgm++;if(k===2)ps.tpm++;ascore(s,t,i,pts,act);e.points=pts;if(i!==q.handler&&rand(s)<clamp(.48+(q.vision-80)*.009+(k===2?.16:k===3?-.12:0),.28,.9)){s.stats[t][q.handler].ast++;e.assist=roster[q.handler].n}}
+   if(!foul&&whistle<foulProb+q.offensive+q.noCall)e.initiation='noCall';
    events.push(e);
-   if(foul){let last=ft(i,made?1:pts,false,"投篮犯规");if(last){done=true;s.prev="dead"}else done=!rebound(true,k);if(!done)redraw()}
+   if(foul){redraw();let last=ft(i,made?1:pts,false,"投篮犯规");if(last){done=true;s.prev="dead"}else done=!rebound(true,k)}
    else if(made){done=true;s.prev="made";s.dead=true}else done=!rebound(false,k);
  }
  if(tries>=12&&!done&&s.clock>0){const step=Math.min(s.clock,sc);tick(s,step,act);bad(act[t][0],"进攻时限违例",true)}
@@ -218,5 +393,5 @@ function play(s,plans,keep=true){
 }
 function advance(s){if(s.clock!==0)throw Error("quarter not over");if(s.q>=4&&s.score[0]!==s.score[1])return false;s.q++;s.clock=s.q<=4?720:300;s.qf=[0,0];s.lateF=[0,0];s.otTimeouts=[0,0];s.prev="dead";s.dead=true;s.ball=s.q===2||s.q===3?1-s.first:s.q===4?s.first:rand(s)<.5?0:1;s.momentum=s.momentum.map(x=>x*.55);s.run=[0,0];for(let t=0;t<2;t++)for(let i=0;i<players[t].length;i++)s.energy[t][i]=clamp(s.energy[t][i]+(s.q===3?9:3),35,100);return true}
 function validate(s){for(let t=0;t<2;t++){if(s.stats[t].reduce((a,p)=>a+p.pts,0)!==s.score[t])throw Error("score mismatch");for(const p of s.stats[t])if(p.fgm>p.fga||p.tpm>p.tpa||p.ftm>p.fta||p.pts!==2*p.fgm+p.tpm+p.ftm||p.tpm>p.fgm||p.open+p.light+p.heavy!==p.fga||p.blocked>p.fga-p.fgm)throw Error("invalid box "+p.n);if(s.seconds[t].reduce((a,b)=>a+b,0)!==5*((Math.min(s.q-1,4)*720+Math.max(0,s.q-5)*300)+(s.q<=4?720:300)-s.clock))throw Error("playing time mismatch");if(s.stats[t].reduce((v,p)=>v+p.pm,0)!==5*(s.score[t]-s.score[1-t]))throw Error("plus minus mismatch")}return true}
-return{make,start,play,advance,validate,timeout,lineup,matchups,conversion,blockChance,opportunities,decide,subNames,subTypes,bonus,defenseFoul};
+return{rules,make,start,play,advance,validate,timeout,lineup,matchups,conversion,blockChance,opportunities,decide,subNames,subTypes,bonus,defenseFoul};
 }

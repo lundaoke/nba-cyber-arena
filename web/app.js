@@ -1,4 +1,4 @@
-import { initHistoryUI } from './history-ui.js';
+import { initHistoryUI, historyRules as ruleSummary } from './history-ui.js';
 import { initCustomPlayerUI } from './custom-player-ui.js';
 import { LEVELS, SKILLS, ROLES, roleLabel, abilityTag, filterPlayers, recommendPlayers } from './scouting.js';
 import { avatarMarkup, installAvatarFallback } from './avatar-ui.js';
@@ -20,7 +20,7 @@ const clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const nickname=p=>typeof p.nickname==='string'?p.nickname:Array.isArray(p.nickname)?p.nickname.join(' · '):p.nickname&&typeof p.nickname==='object'?[p.nickname.zh,p.nickname.en,p.nickname.kind==='game_original'?'游戏原创':''].filter(Boolean).join(' · '):'';
 function notice(msg){$('notice').hidden=!msg;$('notice').textContent=msg??'';}
 async function api(path,body){const res=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const v=await res.json();if(!res.ok)throw Error(v.error??'请求失败');return v;}
-function show(p){page=p;if(p==='lobby')$('interview-panel').hidden=true;for(const id of ['lobby','draft','game']){$(id).hidden=id!==p;$('step-'+id).classList.toggle('active',id===p);} $('step-draft').disabled=!session;$('step-game').disabled=!session||!['playing','finished','error'].includes(session.phase);}
+function show(p){page=p;$('rules-controls').disabled=!!session;if(p==='lobby')$('interview-panel').hidden=true;for(const id of ['lobby','draft','game']){$(id).hidden=id!==p;$('step-'+id).classList.toggle('active',id===p);} $('step-draft').disabled=!session;$('step-game').disabled=!session||!['playing','finished','error'].includes(session.phase);}
 function renderSeats(){const old=[...$('seat-list').querySelectorAll('.seat')].map(row=>[...row.querySelectorAll('input,select')].map(x=>x.value));$('seat-list').replaceChildren();
  for(let i=0;i<Number($('team-count').value);i++){const row=$('seat-template').content.cloneNode(true);row.querySelector('.seat-number').textContent=String(i+1).padStart(2,'0');const n=row.querySelector('.seat-name'),t=row.querySelector('.seat-type'),p=row.querySelector('.seat-pool'),e=row.querySelector('.seat-era'),s=row.querySelector('.seat-style');
   for(const m of catalog?.models??[])t.add(new Option((m.usingPlan?'':'LLM · ')+m.label,'llm:'+m.id));
@@ -40,11 +40,14 @@ function syncPools(){
  $('conquest-mode').title=restricted?'国籍限定阵容不允许跨国籍夺将':'';
 }
 function updateMode(){const m=$('draft-mode').value;$('budget-wrap').hidden=m!=='budget';$('mode-desc').textContent={snake:'每轮反转球队顺序，降低签位优势。',alternate:'各队每轮按固定顺序挑选一人。',grouped:'两队每五人按 1-2-1-1-2-2-1 的批次数选秀；多人采用交替批次。',budget:'所有队伍在相同价值分上限内选人，系统保证剩余阵容仍可完成。'}[m];}
-function config(){return {rounds:Number($('rounds').value),conquest:$('conquest-mode').checked,teamCount:Number($('team-count').value),rosterSize:Number($('roster-size').value),mode:$('draft-mode').value,budget:Number($('budget').value),decades:$('decade').value?[Number($('decade').value)]:[],seats:[...$('seat-list').querySelectorAll('.seat')].map(row=>{const t=row.querySelector('.seat-type').value;return {name:row.querySelector('.seat-name').value,type:t.startsWith('llm:')?'llm':t.startsWith('npc-')?'npc':'human',model:t.startsWith('llm:')?t.slice(4):undefined,difficulty:t.startsWith('npc-')?t.slice(4):'normal',countryPool:row.querySelector('.seat-pool').value,era:row.querySelector('.seat-era').value?Number(row.querySelector('.seat-era').value):null,style:row.querySelector('.seat-style').value}})}}
+function config(){return {
+ rules:{handCheck:$('hand-check').checked,defensiveContact:$('defensive-contact').value,strictInitiation:$('strict-initiation').checked},
+ rounds:Number($('rounds').value),conquest:$('conquest-mode').checked,teamCount:Number($('team-count').value),rosterSize:Number($('roster-size').value),mode:$('draft-mode').value,budget:Number($('budget').value),decades:$('decade').value?[Number($('decade').value)]:[],seats:[...$('seat-list').querySelectorAll('.seat')].map(row=>{const t=row.querySelector('.seat-type').value;return {name:row.querySelector('.seat-name').value,type:t.startsWith('llm:')?'llm':t.startsWith('npc-')?'npc':'human',model:t.startsWith('llm:')?t.slice(4):undefined,difficulty:t.startsWith('npc-')?t.slice(4):'normal',countryPool:row.querySelector('.seat-pool').value,era:row.querySelector('.seat-era').value?Number(row.querySelector('.seat-era').value):null,style:row.querySelector('.seat-style').value}})}}
 async function action(fn){if(busy)return;busy=true;notice('');try{await fn()}catch(e){notice(e.message)}finally{busy=false;}}
 async function refresh(){if(!session||busy)return;const sid=session.id;try{const next=await api('/api/sessions/'+sid);if(session?.id!==sid||busy)return;session=next;render()}catch(e){notice(e.message)}}
 function render(){if(!session)return;if(session.error)notice(session.error);if(['draft','ready','expanding'].includes(session.phase)){if(page!=='lobby')show('draft');renderDraft()}else{show('game');renderGame()}}
 function renderDraft(){renderInterview();const d=session.draft,conf=session.config,picked=d.teams.flat().length,total=conf.teamCount*conf.rosterSize,active=conf.seats[d.currentTeam];$('draft-progress').style.width=100*picked/total+'%';$('draft-status').textContent=d.complete?'全部 '+total+' 人已完成选秀':(active?.name??'')+' · 第 '+(picked+1)+' / '+total+' 签位 · '+(session.botBusy?'AI 正在选人':active?.type==='human'?'等待真人选人':'等待 AI 选人');
+ $('draft-rules').textContent=ruleSummary(conf.rules);
  const key=JSON.stringify([d.teams,session.botBusy,d.currentTeam,d.remainingBudgets]);
  if(key!==lastDraft){lastDraft=key;if(d.currentTeam!==lastScoutTeam){lastScoutTeam=d.currentTeam;resetScoutFilters();}$('rosters').innerHTML=d.teams.map((r,i)=>'<article class="roster '+(i===d.currentTeam?'on-turn':'')+'"><div class="roster-head"><div><h3>'+escape(conf.seats[i].name)+'</h3><small>'+statusNames[conf.seats[i].type]+' · '+countryPoolName(conf.seats[i].countryPool)+' · '+r.length+'/'+conf.rosterSize+'</small></div><span class="tag">'+(d.remainingBudgets[i]===null?i===d.currentTeam?'选秀中':'阵容':'余 '+d.remainingBudgets[i]+' 分')+'</span></div><ul>'+r.map(id=>'<li>'+playerLabel(id)+'<span>'+escape(players.get(id)?.valueScore??'—')+'</span></li>').join('')+'</ul></article>').join('');renderPlayers()}
  $('draft-actions').hidden=d.complete;$('player-grid').hidden=d.complete;$('start-panel').hidden=session.phase!=='ready';renderExpansion();$('retry').hidden=!session.error||session.botBusy||d.complete;
@@ -102,7 +105,7 @@ function showGradeHelp(){
 function showPlayerScout(id){
  const p=players.get(id);if(!p)return;
  $('scout-dialog-title').textContent='球探资料';
- $('scout-dialog-body').innerHTML='<div class="scout-profile">'+playerLabel(id)+'<span class="value">'+escape(p.valueScore??'—')+'<small>价值分</small></span></div><p class="muted">'+escape(p.fullName??p.id)+' · '+escape(p.season)+' · '+escape(roleLabel(p))+' · '+escape(countriesText(p)||countryName(p.basketballCountry))+'（国籍） · '+escape(countryName(p.basketballCountry))+'（篮球归属）</p><div class="scout-full-skills">'+SKILLS.map(s=>skillBadge(p,s.id)).join('')+'</div>'+(p.profile?.strengths?'<p><b>技术特点：</b>'+escape(p.profile.strengths)+'</p>':'')+(p.profile?.weaknesses?'<p><b>战术局限：</b>'+escape(p.profile.weaknesses)+'</p>':'')+'<p class="muted">该专项等级为游戏模型估计；实际发挥取决于比赛情况。</p>';
+ $('scout-dialog-body').innerHTML='<div class="scout-profile">'+playerLabel(id)+'<span class="value">'+escape(p.valueScore??'—')+'<small>价值分</small></span></div><p class="muted">'+escape(p.fullName??p.id)+' · '+escape(p.season)+' · '+escape(roleLabel(p))+' · '+escape(countriesText(p)||countryName(p.basketballCountry))+'（国籍） · '+escape(countryName(p.basketballCountry))+'（篮球归属）</p>'+(p.playmaker?'<p><b>球场大脑</b> · 可以配置 2–4 套个人战术，持球时根据对位临场选择。</p>':'')+'<div class="scout-full-skills">'+SKILLS.map(s=>skillBadge(p,s.id)).join('')+'</div>'+(p.profile?.strengths?'<p><b>技术特点：</b>'+escape(p.profile.strengths)+'</p>':'')+(p.profile?.weaknesses?'<p><b>战术局限：</b>'+escape(p.profile.weaknesses)+'</p>':'')+'<p class="muted">该专项等级为游戏模型估计；实际发挥取决于比赛情况。</p>';
  if(!$('scout-dialog').open)$('scout-dialog').showModal();
 }
 function renderRecommendations(d,available,enabled){
@@ -130,16 +133,69 @@ function renderPlayers(){
  $('scout-filter-status').textContent=inverted?'最低价值分不能高于最高价值分。':a.length===available.length?'当前为全部合法候选。':'符合当前筛选的合法球员 '+a.length+' 人；可点击重置筛选。';
  renderRecommendations(d,available,enabled);
  const spotlight=[...new Set([f.skill,'three','playmaking','perimeter','rimProtection','rebounding'].filter(Boolean))].slice(0,5);
- $('player-grid').innerHTML=a.length?a.map(p=>'<article class="player"><div class="card-top"><div class="avatar-name">'+avatarMarkup(p,p.id??p.n)+'<div><h4>'+escape(p.cn??p.id)+'</h4><div class="en">'+escape(p.fullName??p.id)+'</div></div></div><div class="value">'+escape(p.valueScore??'—')+'<small>价值分</small></div></div><div class="nickname">'+escape(nickname(p))+'</div><div class="details"><span>'+escape(p.season)+'</span><span title="'+attrs(p.birthCountry?'出生地：'+countryName(p.birthCountry):'国籍资格')+'">国籍：'+escape(countriesText(p)||countryName(p.basketballCountry))+'</span><span>归属：'+escape(countryName(p.basketballCountry))+'</span><span>'+escape((p.pos??[]).map(i=>positions[i]).join(' / '))+'</span><span class="scout-role-label">'+escape(roleLabel(p))+'</span></div><div class="statline scout-skills">'+spotlight.map(id=>skillBadge(p,id)).join('')+'</div><div class="player-actions"><button type="button" class="secondary" data-scout="'+attrs(p.id??p.n)+'">球探资料</button><button type="button" data-pick="'+attrs(p.id??p.n)+'" '+(enabled?'':'disabled')+'>选择球员</button></div></article>').join(''):'<p class="empty">'+(inverted?'价值分范围无效，请调整或重置筛选。':'没有符合筛选条件的合法球员，请扩大范围或重置筛选。')+'</p>';
+ $('player-grid').innerHTML=a.length?a.map(p=>'<article class="player"><div class="card-top"><div class="avatar-name">'+avatarMarkup(p,p.id??p.n)+'<div><h4>'+escape(p.cn??p.id)+'</h4><div class="en">'+escape(p.fullName??p.id)+'</div></div></div><div class="value">'+escape(p.valueScore??'—')+'<small>价值分</small></div></div><div class="nickname">'+escape(nickname(p))+'</div><div class="details"><span>'+escape(p.season)+'</span><span title="'+attrs(p.birthCountry?'出生地：'+countryName(p.birthCountry):'国籍资格')+'">国籍：'+escape(countriesText(p)||countryName(p.basketballCountry))+'</span><span>归属：'+escape(countryName(p.basketballCountry))+'</span><span>'+escape((p.pos??[]).map(i=>positions[i]).join(' / '))+'</span><span class="scout-role-label">'+escape(roleLabel(p))+'</span>'+(p.playmaker?'<span class="tag">球场大脑</span>':'')+'</div><div class="statline scout-skills">'+spotlight.map(id=>skillBadge(p,id)).join('')+'</div><div class="player-actions"><button type="button" class="secondary" data-scout="'+attrs(p.id??p.n)+'">球探资料</button><button type="button" data-pick="'+attrs(p.id??p.n)+'" '+(enabled?'':'disabled')+'>选择球员</button></div></article>').join(''):'<p class="empty">'+(inverted?'价值分范围无效，请调整或重置筛选。':'没有符合筛选条件的合法球员，请扩大范围或重置筛选。')+'</p>';
 }
 
 function leaderMarkup(p){return p?'<div class="score-leader">'+playerLabel(p.n)+'<span>'+escape(p.pts)+' 分</span></div>':'';}
 function scoreboard(pair,score,meta,leaders=[]){return '<div class="scoreboard"><div><div class="team">'+escape(session.config.seats[pair[0]].name)+'</div><div class="score">'+score[0]+'</div>'+leaderMarkup(leaders[0])+'</div><div class="meta"><b>'+escape(meta)+'</b>CYBER ARENA</div><div><div class="team">'+escape(session.config.seats[pair[1]].name)+'</div><div class="score">'+score[1]+'</div>'+leaderMarkup(leaders[1])+'</div></div>'}
 function table(columns,rows,{playerRows=false}={}){return '<table><thead><tr>'+columns.map(c=>'<th>'+escape(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((v,i)=>'<td>'+(playerRows&&i===0?playerLabel(v):escape(v))+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+const defenseLabels={stay:'盯防',help:'协防',drop:'沉退',switch:'挡拆换防',switchAll:'无限换防',double:'定向包夹',
+ hedge:'挡拆延误回位',under:'挡拆绕下',zone23:'2–3 联防',press:'全场紧逼'};
+const defenseHelp={
+ switch:'遇到挡拆和手递手时换防。',
+ switchAll:'遇到挡拆、手递手和无球掩护都换防，同一活球内沿用新对位。',
+ double:'请指定一名对手。第二名防守人可能漏掉原对位球员。目标不在场时恢复盯防。',
+ hedge:'先上前延误持球人，再回到原对位。掩护人可能趁机顺下或外弹。',
+ under:'从掩护下方绕过，优先防突破，给持球人留下投篮空间。',
+ zone23:'两人在前、三人在后，重点保护内线。高位和外线更容易出现空当，防守篮板也更难保护。',
+ press:'全场施压可迫使对方失误，也更消耗己方体力。对手突破紧逼后更容易发动快攻。'
+};
+const playFocusLabels={auto:'自动选择',roll:'挡拆顺下',pop:'挡拆外弹',handoff:'手递手',offball:'无球掩护',post:'低位',isolation:'单打'};
+const actionLabels={...playFocusLabels,transition:'快攻'};
+const emphasisLabels={balanced:'均衡',perimeter:'外线',post:'低位',rim:'冲筐'};
+function offenseText(p){
+ const focus=' · 教练战术 '+playFocusLabels[p.playFocus??'auto'];
+ const books=Object.entries(p.playerTactics??{}).filter(([,z])=>z.playbook?.length)
+  .map(([id,z])=>name(id)+' 自主选择（'+z.playbook.map(key=>playFocusLabels[key]).join('、')+'）');
+ return [(emphasisLabels[p.emphasis]??p.emphasis)+focus,...books].join(' · ');
+}
+function defenseText(p){
+ return (defenseLabels[p.defense]??p.defense)+(p.doubleTarget?' · '+name(p.doubleTarget):'');
+}
+function playSequence(e){
+ const trace=e.trace??[];
+ const handler=e.entryHandler??e.handler??(e.event==='to'?e.p:null);
+ const partner=trace[2]?.replace(/^参与者[:：]/,'');
+ const setup=trace[3]?.replace(/^掩护\/切入[:：]/,'');
+ const action=actionLabels[e.tactic]??trace[1];
+ const call=e.playCaller?(e.playCaller===handler?'':name(e.playCaller)+' ')+'临场选择'+action+(e.playReason?'（'+e.playReason+'）':''):action;
+ const parts=[handler?name(handler)+' 持球':trace[0],call];
+ if(e.screener)parts.push(name(e.screener)+' 掩护'+(e.tactic==='offball'&&partner?'，'+name(partner)+' 跑位':''),setup);
+ else if(e.tactic!=='isolation')parts.push(partner?'参与者 '+name(partner):'',setup);
+ const route=e.passRoute===action&&!e.entryHandler?'':e.passRoute;
+ // A trapped receiver may shoot directly or pass out. Show the first delivery before the help arrives.
+ const trappedOnCatch=e.helper&&e.receiver===e.doubleTarget;
+ const entryRoute=e.entryRoute??(trappedOnCatch?route:null);
+ if(e.entryHandler||trappedOnCatch)parts.push(entryRoute===action?'':entryRoute,name(e.doubleTarget)+' 接球');
+ if(e.helper)parts.push(name(e.helper)+' 上前包夹 '+name(e.doubleTarget)+'，放空 '+name(e.leftOpen));
+ else if(e.switchFrom&&e.switchTo)parts.push((defenseLabels[e.response]??'换防')+'（'+name(e.switchFrom)+'、'+name(e.switchTo)+'）');
+ else parts.push(defenseLabels[e.response]??trace[4]);
+ if(e.event==='to'){
+   parts.push(route,'目标 '+name(e.receiver),e.reason??'传球失误');
+   if(e.steal&&e.def)parts.push(name(e.def)+' 抢断');
+ }else{
+   if(!trappedOnCatch)parts.push(route);
+   if(e.initiation==='noCall')parts.push('进攻方主动造接触，裁判未响哨');
+   const matchup=e.p===e.leftOpen&&e.def===e.helper?'原对位 ':'对位 ';
+   parts.push(name(e.p)+' '+(e.subtype??e.type??'出手'),[e.contest,e.def?matchup+name(e.def):''].filter(Boolean).join(' / '));
+   parts.push((e.block?'被封盖':e.made?'命中':'未中')+(e.foul?'（犯规）':'')+' · 命中率 '+Math.round(e.prob*100)+'%');
+ }
+ return parts.filter(Boolean).join(' → ');
+}
 function eventText(e){
  if(typeof e==='string')return e;
  const p=name(e.p)??'',d=name(e.def)??'';
- if(e.event==='shot')return p+' '+(e.subtype??e.type??'出手')+' · '+(e.contest??'')+(d?' / '+d+' 防守':'')+' · '+(e.block?'被封盖':e.made?'命中':'未中')+(e.foul?'（犯规）':'')+' · 命中率 '+Math.round(e.prob*100)+'%'+(e.trace?.length?' · '+e.trace.join(' → '):'');
+ if(e.event==='shot'||(e.event==='to'&&e.receiver))return playSequence(e);
  if(e.event==='ft')return p+' '+e.reason+'罚球 '+e.points+'/'+(e.rolls?.length??0);
  if(e.event==='orb'||e.event==='drb')return p+(e.event==='orb'?' 抢到进攻篮板':' 抢到防守篮板');
  if(e.event==='to')return p+' 失误'+(e.steal&&d?' · '+d+' 抢断':'')+(e.reason?' · '+e.reason:'');
@@ -148,6 +204,7 @@ function eventText(e){
  return [e.event,p,e.reason].filter(Boolean).join(' ');
 }
 function historyItem(h){if(h.event==='timeout')return 'Q'+h.q+' '+clock(h.clock)+' · '+(h.team===0?'主队':'客队')+' 暂停 · '+h.score.join(' : ');return 'Q'+h.q+' '+clock(h.start??h.clock)+' → '+clock(h.clock)+' · '+h.score.join(' : ')+'  '+(h.events??[]).map(eventText).join('；')}
+const playList=rows=>rows.map(h=>'<li>'+escape(historyItem(h))+'</li>').join('');
 function halftime(g){
  const rows=[0,1].map(()=>({pts:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0,rebounds:0,ast:0,to:0,stl:0,blk:0}));
  for(const h of g.history.filter(x=>x.q<=2))for(const e of h.events??[]){
@@ -165,10 +222,15 @@ function halftime(g){
  return rows;
 }
 function renderGame(){const s=session;$('game-status').textContent=phases[s.phase]+' · 已完成 '+s.matches.length+' / '+(s.config.rounds*s.config.teamCount*(s.config.teamCount-1)/2)+' 场';
+ $('game-rules-summary').textContent=ruleSummary(s.config.rules);
  $('live').innerHTML=s.live?scoreboard(s.live.pair,s.live.score,'Q'+s.live.quarter+' '+clock(s.live.clock)):'';
+ const recent=s.live?.recent??[];
+ $('live-recent').hidden=!recent.length;
+ const plays=playList(recent);
+ if($('live-plays').innerHTML!==plays)$('live-plays').innerHTML=plays;
  $('standings').innerHTML=table(['球队','场次','胜','负','得分','失分','净胜分'],s.standings.map(v=>[v.name,v.wins+v.losses,v.wins,v.losses,v.for,v.against,v.net>0?'+'+v.net:v.net]));
  renderCoach();renderConquest();renderInterview();
- if(lastMatches!==s.matches.length){lastMatches=s.matches.length;$('results').innerHTML=s.matches.map(({pair,result:g,teamStats},i)=>'<article class="panel result-card">'+scoreboard(pair,g.score,'终场 · 第 '+(i+1)+' 场',g.stats.map(r=>[...r].sort((a,b)=>b.pts-a.pts)[0]))+'<p class="muted">随机种子 '+g.seed+' · '+escape(g.version)+' · 获胜：'+escape(s.config.seats[pair[g.winner]].name)+'</p><div class="table-scroll">'+table(['节次',...pair.map(x=>s.config.seats[x].name)],g.quarters.map(q=>['Q'+q.quarter,...q.points]))+'</div><details><summary>半场球队统计</summary><div class="table-scroll">'+table(['球队','得分','投篮','三分','罚球','篮板','助攻','失误','抢断','盖帽'],halftime(g).map((t,j)=>[s.config.seats[pair[j]].name,t.pts,t.fgm+'/'+t.fga,t.tpm+'/'+t.tpa,t.ftm+'/'+t.fta,t.rebounds,t.ast,t.to,t.stl,t.blk]))+'</div></details><details open><summary>全场球队统计</summary><div class="table-scroll">'+table(['球队','得分','投篮','三分','罚球','篮板','助攻','失误','抢断','盖帽','犯规'],teamStats.map((t,j)=>[s.config.seats[pair[j]].name,t.pts,t.fgm+'/'+t.fga,t.tpm+'/'+t.tpa,t.ftm+'/'+t.fta,t.rebounds,t.ast,t.to,t.stl,t.blk,t.pf]))+'</div></details><details><summary>球员技术统计</summary>'+g.stats.map((roster,j)=>'<h4>'+escape(s.config.seats[pair[j]].name)+'</h4><div class="table-scroll">'+table(['球员','时间','分','投篮','三分','罚球','篮板','助攻','抢断','盖帽','失误','犯规','±'],roster.map((p,k)=>[p.n,clock(g.seconds[j][k]),p.pts,p.fgm+'/'+p.fga,p.tpm+'/'+p.tpa,p.ftm+'/'+p.fta,p.orb+p.drb,p.ast,p.stl,p.blk,p.to,p.pf,p.pm]),{playerRows:true})+'</div>').join('')+'</details><details><summary>完整逐回合记录（'+g.history.length+' 条）</summary><ol class="history">'+g.history.map(h=>'<li>'+escape(historyItem(h))+'</li>').join('')+'</ol></details><details><summary>教练决策（'+g.decisions.length+' 次）</summary><ol class="history">'+g.decisions.map(d=>'<li>'+escape('Q'+d.quarter+' '+clock(d.clock)+' '+d.reason+' '+d.score.join(' : ')+' · '+d.plans.map((p,i)=>s.config.seats[pair[i]].name+': '+p.lineup.map(name).join('、')+' / '+p.emphasis+' / '+p.defense+' / '+p.reason).join('；'))+'</li>').join('')+'</ol></details></article>').join('')}
+ if(lastMatches!==s.matches.length){lastMatches=s.matches.length;$('results').innerHTML=s.matches.map(({pair,result:g,teamStats},i)=>'<article class="panel result-card">'+scoreboard(pair,g.score,'终场 · 第 '+(i+1)+' 场',g.stats.map(r=>[...r].sort((a,b)=>b.pts-a.pts)[0]))+'<p class="muted">随机种子 '+g.seed+' · '+escape(g.version)+' · 获胜：'+escape(s.config.seats[pair[g.winner]].name)+'</p><div class="table-scroll">'+table(['节次',...pair.map(x=>s.config.seats[x].name)],g.quarters.map(q=>['Q'+q.quarter,...q.points]))+'</div><details><summary>半场球队统计</summary><div class="table-scroll">'+table(['球队','得分','投篮','三分','罚球','篮板','助攻','失误','抢断','盖帽'],halftime(g).map((t,j)=>[s.config.seats[pair[j]].name,t.pts,t.fgm+'/'+t.fga,t.tpm+'/'+t.tpa,t.ftm+'/'+t.fta,t.rebounds,t.ast,t.to,t.stl,t.blk]))+'</div></details><details open><summary>全场球队统计</summary><div class="table-scroll">'+table(['球队','得分','投篮','三分','罚球','篮板','助攻','失误','抢断','盖帽','犯规'],teamStats.map((t,j)=>[s.config.seats[pair[j]].name,t.pts,t.fgm+'/'+t.fga,t.tpm+'/'+t.tpa,t.ftm+'/'+t.fta,t.rebounds,t.ast,t.to,t.stl,t.blk,t.pf]))+'</div></details><details><summary>球员技术统计</summary>'+g.stats.map((roster,j)=>'<h4>'+escape(s.config.seats[pair[j]].name)+'</h4><div class="table-scroll">'+table(['球员','时间','分','投篮','三分','罚球','篮板','助攻','抢断','盖帽','失误','犯规','±'],roster.map((p,k)=>[p.n,clock(g.seconds[j][k]),p.pts,p.fgm+'/'+p.fga,p.tpm+'/'+p.tpa,p.ftm+'/'+p.fta,p.orb+p.drb,p.ast,p.stl,p.blk,p.to,p.pf,p.pm]),{playerRows:true})+'</div>').join('')+'</details><details><summary>完整逐回合记录（'+g.history.length+' 条）</summary><ol class="history">'+playList(g.history)+'</ol></details><details><summary>教练决策（'+g.decisions.length+' 次）</summary><ol class="history">'+g.decisions.map(d=>'<li>'+escape('Q'+d.quarter+' '+clock(d.clock)+' '+d.reason+' '+d.score.join(' : ')+' · '+d.plans.map((p,i)=>s.config.seats[pair[i]].name+': '+p.lineup.map(name).join('、')+' / '+offenseText(p)+' / '+defenseText(p)+' / '+p.reason).join('；'))+'</li>').join('')+'</ol></details></article>').join('')}
 }
 function renderInterview(){
  const s=session,eligible=s.config.seats.map((seat,i)=>({seat,i})).filter(x=>x.seat.type==='llm');
@@ -185,12 +247,60 @@ function renderConquest(){
  }
  $('transfers').innerHTML=s.transfers?.length?'<section class="panel"><h3>夺将结果</h3><div class="table-scroll">'+table(['胜方','败方','夺取','释放','补员'],s.transfers.map(t=>[s.config.seats[t.winner].name,s.config.seats[t.loser].name,t.skipped?'放弃':name(t.stolen),name(t.released),name(t.refill)]))+'</div><details><summary>当前阵容</summary>'+s.currentTeams.map((r,i)=>'<p><b>'+escape(s.config.seats[i].name)+'</b>：'+r.map(x=>playerLabel(x)).join(' ')+'</p>').join('')+'</details></section>':'';
 }
+function syncDefense(form){
+ const defense=form.elements.defense.value,target=form.elements.doubleTarget;
+ target.closest('label').hidden=target.disabled=defense!=='double';
+ target.required=!target.disabled;
+ const help=form.querySelector('[data-defense-help]');
+ help.textContent=defenseHelp[defense]??'';
+ help.hidden=!help.textContent;
+}
+function playbookControls(view,plan){
+ const plays=Object.entries(playFocusLabels).filter(([key])=>key!=='auto');
+ return (view.playmakers??[]).map(id=>{
+  const book=plan.playerTactics?.[id]?.playbook??[];
+  const options=plays.map(([key,label])=>'<label><input type="checkbox" name="playbook:'+attrs(id)+'" value="'+key+'" '+(book.includes(key)?'checked':'')+'>'+label+'</label>').join('');
+  return '<section class="coach-form" data-playbook="'+attrs(id)+'" hidden>'+
+   '<div class="inline"><strong>'+escape(name(id))+' · 球场大脑</strong><span class="muted" data-book-count aria-live="polite"></span>'+
+   '<button type="button" class="secondary" data-clear-book>清空战术本</button></div>'+
+   '<div class="lineup-list" role="group" aria-label="'+attrs(name(id))+'的战术本">'+options+'</div></section>';
+ }).join('');
+}
+function syncPlaybooks(form){
+ const active=new Set([...form.querySelectorAll('select[name="lineup"]')].map(el=>el.value));
+ for(const group of form.querySelectorAll('[data-playbook]')){
+  group.hidden=!active.has(group.dataset.playbook);
+  const options=[...group.querySelectorAll('input')],count=options.filter(el=>el.checked).length;
+  const warning=count===1?'请再选一套或清空战术本':'';
+  for(const el of options){
+   el.disabled=group.hidden||(!el.checked&&count>=4);
+   el.setCustomValidity(el.checked&&!group.hidden?warning:'');
+  }
+  const state=warning||(count===4?'已达上限，取消一项后可更换':count?'已授权临场选择':'执行教练战术');
+  group.querySelector('[data-book-count]').textContent='已选 '+count+' 套 · '+state;
+  group.querySelector('[data-clear-book]').disabled=count===0;
+ }
+}
+// Keep manual assignments across checkpoints and substitutions in the same game.
+// The recommendation button still submits the independent coach plan.
+const manualSettings=new Map();
+const settingsKey=(s,req)=>[s.id,s.matches.length,req.team].join('/');
+function formPlan(s,req){
+ const saved=manualSettings.get(settingsKey(s,req));
+ if(!saved)return req.defaultPlan;
+ return {...req.defaultPlan,...saved,playerTactics:{...req.defaultPlan.playerTactics,...saved.playerTactics}};
+}
 function renderCoach(){const s=session,ids=s.pending.map(x=>x.id).join(',');if(ids===coachIds)return;coachIds=ids;
  const option=(v,l,selected)=>'<option value="'+attrs(v)+'" '+(v===selected?'selected':'')+'>'+escape(l)+'</option>';
  const choice=(k,label,options,selected)=>'<label>'+label+'<select name="'+k+'">'+options.map(([v,l])=>option(v,l,selected)).join('')+'</select></label>';
- $('coach-requests').innerHTML=s.pending.map(req=>{const v=req.view,p=req.defaultPlan;return '<section class="panel"><div class="panel-title"><h3>等待 '+escape(s.config.seats[req.team].name)+' 教练决策</h3><span class="tag">'+escape(v.reason)+' · Q'+v.quarter+' '+clock(v.clock)+'</span></div><form class="coach-form" data-request="'+req.id+'"><p class="muted">选择五名球员。体能、得分及个人犯规来自当前真实比赛状态。</p><div class="coach-grid">'+positions.map((pos,i)=>choice('lineup',pos,v.ownRoster.filter((pl,j)=>v.eligibleOwnNames?v.eligibleOwnNames.includes(pl.n):v.ownStats[j].pf<6&&!v.ownStats[j].ejected).map(pl=>{const j=v.ownRoster.indexOf(pl);return [pl.n,name(pl.n)+' | 体能 '+Math.round(v.ownEnergy[j])+' | '+v.ownStats[j].pts+'分 '+v.ownStats[j].pf+'犯'];}),p.lineup[i])).join('')+'</div><div class="coach-grid">'+choice('pace','进攻节奏',[['-1','缓慢'],['0','正常'],['1','快速']],String(p.pace))+choice('emphasis','进攻重点',[['balanced','均衡'],['perimeter','外线'],['post','低位'],['rim','冲筐']],p.emphasis)+choice('defense','防守策略',[['stay','盯防'],['help','协防'],['drop','沉退'],['switch','换防']],p.defense)+choice('crash','篮板策略',[['balanced','均衡'],['crash','冲抢'],['retreat','退防']],p.crash)+choice('handler','主控球员',[['','自动'],...v.ownRoster.map(pl=>[pl.n,name(pl.n)])],p.handler??'')+choice('secondary','第二控球员',[['','自动'],...v.ownRoster.map(pl=>[pl.n,name(pl.n)])],p.secondary??'')+'<label>连失分暂停阈值<input name="timeoutRun" type="number" value="'+(p.timeoutRun??8)+'" min="0" max="30"></label><label>落后分数暂停阈值<input name="timeoutDeficit" type="number" value="'+(p.timeoutDeficit??12)+'" min="0" max="50"></label><label>暂停最短间隔（秒）<input name="timeoutCooldown" type="number" value="'+(p.timeoutCooldown??150)+'" min="0" max="720"></label></div><details><summary>独立防守对位（可选）</summary><p class="muted">为对方球员指定五名场上球员中的防守人，可与进攻位置不同。自动分配未指定对位。</p><div class="coach-grid">'+v.opponentRoster.map(pl=>choice('matchup:'+pl.n,'防 '+name(pl.n),[['','自动'],...v.ownRoster.map(x=>[x.n,name(x.n)])],p.matchups?.[pl.n]??'')).join('')+'</div></details><details><summary>球员个人战术（可选）</summary><p class="muted">战术只影响本次场上五人；进攻目标是尝试寻找该防守人的错位机会，并非保证。</p>'+v.ownRoster.map(pl=>'<div class="coach-grid"><div><strong>'+escape(name(pl.n))+'</strong></div>'+choice('role:'+pl.n,'角色',[['balanced','均衡'],['organize','组织'],['spacer','拉开空间'],['cutter','空切'],['roller','顺下'],['post','低位']],p.playerTactics?.[pl.n]?.role??'balanced')+choice('usage:'+pl.n,'进攻使用率',[['low','低'],['normal','正常'],['high','高']],p.playerTactics?.[pl.n]?.usage??'normal')+choice('target:'+pl.n,'进攻错位目标',[['','自动'],...v.opponentRoster.map(x=>[x.n,name(x.n)])],p.playerTactics?.[pl.n]?.attackTarget??'')+'</div>').join('')+'</details><label class="check"><input type="checkbox" name="lateFoul" '+(p.lateFoul?'checked':'')+'> 比赛末段允许战术犯规</label><div class="inline"><button type="submit" class="primary">提交战术并继续</button><button type="button" data-auto="'+req.id+'" class="secondary">采用推荐战术</button></div></form></section>'}).join('');
+ $('coach-requests').innerHTML=s.pending.map(req=>{const v=req.view,p=formPlan(s,req);return '<section class="panel"><div class="panel-title"><h3>等待 '+escape(s.config.seats[req.team].name)+' 教练决策</h3><span class="tag">'+escape(v.reason)+' · Q'+v.quarter+' '+clock(v.clock)+'</span></div><form class="coach-form" data-request="'+req.id+'"><p class="muted">本场保留手动选择的教练战术、防守策略和球员个人安排。球场大脑可选 2–4 套战术，清空后执行教练安排。</p><div class="coach-grid">'+positions.map((pos,i)=>choice('lineup',pos,v.ownRoster.filter((pl,j)=>v.eligibleOwnNames?v.eligibleOwnNames.includes(pl.n):v.ownStats[j].pf<6&&!v.ownStats[j].ejected).map(pl=>{const j=v.ownRoster.indexOf(pl);return [pl.n,name(pl.n)+' | 体能 '+Math.round(v.ownEnergy[j])+' | '+v.ownStats[j].pts+'分 '+v.ownStats[j].pf+'犯'];}),p.lineup[i])).join('')+'</div><div class="coach-grid">'+choice('pace','进攻节奏',[['-1','缓慢'],['0','正常'],['1','快速']],String(p.pace))+choice('emphasis','进攻重点',Object.entries(emphasisLabels),p.emphasis)+
+ choice('playFocus','教练战术',Object.entries(playFocusLabels),p.playFocus??'auto')+
+ choice('defense','防守策略',Object.entries(defenseLabels),p.defense)+
+ choice('doubleTarget','包夹目标',[['','请选择对方球员'],...v.opponentRoster.map(x=>[x.n,name(x.n)])],p.doubleTarget??'')+choice('crash','篮板策略',[['balanced','均衡'],['crash','冲抢'],['retreat','退防']],p.crash)+choice('handler','主控球员',[['','自动'],...v.ownRoster.map(pl=>[pl.n,name(pl.n)])],p.handler??'')+choice('secondary','第二控球员',[['','自动'],...v.ownRoster.map(pl=>[pl.n,name(pl.n)])],p.secondary??'')+'<label>连失分暂停阈值<input name="timeoutRun" type="number" value="'+(p.timeoutRun??8)+'" min="0" max="30"></label><label>落后分数暂停阈值<input name="timeoutDeficit" type="number" value="'+(p.timeoutDeficit??12)+'" min="0" max="50"></label><label>暂停最短间隔（秒）<input name="timeoutCooldown" type="number" value="'+(p.timeoutCooldown??150)+'" min="0" max="720"></label></div><p class="muted">阵地战执行教练指定的打法。给球场大脑勾选 2–4 套战术后，他持球时可根据防守临场选择。清空即可取消授权。快攻另计。</p><p class="muted" data-defense-help aria-live="polite"></p>'+
+ playbookControls(v,p)+'<details><summary>独立防守对位（可选）</summary><p class="muted">为对方球员指定五名场上球员中的防守人，可与进攻位置不同。自动分配未指定对位。</p><div class="coach-grid">'+v.opponentRoster.map(pl=>choice('matchup:'+pl.n,'防 '+name(pl.n),[['','自动'],...v.ownRoster.map(x=>[x.n,name(x.n)])],p.matchups?.[pl.n]??'')).join('')+'</div></details><details><summary>球员个人战术（可选）</summary><p class="muted">战术只影响本次场上五人；进攻目标是尝试寻找该防守人的错位机会，并非保证。</p>'+v.ownRoster.map(pl=>'<div class="coach-grid"><div><strong>'+escape(name(pl.n))+'</strong></div>'+choice('role:'+pl.n,'角色',[['balanced','均衡'],['organize','组织'],['spacer','拉开空间'],['cutter','空切'],['roller','顺下'],['post','低位']],p.playerTactics?.[pl.n]?.role??'balanced')+choice('usage:'+pl.n,'进攻使用率',[['low','低'],['normal','正常'],['high','高']],p.playerTactics?.[pl.n]?.usage??'normal')+choice('target:'+pl.n,'进攻错位目标',[['','自动'],...v.opponentRoster.map(x=>[x.n,name(x.n)])],p.playerTactics?.[pl.n]?.attackTarget??'')+'</div>').join('')+'</details><label class="check"><input type="checkbox" name="lateFoul" '+(p.lateFoul?'checked':'')+'> 比赛末段允许战术犯规</label><div class="inline"><button type="submit" class="primary">提交战术并继续</button><button type="button" data-auto="'+req.id+'" class="secondary">采用推荐战术</button></div></form></section>'}).join('');
+ $('coach-requests').querySelectorAll('form').forEach(form=>{syncDefense(form);syncPlaybooks(form)});
 }
-function reset(){const old=session?.id;session=null;lastScoutTeam=null;resetScoutFilters();$('recommend-list').hidden=false;$('toggle-recommend').setAttribute('aria-expanded','true');$('toggle-recommend').textContent='收起推荐';if($('scout-dialog').open)$('scout-dialog').close();if(old)void api('/api/sessions/'+old+'/cancel',{}).catch(()=>{});lastDraft='';lastMatches=-1;coachIds='';conquestId='';expansionId='';expansionSetup='';notice('');$('interview-answer').hidden=true;$('interview-answer').textContent='';$('interview-question').value='';show('lobby')}
+function reset(){manualSettings.clear();const old=session?.id;session=null;lastScoutTeam=null;resetScoutFilters();$('recommend-list').hidden=false;$('toggle-recommend').setAttribute('aria-expanded','true');$('toggle-recommend').textContent='收起推荐';if($('scout-dialog').open)$('scout-dialog').close();if(old)void api('/api/sessions/'+old+'/cancel',{}).catch(()=>{});lastDraft='';lastMatches=-1;coachIds='';conquestId='';expansionId='';expansionSetup='';notice('');$('interview-answer').hidden=true;$('interview-answer').textContent='';$('interview-question').value='';show('lobby')}
 $('team-count').addEventListener('change',()=>{if(Number($('team-count').value)!==2)$('country-preset').value='all';renderSeats()});
 $('country-preset').addEventListener('change',()=>{if($('country-preset').value==='usa-world'){$('team-count').value='2';renderSeats()}else{for(const row of $('seat-list').querySelectorAll('.seat'))row.querySelector('.seat-pool').value='all';syncPools()}});$('draft-mode').addEventListener('change',updateMode);$('roster-size').addEventListener('change',()=>{$('budget').max=Number($('roster-size').value)*10});
 for(const id of ['search',...scoutSelects,'sort-players'])$(id).addEventListener(id==='search'?'input':'change',renderPlayers);
@@ -211,8 +321,35 @@ $('expansion-start').addEventListener('submit',e=>{e.preventDefault();const f=e.
 });
 $('expansion-choice').addEventListener('submit',e=>{e.preventDefault();const p=session.expansion;if(!p)return;const ids=new FormData(e.target).getAll('playerId');action(async()=>{session=await api('/api/sessions/'+session.id+'/expansion-pick',{requestId:p.id,playerIds:ids});render()})});
 $('start').addEventListener('click',()=>action(async()=>{session=await api('/api/sessions/'+session.id+'/start',{seed:Number($('seed').value),manual:$('manual').checked});render()}));
-$('coach-requests').addEventListener('submit',e=>{e.preventDefault();const form=e.target,req=session.pending.find(x=>x.id===form.dataset.request);if(!req)return;action(async()=>{const f=new FormData(form),p={...req.defaultPlan,lineup:f.getAll('lineup'),pace:Number(f.get('pace')),emphasis:f.get('emphasis'),defense:f.get('defense'),crash:f.get('crash'),handler:f.get('handler')||undefined,timeoutRun:Number(f.get('timeoutRun')),timeoutDeficit:Number(f.get('timeoutDeficit')),timeoutCooldown:Number(f.get('timeoutCooldown')),matchups:Object.fromEntries([...f.entries()].filter(([k,v])=>k.startsWith('matchup:')&&v).map(([k,v])=>[k.slice(8),v])),secondary:f.get('secondary')||undefined,lateFoul:f.has('lateFoul'),reason:'human coach'};p.playerTactics=Object.fromEntries(p.lineup.map(id=>[id,{role:f.get('role:'+id)||'balanced',usage:f.get('usage:'+id)||'normal',...(f.get('target:'+id)?{attackTarget:f.get('target:'+id)}:{})}]));session=await api('/api/sessions/'+session.id+'/coach',{requestId:req.id,plan:p});render()})});
-$('coach-requests').addEventListener('click',e=>{const id=e.target.closest('button[data-auto]')?.dataset.auto;if(id)action(async()=>{session=await api('/api/sessions/'+session.id+'/coach',{requestId:id});render()})});
+$('coach-requests').addEventListener('change',e=>{
+ if(e.target.name==='defense')syncDefense(e.target.form);
+ if(e.target.name==='lineup'||e.target.name.startsWith('playbook:'))syncPlaybooks(e.target.form);
+});
+$('coach-requests').addEventListener('click',e=>{
+ const clear=e.target.closest('[data-clear-book]');
+ if(!clear)return;
+ for(const el of clear.closest('[data-playbook]').querySelectorAll('input'))el.checked=false;
+ syncPlaybooks(clear.form);
+});
+$('coach-requests').addEventListener('submit',e=>{e.preventDefault();const form=e.target,req=session.pending.find(x=>x.id===form.dataset.request);if(!req)return;action(async()=>{const f=new FormData(form),p={...req.defaultPlan,lineup:f.getAll('lineup'),pace:Number(f.get('pace')),emphasis:f.get('emphasis'),playFocus:f.get('playFocus'),defense:f.get('defense'),crash:f.get('crash'),handler:f.get('handler')||undefined,timeoutRun:Number(f.get('timeoutRun')),timeoutDeficit:Number(f.get('timeoutDeficit')),timeoutCooldown:Number(f.get('timeoutCooldown')),matchups:Object.fromEntries([...f.entries()].filter(([k,v])=>k.startsWith('matchup:')&&v).map(([k,v])=>[k.slice(8),v])),secondary:f.get('secondary')||undefined,lateFoul:f.has('lateFoul'),reason:'human coach'};
+ if(p.defense==='double')p.doubleTarget=f.get('doubleTarget');
+ else delete p.doubleTarget;
+ p.playerTactics=Object.fromEntries(p.lineup.map(id=>{
+  const z={role:f.get('role:'+id)||'balanced',usage:f.get('usage:'+id)||'normal'};
+  const target=f.get('target:'+id),book=f.getAll('playbook:'+id);
+  if(target)z.attackTarget=target;
+  if(book.length)z.playbook=book;
+  return [id,z];
+ }));
+ const key=settingsKey(session,req);
+ session=await api('/api/sessions/'+session.id+'/coach',{requestId:req.id,plan:p});
+ manualSettings.set(key,{playFocus:p.playFocus,defense:p.defense,doubleTarget:p.doubleTarget,
+   playerTactics:{...manualSettings.get(key)?.playerTactics,...p.playerTactics}});
+ render()})});
+$('coach-requests').addEventListener('click',e=>{const id=e.target.closest('button[data-auto]')?.dataset.auto;if(id)action(async()=>{
+ const key=settingsKey(session,session.pending.find(x=>x.id===id));
+ session=await api('/api/sessions/'+session.id+'/coach',{requestId:id});manualSettings.delete(key);render();
+})});
 $('conquest').addEventListener('submit',e=>{e.preventDefault();const p=session.conquest,f=new FormData(e.target);if(!p)return;action(async()=>{let data={requestId:p.id};if(p.stage==='winner'){const c=p.options[Number(f.get('combo'))];data={...data,stealId:c.stealId,releaseId:c.releaseId};}else data.refillId=f.get('refillId');session=await api('/api/sessions/'+session.id+'/conquest',data);render()})});
 $('conquest').addEventListener('click',e=>{if(e.target.id==='skip-conquest')action(async()=>{session=await api('/api/sessions/'+session.id+'/conquest',{requestId:session.conquest.id,skip:true});render()})});
 $('interview-presets').addEventListener('click',e=>{const q=e.target.closest('button[data-question]')?.dataset.question;if(q){$('interview-question').value=q;$('interview-form').requestSubmit()}});

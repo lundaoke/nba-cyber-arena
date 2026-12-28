@@ -25,12 +25,22 @@ function objectMap(v,convert){
  // IDs such as "__proto__", without mutating object prototypes.
  return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,convert(x)]).filter(([,x])=>x!==undefined));
 }
+const PLAY_TYPES=new Set(['roll','pop','handoff','offball','post','isolation']);
+function projectPlayerTactic(tactic){
+ if(!recordObject(tactic))return undefined;
+ const out=scalarFields(tactic,['role','usage','attackTarget']),list=tactic.playbook;
+ if(Array.isArray(list)&&list.length>=2&&list.length<=4&&new Set(list).size===list.length&&Array.from(list).every(x=>PLAY_TYPES.has(x))){
+  out.playbook=[...list];
+ }
+ return out;
+}
 function projectPlan(plan){
  if(!recordObject(plan))throw Error('Invalid historical coach plan');
- const out=scalarFields(plan,['pace','emphasis','defense','crash','handler','secondary','timeoutRun','timeoutDeficit','timeoutCooldown','lateFoul','reason']);
+ const out=scalarFields(plan,['pace','emphasis','defense','doubleTarget','crash','handler','secondary','timeoutRun','timeoutDeficit','timeoutCooldown','lateFoul','reason']);
+ if(plan.playFocus==='auto'||PLAY_TYPES.has(plan.playFocus))out.playFocus=plan.playFocus;
  if(strings(plan.lineup))out.lineup=strings(plan.lineup);
  if(recordObject(plan.matchups))out.matchups=objectMap(plan.matchups,x=>typeof x==='string'?x:undefined);
- if(recordObject(plan.playerTactics))out.playerTactics=objectMap(plan.playerTactics,x=>recordObject(x)?scalarFields(x,['role','usage','attackTarget']):undefined);
+ if(recordObject(plan.playerTactics))out.playerTactics=objectMap(plan.playerTactics,projectPlayerTactic);
  return out;
 }
 function projectDecision(d){
@@ -40,7 +50,10 @@ function projectDecision(d){
 function projectEvent(e){
  if(!recordObject(e))throw Error('Invalid historical event');
  const out=scalarFields(e,['event','team','p','def','victim','reason','bonus','retain','pf','qf','handler','contest','type','subtype',
-  'tactic','response','expectedOpportunity','actualMatchup','reads','prob','blockP','roll','made','foul','trans','block','points','assist','steal']);
+  'tactic','response','expectedOpportunity','actualMatchup','reads','prob','blockP','roll','made','foul','trans','block','points','assist','steal',
+  'passRoute','passRisk','receiver','entryHandler','entryRoute','entryRisk','helper','leftOpen','doubleTarget','expectedReturn','switchFrom','switchTo',
+  'playCaller','playReason','screener']);
+ if(e.initiation==='noCall'||e.initiation==='offensive')out.initiation=e.initiation;
  if(strings(e.trace))out.trace=strings(e.trace);
  if(Array.isArray(e.rolls))out.rolls=e.rolls.map(r=>scalarFields(r,['roll','made']));
  if(!out.event)throw Error('Invalid historical event type');
@@ -64,9 +77,17 @@ function projectTeam(team){
  if(new Set(players.map(p=>p.n)).size!==players.length)throw Error('Duplicate player on historical team');
  return {name:requiredText(team.name,'team name'),players};
 }
+// Old records have no officiating settings. Never fill their gaps with today's defaults.
+function projectRules(input){
+ if(!recordObject(input))return {};
+ const rules={};
+ for(const key of ['handCheck','strictInitiation'])if(typeof input[key]==='boolean')rules[key]=input[key];
+ if(['loose','standard','strict'].includes(input.defensiveContact))rules.defensiveContact=input.defensiveContact;
+ return Object.keys(rules).length?{rules}:{};
+}
 function projectConfig(config={}){
  if(!recordObject(config))config={};
- const out=scalarFields(config,['teamCount','rosterSize','mode','budget','rounds','conquest']);
+ const out={...scalarFields(config,['teamCount','rosterSize','mode','budget','rounds','conquest']),...projectRules(config.rules)};
  if(numbers(config.decades))out.decades=numbers(config.decades);
  if(numbers(config.groupCounts))out.groupCounts=numbers(config.groupCounts);
  // No model object, endpoint, model profile/account, key, credentials or raw
@@ -98,7 +119,7 @@ function projectResult(result,teams){
  }
  if(cumulative.some((x,i)=>x!==score[i]))throw Error('Historical final quarter mismatch');
  for(const key of ['decisions','history'])if(!Array.isArray(result[key])||!result[key].length)throw Error('Missing historical '+key);
- return {version:requiredText(result.version,'engine version',100),seed:result.seed,score,winner:result.winner,quarters,
+ return {version:requiredText(result.version,'engine version',100),seed:result.seed,...projectRules(result.rules),score,winner:result.winner,quarters,
   possessions:pair(result.possessions,'possessions'),stats,seconds:result.seconds.map(numbers),
   teamTurnovers:pair(result.teamTurnovers,'team turnovers'),timeouts:pair(result.timeouts,'timeouts'),
   decisions:result.decisions.map(projectDecision),history:result.history.map(projectHistory)};

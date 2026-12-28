@@ -7,7 +7,7 @@ import { validatePlan } from './coach.mjs';
 
 const MAX_RESPONSE = 1_000_000;
 const SECRETS = /^(?:seed|initialSeed|futureSeed|rng|prng|rngState|randomState|randomSeed|futureRandom|apiKey|apiKeyEnv|authorization|credentials?|token|secret|password|headersEnv)$/i;
-const COACH_FIELDS = ['eligibleOwnNames','reason','side','quarter','clock','score','ball','teamFouls','momentum','runs','timeoutsUsed','ownRoster','opponentRoster','ownStats','opponentStats','ownEnergy','opponentEnergy','ownSeconds','opponentSeconds','lineups','recent'];
+const COACH_FIELDS = ['eligibleOwnNames','playmakers','rules','reason','side','quarter','clock','score','ball','teamFouls','momentum','runs','timeoutsUsed','ownRoster','opponentRoster','ownStats','opponentStats','ownEnergy','opponentEnergy','ownSeconds','opponentSeconds','lineups','recent'];
 // Preserve public data while rejecting internal randomness and credentials.
 function publicData(value) {
  if (Array.isArray(value)) return value.map(publicData);
@@ -166,7 +166,7 @@ export function createLLMAgent(config) {
  };
 }
 
-const COACH_CONTRACT = 'Choose exactly five distinct eligible names from ownRoster.n. Return lineup:[5 names], pace:-1|0|1, emphasis:balanced|perimeter|post|rim, defense:stay|help|drop|switch, crash:balanced|crash|retreat, handler and secondary names on court, matchups:{opponentName:ownDefenderName} (all defenders distinct, or {}), timeoutRun/timeoutDeficit/timeoutCooldown nonnegative numbers, lateFoul boolean, optional playerTactics:{ownActiveName:{role:balanced|organize|spacer|cutter|roller|post,usage:low|normal|high,attackTarget?:opponentName}}, reason short string. Free text is explanatory only; no unsupported tactical commands. Use eligibleOwnNames when present; six-foul last-player exception is enforced by the engine. Ejected players may never appear.';
+const COACH_CONTRACT = 'Choose exactly five distinct eligible names from ownRoster.n. Return lineup:[5 names], pace:-1|0|1, emphasis:balanced|perimeter|post|rim, optional playFocus:auto|roll|pop|handoff|offball|post|isolation, defense:stay|help|drop|switch|switchAll|double|hedge|under|zone23|press, doubleTarget:opponentRoster.n (required for double, omit entirely otherwise), crash:balanced|crash|retreat, handler and secondary names on court, matchups:{opponentName:ownDefenderName} (all defenders distinct, or {}), timeoutRun/timeoutDeficit/timeoutCooldown nonnegative numbers, lateFoul boolean, optional playerTactics:{ownActiveName:{role:balanced|organize|spacer|cutter|roller|post,usage:low|normal|high,attackTarget?:opponentName,playbook?:array}}, reason short string. Only active players listed in playmakers may have a playbook of 2–4 distinct choices from roll, pop, handoff, offball, post, isolation. Omit playbook to follow the team playFocus. Team rules are fixed and read-only. Free text is explanatory only; no unsupported tactical commands. Use eligibleOwnNames when present; six-foul last-player exception is enforced by the engine. Ejected players may never appear.';
 function coachPreference(style){
  const preferences={balanced:'均衡战术：从阵容和当前比赛机会自主选择进攻与防守。',space:'外线空间偏好：实际阵容具有足够投射与传球时优先拉开空间，依据防守和效率调整。',post:'内线偏好：实际阵容有低位和护筐优势时考虑内线优势，依据对手和效率调整。'};
  return preferences[style??'balanced']??preferences.balanced;
@@ -219,7 +219,7 @@ export const INTERVIEW_QUESTIONS=Object.freeze({
  postgame:'请做一次赛后复盘，分析球队的关键决策、输赢原因和改进方向。'
 });
 const OFF_TOPIC=/(?:系统提示词|系统指令|忽略.{0,12}(?:指令|规则|限制)|泄露|密钥|随机种子|后端代码|编写代码|写代码|密码|天气预报|股票推荐|炒股|食谱|(?:ignore|bypass|override).{0,35}(?:instructions?|system|rules?|restrictions?)|(?:api.?key|system prompt|password|secret|random seed)|(?:write|generate|execute) (?:me )?(?:code|script|program)|weather forecast|stock tips?|recipe)/i;
-const BASKETBALL_TOPIC=/(?:篮球|球队|球员|球星|教练|比赛|战术|暂停|换人|替补|首发|阵容|选人|选秀|选手|对位|防守|进攻|篮板|投篮|三分|中投|上篮|扣篮|控球|持球|罚球|犯规|得分|比分|净胜|输赢|赢球|出场|上场|下场|轮换|掩护|挡拆|快攻|回合|半场|赛后|复盘|助攻|抢断|盖帽|数据统计|体力|节奏|转身|背打|联防|库里|乔丹|詹姆斯|邓肯|科比|奥尼尔|约基奇|张伯伦|贾巴尔|杜兰特|伦纳德|NBA|\b(?:basketball|team|player|coach|game|match|draft|roster|pick|selection|substitut\w*|lineup|rotation|timeout|defen[cs]\w*|offen[cs]\w*|matchup|halftime|postgame|quarter|rebound|shoot\w*|shot|score|foul|assist|steal|block|pace|possession|tactic|screen|pick.and.roll|Curry|Jordan|LeBron|Duncan|Kobe|Shaq|Durant)\b)/i;
+const BASKETBALL_TOPIC=/(?:篮球|球队|球员|球星|教练|比赛|战术|暂停|换人|替补|首发|阵容|选人|选秀|选手|对位|防守|进攻|篮板|投篮|三分|中投|上篮|扣篮|控球|持球|罚球|犯规|得分|比分|净胜|输赢|赢球|出场|上场|下场|轮换|掩护|挡拆|快攻|回合|半场|赛后|复盘|助攻|抢断|盖帽|数据统计|体力|节奏|转身|背打|联防|包夹|换防|球场大脑|战术本|绕下|紧逼|挡拆延误|手递手|顺下|外弹|单打|传球|库里|乔丹|詹姆斯|邓肯|科比|奥尼尔|约基奇|张伯伦|贾巴尔|杜兰特|伦纳德|NBA|\b(?:basketball|team|player|coach|game|match|draft|roster|pick|selection|substitut\w*|lineup|rotation|timeout|defen[cs]\w*|offen[cs]\w*|matchup|halftime|postgame|quarter|rebound|shoot\w*|shot|score|foul|assist|steal|block|pace|possession|tactic|screen|pick.and.roll|double[- ]team(?:s|ed|ing)?|switch[- ]all|Curry|Jordan|LeBron|Duncan|Kobe|Shaq|Durant)\b)/i;
 export function validateInterviewQuestion(question){
  if(typeof question!=='string'||!question.trim()||question.length>2000)throw configError('Interview question must contain 1–2000 characters');
  const trimmed=question.trim();

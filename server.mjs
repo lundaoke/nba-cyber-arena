@@ -5,12 +5,14 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { createLocalAvatars } from './src/avatars.mjs';
 import { database } from './src/data.mjs';
 import { playGame, summarize } from './src/simulate.mjs';
+import { normalizeRules } from './src/officiating.mjs';
 import { ruleCoach, validatePlan } from './src/coach.mjs';
 import { createDraft, getDraftView, pickPlayer, countryEligibility } from './src/draft.mjs';
 import { generateCustomPlayer, publicCustomPlayer, rollCustomTalent, loadCustomPlayers, saveCustomPlayers } from './src/custom-player.mjs';
 import { SKILLS, abilityLevel } from './web/scouting.js';
 import { createHistoryStore } from './src/history-store.mjs';
 import { npcCoach, npcPick } from './src/npc.mjs';
+import { canCallPlays } from './src/playbook.mjs';
 const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css']]);
 const mime = {'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8'};
 const difficulties = new Set(['easy','normal','hard']);
@@ -38,8 +40,8 @@ function modelConfig() {
  return Array.isArray(parsed.seats)?Object.fromEntries(parsed.seats.map((x,i)=>[x.profile??'model-'+(i+1),x])):parsed.models??parsed;
 }
 function catalogItem(p) {
- if(p.custom)return {...publicCustomPlayer(p,{includeValueScore:true}),countryEligible:countryEligibility(p)};
- return {id:p.n,n:p.n,cn:p.cn,fullName:p.fullName??p.n,season:p.season,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,countryEligible:countryEligibility(p),role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,abilityLevels:Object.fromEntries(SKILLS.map(x=>[x.id,abilityLevel(x.get(p)).id]))};
+ if(p.custom)return {...publicCustomPlayer(p,{includeValueScore:true}),playmaker:canCallPlays(p),countryEligible:countryEligibility(p)};
+ return {id:p.n,n:p.n,playmaker:canCallPlays(p),cn:p.cn,fullName:p.fullName??p.n,season:p.season,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,countryEligible:countryEligibility(p),role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,abilityLevels:Object.fromEntries(SKILLS.map(x=>[x.id,abilityLevel(x.get(p)).id]))};
 }
 function publicDraft(d){return {...d,available:d.available.map(catalogItem),remainingPool:d.remainingPool?.map(catalogItem)??[]};}
 function humanCoachView(v){return {...v,ownRoster:v.ownRoster.map(catalogItem),opponentRoster:v.opponentRoster.map(catalogItem)};}
@@ -64,7 +66,7 @@ function normalizeConfig(input, models) {
   return {countryPool,name:String(seat.name||'第'+(i+1)+'队').slice(0,30),type:seat.type,difficulty,model:seat.type==='llm'?seat.model:undefined,style:['balanced','space','post'].includes(seat.style)?seat.style:'balanced',era:countryPool==='international'?null:eraValid(seat.era)?seat.era:null};
  });
  if(input.conquest===true&&seats.some(x=>x.countryPool!=='all'))throw err('国籍限定阵容不支持跨队夺将');
- return {teamCount,rosterSize,rounds,mode,budget:mode==='budget'?budget:undefined,decades,groupCounts,seats,conquest:input.conquest===true};
+ return {teamCount,rosterSize,rounds,mode,budget:mode==='budget'?budget:undefined,decades,groupCounts,seats,conquest:input.conquest===true,rules:normalizeRules(input.rules)};
 }
 export function createArenaServer({pool=database.players,models=modelConfig(),planFactory,customPlayerFile=null,historyDirectory=null,avatarDir,avatarOverrideDir=fileURLToPath(new URL('./web/custom-avatars/',import.meta.url))}={}) {
  models={...models};
@@ -165,7 +167,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
    const {createLLMCoach}=await import('./src/llm.mjs');
    return createLLMCoach(modelFor(s,team));
   }
-  if(seat.type==='npc')return npcCoach(seat.difficulty);
+  if(seat.type==='npc')return npcCoach(seat.difficulty,seat.style);
   const fallback=ruleCoach(seat.style);
   return async v=>{
    const p=await fallback(v);
@@ -294,7 +296,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
     const coaches=await Promise.all(pair.map(team=>coachFor(s,team,manual)));
     s.live={pair,quarter:1,clock:720,score:[0,0],recent:[]};
     const gameRosters=pair.map(i=>s.currentTeams[i].map(id=>asPlayer(id,pool)));
-    const result=await playGame({teams:gameRosters,seed:gameSeed,coaches:coaches.map((c,i)=>async v=>{
+    const result=await playGame({teams:gameRosters,seed:gameSeed,rules:s.config.rules,coaches:coaches.map((c,i)=>async v=>{
      s.live={pair,quarter:v.quarter,clock:v.clock,score:v.score,recent:v.recent};
      const team=pair[i];
      s.coachViews[team]={pair:[...pair],view:structuredClone(v),previousDecision:s.coachViews[team]?.decision??null,decision:null};

@@ -23,9 +23,32 @@
 }
 ```
 
-注：示例展示进攻和防守对位独立，不是战术推荐。matchups 可留空，默认按实际位置槽分配；只可映射真实对手与场上合法防守人，且防守人不得重复。若对方换人，不再生效的对应由引擎补足。节奏 -1/0/1；emphasis balanced/perimeter/post/rim；defense stay/help/drop/switch；crash balanced/crash/retreat。教练可设置阈值但不指定回合出手、命中或得分结果。
+注：示例展示进攻和防守对位独立，不是战术推荐。matchups 可留空，默认按实际位置槽分配；只可映射真实对手与场上合法防守人，且防守人不得重复。若对方换人，不再生效的对应由引擎补足。节奏 -1/0/1；emphasis balanced/perimeter/post/rim；defense 见下表；crash balanced/crash/retreat。教练可设置阈值但不指定回合出手、命中或得分结果。
 
 恢复工作时先读取 README、docs/MODEL、docs/RULES、data/players、（仅在运行示例时读取 data/rosters），然后加载相应 agents 模板，确认 seed/version，并运行 npm test。不要使用旧对话隐含规则替代仓库。
+
+## v0.3.7 计划扩展
+
+`view.rules` 表示已锁定的裁判设置。`view.playmakers` 列出己方有自主选战术能力的球员 ID。两项均只读，不能写入计划。
+
+`emphasis` 控制进攻侧重。`playFocus` 决定阵地战动作，省略或传 `auto` 时由引擎按侧重分配，另可指定 `roll`、`pop`、`handoff`、`offball`、`post`、`isolation`。转换进攻另行判断。
+
+如需授权，在同时属于本次 `lineup` 和 `playmakers` 的球员的 `playerTactics` 中填写 `playbook`，包含 2–4 个不同的具体战术，不能包含 `auto`。只有获授权者实际持球时才在自己的战术本内临场选择。省略该字段取消授权。真人页面在同场比赛中记住已提交的教练战术、防守策略和个人安排，换下暂停生效，换回可继续使用。选择推荐方案会清除这组手动设置。
+
+| defense | 生效条件与取舍 |
+|---|---|
+| stay | 保持原对位 |
+| help | 协防护筐，弱侧三分可能空位 |
+| drop | 沉退保护突破，持球投篮有空间 |
+| switch | 挡拆顺下、外弹、手递手时交换两人对位 |
+| switchAll | 同时处理无球掩护，活球内沿用换防结果 |
+| double | 必须提供顶层 `doubleTarget`，指定对手名单中的一个 ID。目标持球或接球时触发，离场时按盯防处理。其他九种防守必须省略目标字段 |
+| hedge | 挡拆和手递手时延误持球人，回位前搭档更易获得机会 |
+| under | 绕下防突破，持球跳投更容易 |
+| zone23 | 区域保护篮下，较难保护外线、高位和防守篮板 |
+| press | 提高对手推进压力，消耗体力，容易被打转换 |
+
+教练指令、个人角色与倾向只能影响机会和决策。包夹时的分球、接应、强投以及出手结果由引擎裁决。
 ## v0.3.0
 可选 `playerTactics:{activePlayerId:{role:'balanced'|'organize'|'spacer'|'cutter'|'roller'|'post',usage:'low'|'normal'|'high',attackTarget?:opponentId}}`。结构化参数影响候选路线、控球与实际匹配后的错位偏好；不会指定结果。matchups 是独立防守映射。接口校验全部枚举及在场身份。
 外部 LLM 通过 src/llm.mjs 的 createLLMCoach / createLLMDraftAgent / createLLMInterview 访问；配置 OpenAI-compatible endpoint 或 Ollama。采访为只读且只允许篮球相关模板或自定义短问，不访问未来RNG。真实模型的网络调用由用户配置；自动测试均为模拟provider，不产生模型费用。
