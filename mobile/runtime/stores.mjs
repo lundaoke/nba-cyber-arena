@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { database } from '../../src/data.mjs';
 import { validateStored } from '../../src/custom-player.mjs';
 import { makeRecord, historySummary, ID_PATTERN } from '../../src/history-store.mjs';
-import { EXPEDITION_VERSION, createExpedition, expeditionAction, expeditionView, expeditionTemplates } from '../../src/expedition.mjs';
+import { EXPEDITION_VERSION, createExpedition, expeditionAction, expeditionView, expeditionTemplates, expeditionPoolOptions } from '../../src/expedition.mjs';
 
 const runId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const error=(message,status=409)=>Object.assign(Error(message),{status});
@@ -58,7 +58,7 @@ function view({id,createdAt,updatedAt,state}){
   return {id,createdAt,updatedAt,...expeditionView(state)};
 }
 function summary({id,updatedAt,state:s}){
-  return {id,updatedAt,phase:s.phase,round:s.round+1,seed:s.seed,played:s.matches.length,roster:s.roster.length};
+  return {id,updatedAt,phase:s.phase,round:s.round+1,seed:s.seed,played:s.matches.length,roster:s.roster.length,poolPreset:s.poolPreset??'all'};
 }
 function checkId(id){
   if(typeof id!=='string'||!runId.test(id))throw error('无效征途ID',404);
@@ -74,12 +74,12 @@ function expeditions(db){
     async list(){
       const rows=await db.list('runList');
       const runs=rows.filter(row=>runId.test(row?.id)&&typeof row.updatedAt==='string').sort(latest('updatedAt'));
-      return {runs,unreadable:rows.length-runs.length,templates:expeditionTemplates()};
+      return {runs,unreadable:rows.length-runs.length,templates:expeditionTemplates(),poolOptions:expeditionPoolOptions()};
     },
     async create(input={}){
       const id=randomUUID(),stamp=now();
       const seed=input.seed??(crypto.getRandomValues(new Uint32Array(1))[0]||1);
-      const state=createExpedition({seed,difficulty:input.difficulty,rules:input.rules,template:input.template});
+      const state=createExpedition({seed,difficulty:input.difficulty,rules:input.rules,template:input.template,poolPreset:input.poolPreset});
       const row={id,createdAt:stamp,updatedAt:stamp,state},result=view(row);
       await db.update(['runs','runList'],id,(_,tx)=>{
         tx.add('runs',id,row);

@@ -9,7 +9,7 @@ const phaseName=p=>({coach:'签约教练',draft:'开局选秀',ready:'赛前调�
 const difficulty={easy:'轻松',normal:'标准',hard:'挑战'};
 let deferred=false,state=null,busy=false,catalog=new Map(),byCanonical=new Map();
 const dialog=$('exp-dialog');
-let templates=[];
+let templates=[],poolOptions=[];
 function corePreview(){
  const selected=templates.find(p=>p.id===$('core-template').value);
  for(const b of $('featured-cores').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.id===selected?.id));
@@ -21,6 +21,7 @@ function corePreview(){
   '<span>控球 <b>'+p.handle+'</b></span></div>';
 }
 function renderCores(cards){
+ const prior=$('core-template').value;
  templates=cards;
  const featured=[['Jordan','乔丹'],['Kobe','科比'],['LeBron','詹姆斯']];
  $('featured-cores').innerHTML=featured.map(([id,name])=>{
@@ -28,7 +29,22 @@ function renderCores(cards){
   return p?'<button type="button" data-act="core" data-id="'+id+'">'+avatar(p)+name+'</button>':'';
  }).join('');
  $('core-template').innerHTML='<option value="">随机开局 · 自选五人</option>'+cards.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+positions[p.slot]+'</option>').join('');
+ if(cards.some(p=>p.id===prior))$('core-template').value=prior;
  corePreview();
+}
+function refreshPool(){
+ const selected=poolOptions.find(p=>p.id===$('exp-player-pool').value);
+ if(!selected)return;
+ renderCores(selected.templates);
+ $('exp-pool-info').textContent=selected.playerCount+' 名代表赛季球员 · '+selected.ordinaryCount+' 名常规招募候选。普通对手同样按年代筛选，传奇 Boss 保留原阵容。';
+}
+function renderPools(options,legacyTemplates){
+ poolOptions=options??[];
+ if(!poolOptions.length){renderCores(legacyTemplates??[]);return}
+ const prior=$('exp-player-pool').value;
+ $('exp-player-pool').replaceChildren(...poolOptions.map(p=>new Option(p.label,p.id)));
+ $('exp-player-pool').value=poolOptions.some(p=>p.id===prior)?prior:'all';
+ refreshPool();
 }
 const api=async(path,data)=>{
  const res=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
@@ -62,7 +78,7 @@ function player(p,mode='',hint=''){
   return '<span>'+label+' <b class="'+(v>=90?'elite':'')+'">'+esc(v)+'</b></span>';
  }).join('');
  const name=esc(p.name);
- const meta=[p.positions.map(i=>positions[i]).join('/'),p.season,'价值 '+p.valueScore,!swappable(mode)&&p.openingEnergy!=null?'体力 '+p.openingEnergy:null].filter(Boolean);
+ const meta=[p.positions.map(i=>positions[i]).join('/'),p.season,p.ageAtEvent!=null?p.ageAtEvent+'岁（奥运）':null,'价值 '+p.valueScore,!swappable(mode)&&p.openingEnergy!=null?'体力 '+p.openingEnergy:null].filter(Boolean);
  const pick=mode?button(({draft:'选择',postPick:'对比签约',recruit:'对比招募',restore:'对比复活',shield:'保护'})[mode],mode,'data-id="'+esc(p.id)+'" class="primary"'):'';
  const swap=swappable(mode)?button('换此人','refreshOne','data-id="'+esc(p.id)+'" aria-label="换此人，随机替换'+name+'" '+(state.singleRefreshes?'':'disabled')):'';
  return '<article class="exp-pick'+(star?' legend':'')+'"><div class="identity">'+avatar(p)+'<div><strong title="'+name+'">'+name+'</strong><small>'+esc(meta.join(' · '))+'</small></div></div>'+
@@ -158,6 +174,7 @@ function render(){
   interval?periodName(interval.at(-1).quarter)+'结束':p==='postgame'?'赛后选人 · 三选一':p==='ready'&&!deferred&&state.recruitOffer?'招募球员':phaseName(p);
  $('exp-sub').textContent=draft?'第 '+(state.draftRound+1)+' 轮 / 5':p==='coach'?difficulty[state.difficulty]+' · 新征途':'第 '+state.round+' 关 / '+state.route.length;
  if(state.template&&(p==='coach'||draft))$('exp-sub').textContent+=' · '+state.template.name;
+ if(state.poolPreset)$('exp-sub').textContent+=' · '+state.poolPreset.label;
  $('exp-team').hidden=!state.coach;$('exp-records').hidden=!state.matches.length;
  $('exp-team').textContent=match&&!interval?'双方状态':'球队';
  $('exp-route').innerHTML=p==='coach'?'':(draft?positions:state.route).map((r,i)=>{
@@ -399,8 +416,8 @@ async function action(type,extra={},segment=false){
 async function home(){
  stopPlayback();dialog.close();deferred=false;state=null;error(null);$('exp-run').hidden=true;$('exp-home').hidden=false;
  try{
-  const {runs,unreadable,templates}=await api('/api/expeditions');
-  renderCores(templates);
+  const {runs,unreadable,templates,poolOptions}=await api('/api/expeditions');
+  renderPools(poolOptions,templates);
   $('exp-saves').innerHTML=runs.map(r=>button(phaseName(r.phase)+' · 第 '+r.round+' 关　#'+r.seed,'resume','data-id="'+esc(r.id)+'"')).join('')+
    (unreadable?'<p>'+unreadable+' 份存档无法读取</p>':'')||'<small>暂无存档</small>';
  }catch(e){error(e)}
@@ -451,6 +468,7 @@ document.addEventListener('click',async e=>{
  await action(a==='play'?'liveStart':a,extra);
 });
 document.addEventListener('change',e=>{
+ if(e.target.id==='exp-player-pool')return refreshPool();
  if(e.target.id==='core-template')return corePreview();
  if(e.target.id==='speed')playbackSpeed=Number(e.target.value);
  if(e.target.id!=='exp-directive')return;
@@ -461,7 +479,7 @@ $('exp-new').addEventListener('click',async()=>{
  if(busy)return;busy=true;error(null);
  try{
   const raw=$('exp-seed').value;
-  state=await api('/api/expeditions',{difficulty:$('difficulty').value,template:$('core-template').value||null,...(raw?{seed:Number(raw)}:{})});render();
+  state=await api('/api/expeditions',{difficulty:$('difficulty').value,poolPreset:$('exp-player-pool').value,template:$('core-template').value||null,...(raw?{seed:Number(raw)}:{})});render();
  }catch(e){error(e)}finally{busy=false}
 });
 $('exp-home-btn').addEventListener('click',()=>{if(!busy)void home()});

@@ -2,7 +2,7 @@
 import {randomUUID} from 'node:crypto';
 import {mkdirSync,readFileSync,readdirSync,writeFileSync,renameSync,unlinkSync,lstatSync,openSync,fsyncSync,closeSync} from 'node:fs';
 import {join} from 'node:path';
-import {EXPEDITION_VERSION,createExpedition,expeditionAction,expeditionView,expeditionTemplates} from './expedition.mjs';
+import {EXPEDITION_VERSION,createExpedition,expeditionAction,expeditionView,expeditionTemplates,expeditionPoolOptions} from './expedition.mjs';
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX=64*1024*1024;
 const err=(message,status=409)=>Object.assign(Error(message),{status});
@@ -38,12 +38,12 @@ export function createExpeditionStore({directory=null,stock}={}){
   list(){
    const ids=directory?readdirSync(directory).filter(n=>n.endsWith('.json')&&ID.test(n.slice(0,-5))).map(n=>n.slice(0,-5)):[...memory.keys()];
    const rows=[],errors=[];
-   for(const id of ids)try{const x=read(id),s=x.state;rows.push({id,updatedAt:x.updatedAt,phase:s.phase,round:s.round+1,seed:s.seed,played:s.matches.length,roster:s.roster.length})}catch{errors.push(id)}
-   return {runs:rows.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),unreadable:errors.length,templates:expeditionTemplates(stock)};
+   for(const id of ids)try{const x=read(id),s=x.state;rows.push({id,updatedAt:x.updatedAt,phase:s.phase,round:s.round+1,seed:s.seed,played:s.matches.length,roster:s.roster.length,poolPreset:s.poolPreset??'all'})}catch{errors.push(id)}
+   return {runs:rows.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),unreadable:errors.length,templates:expeditionTemplates(stock),poolOptions:expeditionPoolOptions(stock)};
   },
   create(input){
    const now=new Date().toISOString(),id=randomUUID();
-   const x={id,createdAt:now,updatedAt:now,state:createExpedition({seed:input.seed,difficulty:input.difficulty,rules:input.rules,stock,template:input.template})};
+   const x={id,createdAt:now,updatedAt:now,state:createExpedition({seed:input.seed,difficulty:input.difficulty,rules:input.rules,stock,template:input.template,poolPreset:input.poolPreset})};
    commit(x);return view(x)
   },
   get(id){return view(read(id))},

@@ -79,7 +79,7 @@ test('five positional offers, shared refresh limit, bench low value support; fix
  assert.equal(s.phase,'ready');assert.equal(s.roster.length,8);assert.equal(s.autoBench.length,3);assert.ok(s.autoBench.every(id=>s.pool[id].valueScore<=2.5));assert.equal(new Set(s.roster.map(id=>identity(s.pool[id]))).size,8);
  assert.ok(s.opponent.players.every(p=>!s.roster.map(id=>identity(s.pool[id])).includes(identity(p))));
  const publicView=expeditionView(s);assert.ok(!Object.hasOwn(publicView,'pool')&&!Object.hasOwn(publicView.roster[0],'r'));
- assert.equal(historicalCatalog().length,8);
+ assert.equal(historicalCatalog().length,10);
 });
 test('12 regular rounds, extra rewards after 3,5,9,11, hidden only after three 10-point wins',async()=>{
  let s=await draft();const extra=[], regular=[];
@@ -209,7 +209,7 @@ test('random event arbitration: one per regular match, early nine only, guest ha
  assert.ok(found)
 });
 test('late identity mirror uses distinct IDs, preserves legend roster, optional true-body card and 5% variation',async()=>{
- let s=await draft(45);
+ let s=await draft(42);
  const final=s.route.at(-1).bossId;s.roster.push('Jordan');
  assert.ok(s.bosses[final].members.includes('Jordan'));
  for(let i=0;i<11;i++){s=await act(s,'play',{}, {runner:fake(0,1)});s=await claim(s)}
@@ -235,7 +235,7 @@ test('Wilt event restores maximum opening energy and endurance without mutating 
 });
 
 test('random summon excludes same-person versions, eliminated players and protected releases even at capacity',async()=>{
- let s=await draft(45);s.cards.summon=1;s.round=11;
+ let s=await draft(2);s.cards.summon=1;s.round=11;
  const boss=s.bosses[s.route.at(-1).bossId],alias='Jordan-alias';
  s.pool[alias]={...s.pool.Jordan,n:alias,canonicalId:identity(s.pool.Jordan)};
  boss.members=boss.members.map(x=>x==='Jordan'?alias:x);

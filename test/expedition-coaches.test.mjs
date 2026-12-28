@@ -31,7 +31,7 @@ test('coach three choices deterministic and locked; GM directive only, no direct
  const played=await act(s,'play');assert.ok(played.matches[0].coachReport.decisions>0);assert.equal(played.matches[0].coachReport.directive.id,'rest');
 });
 test('grandma hires a gifted Shaq, early Boss historical reserves, own +5%, late mirror true and opposing -10%',async()=>{
- let s;for(let seed=1;seed<400;seed++){s=createExpedition({seed});if(s.coachOffer.includes('grandma')&&s.route.some(r=>r.bossId==='lakers-2001'))break}
+ let s;for(let seed=1;seed<400;seed++){s=createExpedition({seed});if(s.coachOffer.includes('grandma')&&s.route.some(r=>r.bossId==='lakers-2001')&&s.bosses[s.route.at(-1).bossId].members.includes('Shaq'))break}
  assert.ok(s.coachOffer.includes('grandma'));assert.ok(s.route.some(r=>r.bossId==='lakers-2001'));
  const base=structuredClone(s.pool.Shaq);s=await act(s,'hireCoach',{id:'grandma'});assert.deepEqual(s.roster,['Shaq']);assert.ok(!s.bosses['lakers-2001'].members.includes('Shaq'));
  for(let i=0;i<5;i++)s=await act(s,'draft',{id:s.offer[0]});

@@ -77,7 +77,7 @@ function projectTeam(team){
  const players=team.players.map(p=>{
   if(!recordObject(p))throw Error('Invalid historical player');
   const n=requiredText(p.n??p.id,'player ID');
-  return {n,...scalarFields(p,['cn','season','fullName','canonicalId','basketballCountry'])};
+  return {n,...scalarFields(p,['cn','season','fullName','canonicalId','basketballCountry','sourceSeason']),...(Number.isInteger(p.ageAtEvent)&&p.ageAtEvent>=18&&p.ageAtEvent<=60?{ageAtEvent:p.ageAtEvent}:{})};
  });
  if(new Set(players.map(p=>p.n)).size!==players.length)throw Error('Duplicate player on historical team');
  return {name:requiredText(team.name,'team name'),players};
