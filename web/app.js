@@ -25,7 +25,7 @@ async function refresh(){if(!session||busy)return;const sid=session.id;try{const
 function render(){if(!session)return;if(session.error)notice(session.error);if(['draft','ready','expanding'].includes(session.phase)){if(page!=='lobby')show('draft');renderDraft()}else{show('game');renderGame()}}
 function renderDraft(){renderInterview();const d=session.draft,conf=session.config,picked=d.teams.flat().length,total=conf.teamCount*conf.rosterSize,active=conf.seats[d.currentTeam];$('draft-progress').style.width=100*picked/total+'%';$('draft-status').textContent=d.complete?'全部 '+total+' 人已完成选秀':(active?.name??'')+' · 第 '+(picked+1)+' / '+total+' 签位 · '+(session.botBusy?'AI 正在选人':active?.type==='human'?'等待真人选人':'等待 AI 选人');
  const key=JSON.stringify([d.teams,session.botBusy,d.currentTeam,d.remainingBudgets]);
- if(key!==lastDraft){lastDraft=key;$('rosters').innerHTML=d.teams.map((r,i)=>'<article class="roster '+(i===d.currentTeam?'on-turn':'')+'"><div class="roster-head"><div><h4>'+escape(conf.seats[i].name)+'</h4><small>'+statusNames[conf.seats[i].type]+' · '+r.length+'/'+conf.rosterSize+'</small></div><span class="tag">'+(d.remainingBudgets[i]===null?i===d.currentTeam?'选秀中':'阵容':'余 '+d.remainingBudgets[i]+' 分')+'</span></div><ul>'+r.map(id=>'<li><span>'+escape(name(id))+'</span><span>'+escape(players.get(id)?.valueScore??'—')+'</span></li>').join('')+'</ul></article>').join('');renderPlayers()}
+ if(key!==lastDraft){lastDraft=key;$('rosters').innerHTML=d.teams.map((r,i)=>'<article class="roster '+(i===d.currentTeam?'on-turn':'')+'"><div class="roster-head"><div><h3>'+escape(conf.seats[i].name)+'</h3><small>'+statusNames[conf.seats[i].type]+' · '+r.length+'/'+conf.rosterSize+'</small></div><span class="tag">'+(d.remainingBudgets[i]===null?i===d.currentTeam?'选秀中':'阵容':'余 '+d.remainingBudgets[i]+' 分')+'</span></div><ul>'+r.map(id=>'<li><span>'+escape(name(id))+'</span><span>'+escape(players.get(id)?.valueScore??'—')+'</span></li>').join('')+'</ul></article>').join('');renderPlayers()}
  $('draft-actions').hidden=d.complete;$('player-grid').hidden=d.complete;$('start-panel').hidden=session.phase!=='ready';renderExpansion();$('retry').hidden=!session.error||session.botBusy||d.complete;
 }
 function renderExpansion(){
@@ -143,6 +143,7 @@ async function refreshPlan({models=false}={}){
  const set=(msg)=>$('plan-notice').textContent=msg??'';
  try{
   planState=await api('/api/chatgpt/status');
+  if(planState.sharing){try{if(!localStorage.getItem('nba-plan-welcome')&&typeof $('plan-welcome').showModal==='function'){$('plan-welcome').showModal();$('plan-welcome').addEventListener('close',()=>localStorage.setItem('nba-plan-welcome','1'),{once:true})}}catch{/* Private browsers may deny localStorage. */}}
   $('plan-status').textContent=planState.sharing?'使用 ChatGPT 订阅':planState.connected?'已登录 · 未授权额度':'未连接';
   $('plan-account').textContent=planState.email??'可选功能，不影响离线 NPC 游戏。';
   set(planState.notice);
