@@ -1,0 +1,262 @@
+import http from 'node:http';
+import { readFileSync, existsSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { database } from './src/data.mjs';
+import { playGame, summarize } from './src/simulate.mjs';
+import { ruleCoach, validatePlan } from './src/coach.mjs';
+import { createDraft, getDraftView, pickPlayer } from './src/draft.mjs';
+import { npcCoach, npcPick } from './src/npc.mjs';
+const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js']]);
+const mime = {'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8'};
+const difficulties = new Set(['easy','normal','hard']);
+const MAX_SESSIONS=32, MAX_BODY=128*1024;
+const err=(message,status=400)=>Object.assign(new Error(message),{status});
+function modelConfig() {
+ const location = new URL('./config/models.json', import.meta.url);
+ if(!existsSync(location)) return {};
+ const parsed=JSON.parse(readFileSync(location,'utf8'));
+ return Array.isArray(parsed.seats)?Object.fromEntries(parsed.seats.map((x,i)=>[x.profile??'model-'+(i+1),x])):parsed.models??parsed;
+}
+function catalogItem(p) {
+ return {id:p.n,cn:p.cn,fullName:p.fullName??p.n,season:p.season,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,r:p.r,d:p.d,pass:p.pass,reb:p.reb};
+}
+function asPlayer(p,pool){return typeof p==='string'?pool[p]:p?.player??pool[p?.id]??pool[p?.n]??p}
+function normalizeConfig(input, models) {
+ const {teamCount,rosterSize,mode='snake',budget,decades=[],groupCounts,rounds=1}=input;
+ if(!Number.isInteger(teamCount)||teamCount<2||teamCount>4)throw err('参赛队伍必须为 2–4 支');
+ if(!Number.isInteger(rosterSize)||rosterSize<5||rosterSize>12)throw err('每队人数必须为 5–12 人');
+ if(!Number.isInteger(rounds)||rounds<1||rounds>3)throw err('每对球队交锋次数必须为 1–3');
+ if(!['snake','alternate','grouped','budget'].includes(mode))throw err('未知选秀模式');
+ if(mode==='budget'&&(!Number.isFinite(budget)||budget<=0||budget*2%1!==0||budget>10*rosterSize))throw err('球队预算应为 0.5 的倍数，且不得超过人数×10');
+ const eraValid=x=>Number.isInteger(x)&&x>=1940&&x<=2030&&x%10===0;
+ if(!Array.isArray(decades)||decades.some(x=>!eraValid(x)))throw err('年代非法');
+ if(!Array.isArray(input.seats)||input.seats.length!==teamCount)throw err('必须配置每支队伍');
+ const seats=input.seats.map((seat,i)=>{
+  if(!seat||!['human','npc','llm'].includes(seat.type))throw err('无效教练类型');
+  const difficulty=seat.difficulty??'normal';
+  if(!difficulties.has(difficulty))throw err('无效 NPC 难度');
+  if(seat.type==='llm'&&(!seat.model||!Object.hasOwn(models,seat.model)))throw err('模型未在本机配置');
+  return {name:String(seat.name||'第'+(i+1)+'队').slice(0,30),type:seat.type,difficulty,model:seat.type==='llm'?seat.model:undefined,style:['balanced','space','post'].includes(seat.style)?seat.style:'balanced',era:eraValid(seat.era)?seat.era:null};
+ });
+ return {teamCount,rosterSize,rounds,mode,budget:mode==='budget'?budget:undefined,decades,groupCounts,seats,conquest:input.conquest===true};
+}
+export function createArenaServer({pool=database.players,models=modelConfig()}={}) {
+ const sessions=new Map();
+ const items=Object.values(pool).map(catalogItem);
+ function view(s) {
+  return {id:s.id,config:s.config,phase:s.phase,botBusy:s.botBusy,error:s.error??null,draft:getDraftView(s.draft),matches:s.matches,live:s.live??null,currentTeams:s.currentTeams??null,conquest:s.conquest?{id:s.conquest.id,winner:s.conquest.winner,loser:s.conquest.loser,stage:s.conquest.stage,options:s.conquest.options,stealId:s.conquest.stealId,releaseId:s.conquest.releaseId}:null,transfers:s.transfers,standings:standings(s),pending:[...s.requests.values()].map(({id,team,view,defaultPlan})=>({id,team,view,defaultPlan}))};
+ }
+ function standings(s) {
+  const rows=s.config.seats.map((x,i)=>({team:i,name:x.name,wins:0,losses:0,for:0,against:0,net:0}));
+  for(const {pair,result} of s.matches) if(result) pair.forEach((id,i)=>{
+   const r=rows[id];r.wins+=result.winner===i?1:0;r.losses+=result.winner===i?0:1;r.for+=result.score[i];r.against+=result.score[1-i];r.net=r.for-r.against;
+  });
+  return rows.sort((a,b)=>b.wins-a.wins||b.net-a.net||b.for-a.for||a.team-b.team);
+ }
+ async function runDraft(s) {
+  if(s.botBusy||s.phase!=='draft')return;
+  s.botBusy=true;s.error=null;
+  try {
+   while(!s.cancelled&&!getDraftView(s.draft).complete){
+    const dv=getDraftView(s.draft), seat=s.config.seats[dv.currentTeam];
+    if(!seat)throw Error('选秀引擎返回了未知球队');
+    if(seat.type==='human')break;
+    if(seat.type==='llm'){
+      const {createLLMDraftAgent}=await import('./src/llm.mjs');
+      const agent=createLLMDraftAgent(models[seat.model]);
+      const id=await agent(dv);
+      pickPlayer(s.draft,typeof id==='string'?id:id.playerId);
+    } else {
+      const pick=npcPick(s.draft,seat.difficulty);
+      if(typeof pick==='string')pickPlayer(s.draft,pick);
+    }
+    await new Promise(resolve=>setImmediate(resolve));
+   }
+   if(getDraftView(s.draft).complete)s.phase='ready';
+  }catch(e){s.error='选秀未完成：'+e.message;}finally{s.botBusy=false;}
+ }
+ async function coachFor(s,team,manual){
+  const seat=s.config.seats[team];
+  if(seat.type==='llm'){
+   const {createLLMCoach}=await import('./src/llm.mjs');
+   return createLLMCoach(models[seat.model]);
+  }
+  if(seat.type==='npc')return npcCoach(seat.difficulty);
+  const fallback=ruleCoach(seat.style);
+  return async v=>{
+   const p=await fallback(v);
+   s.live={...s.live,quarter:v.quarter,clock:v.clock,score:v.score,recent:v.recent};
+   if(!manual||s.cancelled)return p;
+   return new Promise(resolve=>{
+    const id=randomUUID();
+    s.requests.set(id,{id,team,view:v,defaultPlan:p,resolve});
+   });
+  };
+ }
+ async function processConquest(s,pair,winnerSide){
+  const {resolveConquest}=await import('./src/conquest.mjs');
+  const winner=pair[winnerSide],loser=pair[1-winnerSide],teams=s.currentTeams;
+  const budgets=s.config.mode==='budget'?Array(teams.length).fill(s.config.budget):null;
+  const used=new Set(teams.flat()),free=Object.keys(pool).filter(id=>!used.has(id));
+  const score=id=>pool[id]?.valueScore??0;
+  const byValue=(a,b)=>score(b)-score(a)||a.localeCompare(b);
+  const validate=(stealId,releaseId,refillId)=>resolveConquest({teams,winner,loser,stealId,releaseId,refillId,pool,budgets});
+  const options=[];
+  for(const stealId of [...teams[loser]].sort(byValue))for(const releaseId of [...teams[winner]].sort((a,b)=>byValue(b,a))){
+   const refills=[...new Set([...free,releaseId])].sort(byValue).filter(refillId=>{
+     try{validate(stealId,releaseId,refillId);return true}catch{return false}
+   });
+   if(refills.length)options.push({stealId,releaseId,refills});
+  }
+  if(!options.length){s.transfers.push({winner,loser,skipped:true,reason:'没有满足预算约束的合法夺将方案'});return}
+  const waitChoice=(stage,publicFields)=>new Promise(resolve=>{
+   s.conquest={id:randomUUID(),winner,loser,stage,resolve,...publicFields};
+  });
+  const aiChoose=async(team,task,publicView,validate)=>{
+   const {createLLMAgent}=await import('./src/llm.mjs');
+   const agent=createLLMAgent(models[s.config.seats[team].model]);
+   return agent({task,view:publicView,system:task==='conquest-winner'?'Choose a legal {stealId,releaseId} pair, or {skip:true}. Consider tactical fit. Return JSON only.':'Choose exactly one legal {refillId}. Return JSON only.',validate});
+  };
+  let chosen=options[0];
+  if(s.config.seats[winner].type==='llm'){
+   const pick=await aiChoose(winner,'conquest-winner',{ownRoster:teams[winner].map(id=>pool[id]),opponentRoster:teams[loser].map(id=>pool[id]),options:options.map(({stealId,releaseId})=>({stealId,releaseId}))},p=>{
+    if(p.skip===true)return {skip:true};
+    if(!options.some(x=>x.stealId===p.stealId&&x.releaseId===p.releaseId))throw Error('Illegal conquest transfer');
+    return p;
+   });
+   if(pick.skip){s.transfers.push({winner,loser,skipped:true});return}
+   chosen=options.find(x=>x.stealId===pick.stealId&&x.releaseId===pick.releaseId);
+  }
+  if(s.config.seats[winner].type==='human'){
+   const answer=await waitChoice('winner',{options:options.map(x=>({stealId:x.stealId,releaseId:x.releaseId,refillCount:x.refills.length}))});
+   if(!answer||answer.skip||s.cancelled){s.conquest=null;s.transfers.push({winner,loser,skipped:true});return}
+   chosen=options.find(x=>x.stealId===answer.stealId&&x.releaseId===answer.releaseId);
+  }
+  let refill=chosen.refills[0];
+  if(s.config.seats[loser].type==='llm'){
+   const pick=await aiChoose(loser,'conquest-loser',{ownRoster:teams[loser].filter(id=>id!==chosen.stealId).map(id=>pool[id]),available:chosen.refills.map(id=>pool[id])},p=>{
+    if(!chosen.refills.includes(p.refillId))throw Error('Illegal conquest refill');return p;
+   });
+   refill=pick.refillId;
+  }
+  if(s.config.seats[loser].type==='human'){
+   const answer=await waitChoice('loser',{stealId:chosen.stealId,releaseId:chosen.releaseId,options:chosen.refills});
+   if(!answer||s.cancelled){s.conquest=null;return;}
+   refill=answer.refillId;
+  }
+  if(s.cancelled)return;
+  const result=validate(chosen.stealId,chosen.releaseId,refill);
+  s.currentTeams=result.teams;s.conquest=null;
+  s.transfers.push({winner,loser,stolen:result.stolen,released:result.released,refill:result.refill});
+ }
+ async function runLeague(s,seed,manual){
+  try{
+   const dv=getDraftView(s.draft);
+   s.currentTeams=dv.teams.map(team=>[...team]);
+   let n=0;
+   for(let round=0;round<s.config.rounds;round++)for(let a=0;a<s.currentTeams.length;a++)for(let b=a+1;b<s.currentTeams.length;b++){
+    if(s.cancelled)return;
+    const pair=[a,b], gameSeed=((seed-1+n++*2654435761)%0xffffffff)+1;
+    const coaches=await Promise.all(pair.map(team=>coachFor(s,team,manual)));
+    s.live={pair,quarter:1,clock:720,score:[0,0],recent:[]};
+    const gameRosters=pair.map(i=>s.currentTeams[i].map(id=>asPlayer(id,pool)));
+    const result=await playGame({teams:gameRosters,seed:gameSeed,coaches:coaches.map((c,i)=>async v=>{
+     s.live={pair,quarter:v.quarter,clock:v.clock,score:v.score,recent:v.recent};
+     const team=pair[i];
+     s.coachViews[team]={pair:[...pair],view:structuredClone(v),previousDecision:s.coachViews[team]?.decision??null,decision:null};
+     const plan=await (s.cancelled?ruleCoach('balanced')(v):c(v));
+     s.coachViews[team].decision=validatePlan(plan,v);return plan;
+    })});
+    if(s.cancelled)return;
+    s.matches.push({pair,result,teamStats:summarize(result)});
+    if(s.config.conquest){s.live=null;await processConquest(s,pair,result.winner);}
+   }
+   s.live=null;s.phase='finished';
+  }catch(e){s.conquest=null;s.error='比赛中断：'+e.message;s.phase='error';}
+ }
+ async function body(req){
+  let length=0,chunks=[];
+  for await(const x of req){length+=x.length;if(length>MAX_BODY)throw err('请求体过大',413);chunks.push(x);}
+  try{return JSON.parse(Buffer.concat(chunks).toString()||'{}')}catch{throw err('无效 JSON')}
+ }
+ const json=(res,data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data))};
+ return http.createServer(async(req,res)=>{
+  try{
+    if(!/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/.test(req.headers.host??''))throw err('不允许非本机主机名',403);
+    const url=new URL(req.url,'http://localhost'), path=url.pathname;
+    // Browser requests can mutate state only from the same origin, no CORS access.
+    if(req.method==='POST'){
+      if(req.headers.origin && req.headers.origin!=='http://'+req.headers.host)throw err('不允许跨站请求',403);
+      if(!req.headers['content-type']?.startsWith('application/json'))throw err('需要 JSON 格式',415);
+    }
+    if(req.method==='GET'&&assets.has(path)){
+      const name=assets.get(path);
+      const content=readFileSync(new URL('./web/'+name,import.meta.url));
+      res.writeHead(200,{'Content-Type':mime[name.split('.').at(-1)],'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"});res.end(content);return;
+    }
+    if(path==='/api/catalog'&&req.method==='GET')return json(res,{players:items,decades:[...new Set(items.map(p=>p.decade).filter(Number.isFinite))].sort(),models:Object.keys(models).map(id=>({id,label:models[id].label??id})),databaseNotice:database.notice});
+    if(path==='/api/sessions'&&req.method==='POST'){
+     if(sessions.size>=MAX_SESSIONS)throw err('本机已达到会话上限，请重启服务',409);
+     const config=normalizeConfig(await body(req),models);
+     const draft=createDraft({pool,teamCount:config.teamCount,rosterSize:config.rosterSize,mode:config.mode,budget:config.budget,decades:config.seats.some(x=>x.era)?Object.fromEntries(config.seats.map((x,i)=>[i,x.era?[x.era]:config.decades.length?config.decades:null])):config.decades.length?{all:config.decades}:null,groupCounts:config.groupCounts});
+     const s={id:randomUUID(),config,draft,phase:'draft',matches:[],requests:new Map(),transfers:[],coachViews:{},botBusy:false};
+     sessions.set(s.id,s);void runDraft(s);return json(res,view(s),201);
+    }
+    const match=path.match(/^\/api\/sessions\/([a-f0-9-]+)(?:\/(pick|start|coach|retry|cancel|conquest|interview))?$/);
+    if(match){
+     const s=sessions.get(match[1]);if(!s)throw err('没有该会话',404);
+     const action=match[2];
+     if(!action&&req.method==='GET')return json(res,view(s));
+     if(req.method!=='POST')throw err('方法不支持',405);
+     const data=await body(req);
+     if(action==='cancel'){s.cancelled=true;for(const p of s.requests.values())p.resolve(p.defaultPlan);s.requests.clear();s.conquest?.resolve(null);s.conquest=null;sessions.delete(s.id);return json(res,{cancelled:true});}
+     if(action==='pick'){
+      if(s.phase!=='draft'||s.botBusy)throw err('当前无法选人',409);
+      if(s.config.seats[getDraftView(s.draft).currentTeam]?.type!=='human')throw err('尚未轮到真人',409);
+      pickPlayer(s.draft,data.playerId);void runDraft(s);return json(res,view(s));
+     }
+     if(action==='retry'){if(s.phase!=='draft'||s.botBusy)throw err('当前无法重试',409);void runDraft(s);return json(res,view(s));}
+     if(action==='start'){
+      if(s.phase!=='ready')throw err('请先完成选秀',409);
+      const seed=data.seed??12345;if(!Number.isInteger(seed)||seed<1||seed>0xffffffff)throw err('随机种子应为 1–4294967295 的整数');
+      s.phase='playing';void runLeague(s,seed,data.manual===true);return json(res,view(s),202);
+     }
+     if(action==='conquest'){
+      const p=s.conquest;if(!p||p.id!==data.requestId)throw err('夺将请求已失效',409);
+      if(p.stage==='winner'){
+       if(data.skip!==true&&!p.options.some(x=>x.stealId===data.stealId&&x.releaseId===data.releaseId))throw err('请选择合法的获得与释放球员组合');
+      }else if(!p.options.includes(data.refillId))throw err('请选择合法的替补球员');
+      s.conquest=null;p.resolve(data);return json(res,view(s));
+     }
+     if(action==='interview'){
+      const team=data.team,question=data.question;
+      if(!Number.isInteger(team)||team<0||team>=s.config.seats.length)throw err('未知采访球队');
+      const seat=s.config.seats[team];
+      if(seat.type!=='llm')throw err('采访功能仅支持 LLM 教练；内置 NPC 的实际战术原因已在教练决策记录中给出');
+      if(typeof question!=='string'||!question.trim()||question.length>1000)throw err('请输入 1–1000 字的问题');
+      const latest=s.coachViews[team];
+      const recentGame=[...s.matches].reverse().find(m=>m.pair.includes(team));
+      const dv=getDraftView(s.draft),draftRoster=dv.teams[team];
+      if(!draftRoster.length&&!latest&&!recentGame)throw err('球队尚未选人或比赛，无可供采访的事实',409);
+      const context={team:seat.name,phase:s.phase,draft:{mode:s.config.mode,ownRoster:draftRoster.map(id=>pool[id]),remainingBudget:dv.remainingBudgets[team],complete:dv.complete},latestCheckpoint:latest?{pair:latest.pair.map(i=>s.config.seats[i].name),view:latest.view,decision:latest.decision,previousDecision:latest.previousDecision}:null};
+      if(recentGame){const {pair,result,teamStats}=recentGame,side=pair.indexOf(team);context.latestCompletedGame={pair:pair.map(i=>s.config.seats[i].name),score:result.score,winner:pair[result.winner]===team,quarters:result.quarters,ownTeamStats:teamStats[side],ownPlayerStats:result.stats[side],ownDecisions:result.decisions.map(d=>({reason:d.reason,quarter:d.quarter,clock:d.clock,score:d.score,plan:d.plans[side]}))};}
+      const {createLLMInterview}=await import('./src/llm.mjs');
+      const interview=createLLMInterview(models[seat.model]);
+      const response=await interview({question:question.trim(),context});
+      return json(res,{team,answer:response.answer});
+     }
+     if(action==='coach'){
+      const pending=s.requests.get(data.requestId);if(!pending)throw err('该教练决策已经失效',409);
+      const plan=validatePlan(data.plan??pending.defaultPlan,pending.view);
+      s.requests.delete(pending.id);pending.resolve(plan);return json(res,view(s));
+     }
+    }
+    throw err('页面不存在',404);
+  }catch(e){json(res,{error:e.status?e.message:(e.message||'服务器错误')},e.status??400)}
+ });
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const port=Number(process.env.PORT||3000);
+ createArenaServer().listen(port,'127.0.0.1',()=>console.log('NBA Cyber Arena: http://127.0.0.1:'+port));
+}

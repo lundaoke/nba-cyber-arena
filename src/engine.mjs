@@ -1,21 +1,23 @@
 /** NBA Cyber Arena v0.2.0 — deterministic discrete-event experimental simulation. */
-export const MODEL_VERSION='0.2.0';
+export const MODEL_VERSION='0.3.0';
+export function eligibleIndices(stats){const normal=stats.map((x,i)=>({x,i})).filter(({x})=>x.pf<6&&!x.ejected).map(({i})=>i);if(normal.length>=5)return normal;const restored=stats.map((x,i)=>({x,i})).filter(({x})=>x.pf>=6&&!x.ejected).sort((a,b)=>(b.x.disqOrder??0)-(a.x.disqOrder??0)).slice(0,5-normal.length).map(({i})=>i);return normal.concat(restored)}
 export function createEngine(players){
 if(!Array.isArray(players)||players.length!==2||players.some(t=>!Array.isArray(t)||t.length<5))throw Error('Require two rosters with at least 5 players each');
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-function make(seed){return{seed:seed>>>0,initialSeed:seed>>>0,q:1,clock:720,ball:0,first:0,score:[0,0],poss:[0,0],qf:[0,0],lateF:[0,0],momentum:[0,0],run:[0,0],history:[],timeouts:[0,0],q4Timeouts:[0,0],lateTimeouts:[0,0],otTimeouts:[0,0],teamTo:[0,0],dead:true,prev:"tip",stats:players.map(t=>t.map(p=>({n:p.n,pts:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0,orb:0,drb:0,ast:0,to:0,stl:0,blk:0,pf:0,flagrant:0,ejected:false,open:0,light:0,heavy:0,blocked:0,pm:0}))),energy:players.map(t=>t.map(()=>100)),seconds:players.map(t=>t.map(()=>0)),lastLineups:null}}
+function make(seed){return{seed:seed>>>0,initialSeed:seed>>>0,q:1,clock:720,ball:0,first:0,score:[0,0],poss:[0,0],qf:[0,0],lateF:[0,0],momentum:[0,0],run:[0,0],history:[],foulSerial:0,timeouts:[0,0],q4Timeouts:[0,0],lateTimeouts:[0,0],otTimeouts:[0,0],teamTo:[0,0],dead:true,prev:"tip",stats:players.map(t=>t.map(p=>({n:p.n,pts:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0,orb:0,drb:0,ast:0,to:0,stl:0,blk:0,pf:0,disqOrder:null,flagrant:0,ejected:false,open:0,light:0,heavy:0,blocked:0,pm:0}))),energy:players.map(t=>t.map(()=>100)),seconds:players.map(t=>t.map(()=>0)),lastLineups:null}}
 function rand(s){let x=s.seed||1;x^=x<<13;x^=x>>>17;x^=x<<5;s.seed=x>>>0;return s.seed/4294967296}
 function pick(s,w){const total=w.reduce((a,b)=>a+b,0);if(!(total>0))throw Error("empty choice");let x=rand(s)*total;for(let i=0;i<w.length;i++){x-=w[i];if(x<0)return i}return w.length-1}
 function start(s){s.first=rand(s)<.5?0:1;s.ball=s.first;return s}
 function lineup(s,plans){
- return players.map((r,t)=>{const p=plans[t],seg=s.q<=4?(s.q-1)*3+Math.min(2,Math.floor((720-s.clock)/240)):11;const wants=p.lineup||p.rotation?.[seg]||r.slice(0,5).map(p=>p.n);const out=[];for(let k=0;k<5;k++){let i=r.findIndex(x=>x.n===wants[k]);if(i<0||out.includes(i)||s.stats[t][i].pf>=6||s.stats[t][i].ejected){const cand=r.map((x,j)=>({j,v:(x.pos.includes(k)?70:0)+s.energy[t][j]})).filter(x=>!out.includes(x.j)&&s.stats[t][x.j].pf<6&&!s.stats[t][x.j].ejected&&!wants.slice(k+1).includes(r[x.j].n)).sort((a,b)=>b.v-a.v);i=cand[0]?.j??r.findIndex((x,j)=>!out.includes(j)&&s.stats[t][j].pf<6&&!s.stats[t][j].ejected);if(i<0)throw Error("fewer than five eligible players")}out.push(i)}return out})
+ return players.map((r,t)=>{const p=plans[t],seg=s.q<=4?(s.q-1)*3+Math.min(2,Math.floor((720-s.clock)/240)):11;const wants=p.lineup||p.rotation?.[seg]||r.slice(0,5).map(p=>p.n);const out=[],allowed=eligibleIndices(s.stats[t]);for(let k=0;k<5;k++){let i=r.findIndex(x=>x.n===wants[k]);if(i<0||out.includes(i)||!allowed.includes(i)){const cand=r.map((x,j)=>({j,v:(x.pos.includes(k)?70:0)+s.energy[t][j]})).filter(x=>!out.includes(x.j)&&allowed.includes(x.j)&&!wants.slice(k+1).includes(r[x.j].n)).sort((a,b)=>b.v-a.v);i=cand[0]?.j??r.findIndex((x,j)=>!out.includes(j)&&allowed.includes(j));if(i<0)throw Error("fewer than five eligible players")}out.push(i)}return out})
 }
 function matchups(active,t,plans){let o=1-t,used=new Set(),m=[];const custom=plans[o].matchups||{};for(let k=0;k<5;k++){const name=players[t][active[t][k]].n;const j=active[o].findIndex(i=>players[o][i].n===custom[name]);if(j>=0&&!used.has(j)){m[k]=j;used.add(j)}}for(let k=0;k<5;k++)if(m[k]==null){const j=!used.has(k)?k:[0,1,2,3,4].find(i=>!used.has(i));m[k]=j;used.add(j)}return m}
 function tick(s,sec,act){sec=Math.min(s.clock,Math.max(0,sec));s.clock-=sec;for(let t=0;t<2;t++)for(let i=0;i<players[t].length;i++){if(act[t].includes(i)){s.seconds[t][i]+=sec;s.energy[t][i]=clamp(s.energy[t][i]-sec/60*(1.36+(100-players[t][i].stam)*.019),35,100)}else{s.energy[t][i]=clamp(s.energy[t][i]+sec/60*2.6,35,100)}}}
 function ascore(s,t,i,p,act){s.score[t]+=p;s.stats[t][i].pts+=p;for(let a=0;a<2;a++)for(let j of act[a])s.stats[a][j].pm+=a===t?p:-p}
 function bonus(s,t){return s.qf[t]>(s.q<=4?4:3)||(s.clock<=120&&s.lateF[t]>1)}
-function defenseFoul(s,t,i){s.stats[t][i].pf++;s.qf[t]++;if(s.clock<=120)s.lateF[t]++;return bonus(s,t)}
+function personal(s,t,i){const z=s.stats[t][i];z.pf++;if(z.pf===6)z.disqOrder=++s.foulSerial;return z.pf>=6&&eligibleIndices(s.stats[t]).includes(i)}
+function defenseFoul(s,t,i){personal(s,t,i);s.qf[t]++;if(s.clock<=120)s.lateF[t]++;return bonus(s,t)}
 function timeout(s,t,reason){const q=s.q;if(!s.dead&&s.ball!==t)return false;if(q<=4&&(s.timeouts[t]>=7||(q===4&&s.q4Timeouts[t]>=4)||(q===4&&s.clock<=180&&s.lateTimeouts[t]>=2)))return false;if(q>4&&s.otTimeouts[t]>=2)return false;if(q<=4){s.timeouts[t]++;if(q===4){s.q4Timeouts[t]++;if(s.clock<=180)s.lateTimeouts[t]++}}else s.otTimeouts[t]++;s.momentum[1-t]*=.35;s.momentum[t]*=.8;s.run[1-t]=0;for(let a=0;a<2;a++)for(let i=0;i<players[a].length;i++)s.energy[a][i]=clamp(s.energy[a][i]+2.8,35,100);s.dead=true;s.history.push({event:"timeout",team:t,q:s.q,clock:s.clock,reason,score:[...s.score]});return true}
 /* Version 2: opportunity generation and conversion are separate. Estimated style profiles; no player-specific win tuning. */
 const subNames=["篮下扣篮","篮下上篮","抛投","接球中投","急停中投","后仰中投","底角接球三分","弧顶接球三分","持球三分","超远三分","低位强攻","勾手","低位翻身"];
@@ -67,6 +69,11 @@ function opportunities(act,t,hi,map,plans,context,action,partner,screenSuccess,r
    if(!a.w[k])continue;
    let natural=a.w[k]/a.w.reduce((x,y)=>x+y,0),pl=p.emphasis==="perimeter"?(k===2?1.5:k===1?1.08:.91):p.emphasis==="post"?(k===3?1.75:1):p.emphasis==="rim"?(k===0?1.5:1):1;
    let actionMul=1;
+   const individual=p.playerTactics?.[a.n]||{},role=individual.role;
+   const roleMul=role==='spacer'?(k===2?1.46:k===1?1.08:.72):role==='cutter'?(k===0?1.5:.85):role==='roller'?(k===0?1.45:.84):role==='post'?(k===3?1.55:.86):role==='organize'?.84:1;
+   const usageMul=individual.usage==='high'?1.24:individual.usage==='low'?.78:1;
+   const targetMul=individual.attackTarget===b.n?1.45:1;
+
    if(action==="transition")actionMul=k===0?1.7:k===3?.18:k===2?1.12:.65;
    if(action==="post")actionMul=k===3?(i===partner?2.4:1.05):k===2&&i!==partner?1.20:.70;
    if(action==="roll")actionMul=i===partner&&k===0?2.3:i===hi&&k===0?1.30:i!==hi&&i!==partner&&k===2?1.21:1;
@@ -74,6 +81,7 @@ function opportunities(act,t,hi,map,plans,context,action,partner,screenSuccess,r
    if(action==="handoff"||action==="offball")actionMul=i===partner&&(k===1||k===2)?1.95:i===hi&&k===3?.65:1;
    if(action==="isolation")actionMul=i===hi?k===0||k===1||k===3?1.45:1.15:.80;
    // Select shots based on the concrete matchup. These are opportunity/decision weights, not accuracy bonuses.
+   actionMul*=roleMul*usageMul*targetMul;
    let fit=1;
    if(k===0)fit=clamp(1+(a.r[0]-b.d[2])*.013+mismatch*.045,.42,1.65);
    if(k===1||k===2)fit=clamp(1+(a.r[k]-b.d[0])*.010+mismatch*.025,.50,1.50);
@@ -124,6 +132,7 @@ function decide(s,act,t,hi,map,plans,forced,trans,reb){
  });
  let action=actions[pick(s,w)];
  const partners=available.map(i=>{const a=roster[i];return action==="post"?Math.pow((a.r[3]+size(a)*6)/100,5)*(a.w[3]+2):action==="pop"?Math.pow(a.r[2]/80,4)*(a.w[2]+4)*(1+size(a)*.20):action==="offball"||action==="handoff"?Math.pow(a.r[2]/80,4)*(a.w[2]+6):Math.pow((a.r[0]+size(a)*7)/100,3)*(1+size(a)*.45)});
+ if(p.playerTactics?.[h.n]?.attackTarget&&d.defense==="switch"){for(let i=0;i<available.length;i++){const slot=act[t].indexOf(available[i]);if(opp[act[o][map[slot]]].n===p.playerTactics[h.n].attackTarget)partners[i]*=1.65}}
  const partner=available[pick(s,partners)],ps=act[t].indexOf(partner),b=opp[act[o][map[hs]]],bPartner=opp[act[o][map[ps]]];
  let screenSuccess=0;
  if(["roll","pop","handoff","offball"].includes(action)){
@@ -155,10 +164,11 @@ function play(s,plans,keep=true){
  let done=false,tries=0,retained=false;
  const redraw=()=>{act=lineup(s,plans);map=matchups(act,t,plans)};
  const ft=(i,n,keepBall=false,why="投篮犯规")=>{let z=s.stats[t][i],a=roster[i],rolls=[];for(let k=0;k<n;k++){let u=rand(s),made=u<a.ft;z.fta++;if(made){z.ftm++;ascore(s,t,i,1,act)}rolls.push({roll:u,made})}events.push({event:"ft",team:t,p:a.n,prob:a.ft,rolls,points:rolls.filter(x=>x.made).length,reason:why,retain:keepBall});return rolls.at(-1).made};
+ const technicalForShortRoster=(offender,idx)=>{if(s.stats[offender][idx].pf<6||!eligibleIndices(s.stats[offender]).includes(idx))return;const recipient=1-offender;let shooter=act[recipient].reduce((i,j)=>players[recipient][j].ft>players[recipient][i].ft?j:i,act[recipient][0]);const a=players[recipient][shooter],z=s.stats[recipient][shooter],u=rand(s),made=u<a.ft;z.fta++;if(made){z.ftm++;ascore(s,recipient,shooter,1,act)}events.push({event:"technical",team:offender,p:players[offender][idx].n,reason:"阵容不足五人：六犯留场技术犯规"});events.push({event:"ft",team:recipient,p:a.n,prob:a.ft,rolls:[{roll:u,made}],points:made?1:0,reason:"六犯留场技术罚球",retain:true});};
  const rebound=(lastFT,shot)=>{if(s.clock<=0)return false;const avg=a=>a.reduce((v,i)=>v+players[a===act[t]?t:o][i].reb,0)/5;let own=avg(act[t]),other=avg(act[o]);let prob=clamp(.24+(own-other)*.0055+(p.crash==="crash"?.075:p.crash==="retreat"?-.06:0)-(lastFT?.12:0)+(shot===2?.015:0),.08,.48),team=rand(s)<prob?t:o;let idx=act[team][pick(s,act[team].map((i,slot)=>Math.pow(players[team][i].reb/72,4)*(slot>=3?1.35:1)))];s.stats[team][idx][team===t?"orb":"drb"]++;events.push({event:team===t?"orb":"drb",team,p:players[team][idx].n,prob});s.prev=team===t?"orb":"drb";s.dead=false;if(team===t){sc=14;trans=false}return team===t};
  const bad=(i,name,teamOnly=false)=>{if(teamOnly)s.teamTo[t]++;else s.stats[t][i].to++;events.push({event:"violation",team:t,p:teamOnly?"全队":roster[i].n,reason:name});s.prev="dead";s.dead=true;done=true};
  while(!done&&s.clock>0&&tries++<12){s.dead=false;
-   const handlers=act[t].map((i,slot)=>{const a=roster[i];return Math.pow((a.pass*.48+a.handle*.52)/80,6)*(slot===0?2.2:slot===1?1.1:.72)*(p.handler===a.n?1.6:p.secondary===a.n?1.24:1)*(.5+s.energy[t][i]/200)});
+   const handlers=act[t].map((i,slot)=>{const a=roster[i];return Math.pow((a.pass*.48+a.handle*.52)/80,6)*(slot===0?2.2:slot===1?1.1:.72)*(p.handler===a.n?1.6:p.secondary===a.n?1.24:1)*(p.playerTactics?.[a.n]?.role==="organize"?1.35:1)*(.5+s.energy[t][i]/200)});
    const hs=pick(s,handlers),hi=act[t][hs],handler=roster[hi],hj=act[o][map[hs]],hd=opp[hj];
    const courtVision=handler.pass*.60+handler.handle*.40-(100-s.energy[t][hi])*.10;
    const duration=Math.round(trans?5+rand(s)*7:sc===14?5+rand(s)*8:9+rand(s)*11+(rand(s)<.045?8:0)-1.1*(p.pace||0)+Math.max(0,hd.d[3]-90)*.10);
@@ -169,7 +179,7 @@ function play(s,plans,keep=true){
       let secs=Math.min(s.clock-1,sc-1,late?2+Math.floor(rand(s)*3):4+Math.floor(rand(s)*6));tick(s,secs,act);sc-=secs;const df=defenseFoul(s,o,hj),flag=!late&&rand(s)<.012;
       let reason=late?"战术犯规":flag?"一级恶意犯规":rand(s)<.5?"非法手部接触":"阻挡/拉拽";
       if(flag){s.stats[o][hj].flagrant++;if(s.stats[o][hj].flagrant>=2)s.stats[o][hj].ejected=true}
-      events.push({event:"foul",team:o,p:hd.n,victim:handler.n,reason,bonus:df,retain:flag||!df,pf:s.stats[o][hj].pf,qf:s.qf[o]});s.dead=true;
+      events.push({event:"foul",team:o,p:hd.n,victim:handler.n,reason,bonus:df,retain:flag||!df,pf:s.stats[o][hj].pf,qf:s.qf[o]});technicalForShortRoster(o,hj);s.dead=true;
       if(flag){ft(hi,2,true,reason);sc=14;redraw();trans=false;continue}
       if(df){if(ft(hi,2,false,"球队犯规奖励")){done=true;s.prev="dead"}else done=!rebound(true,0);if(!done)redraw();continue}
       sc=Math.max(14,sc);redraw();trans=false;continue;
@@ -178,7 +188,7 @@ function play(s,plans,keep=true){
      let secs=Math.min(s.clock-1,sc-1,5+Math.floor(rand(s)*5));tick(s,secs,act);sc-=secs;let tech=act[t].reduce((i,j)=>roster[j].ft>roster[i].ft?j:i,act[t][0]);events.push({event:"technical",team:o,p:opp[act[o][4]].n,reason:"防守三秒"});ft(tech,1,true,"防守三秒");sc=Math.max(14,sc);s.dead=true;trans=false;continue;
    }
    if(s.clock>2&&early>=nonShoot+.013&&early<nonShoot+.013+pressure){let secs=Math.min(s.clock-1,sc-1,4+Math.floor(rand(s)*9));tick(s,secs,act);sc-=secs;let u=rand(s);
-     if(u<.18){s.stats[t][hi].pf++;bad(hi,rand(s)<.55?"进攻撞人":"非法掩护");events.push({event:"offfoul",team:t,p:handler.n,pf:s.stats[t][hi].pf});continue}
+     if(u<.18){const exception=personal(s,t,hi);if(exception){s.qf[t]++;if(s.clock<=120)s.lateF[t]++;technicalForShortRoster(t,hi)}bad(hi,rand(s)<.55?"进攻撞人":"非法掩护");events.push({event:"offfoul",team:t,p:handler.n,pf:s.stats[t][hi].pf});continue}
      if(u<.31){bad(hi,rand(s)<.6?"走步":"进攻三秒");continue}
      if(u<.35&&!trans){bad(hi,"八秒违例",true);continue}
      s.stats[t][hi].to++;const steal=rand(s)<.76;if(steal)s.stats[o][hj].stl++;events.push({event:"to",team:t,p:handler.n,def:hd.n,steal,prob:pressure,roll:early});s.prev=steal?"steal":"dead";s.dead=!steal;done=true;continue;
@@ -193,7 +203,7 @@ function play(s,plans,keep=true){
    let foulProb=clamp([.148,.068,.044,.144][k]+(a.draw-85)*.0015+(100-b.d[3])*.00065+(contest===2?.028:contest===0?-.023:0),.018,.245);
    let foul=rand(s)<foulProb;
    let block=!foul&&rand(s)<blockP,roll=rand(s),made=!block&&roll<prob,pts=k===2?3:2;
-   if(foul){defenseFoul(s,o,j);s.dead=true}
+   if(foul){defenseFoul(s,o,j);technicalForShortRoster(o,j);s.dead=true}
    if(made||!foul){ps.fga++;if(k===2)ps.tpa++;ps[["open","light","heavy"][contest]]++;if(block){ds.blk++;ps.blocked++}}
    const e={event:"shot",team:t,p:a.n,def:b.n,handler:handler.n,contest:["空位","轻扰","强扰"][contest],type:shotNames[k],subtype:subNames[q.sub],tactic:q.action,response:q.response,trace:q.trace,expectedOpportunity:q.expected,actualMatchup:q.matchup,reads:q.reads,prob,blockP,roll,made,foul,trans,block,points:0};
    if(made){ps.fgm++;if(k===2)ps.tpm++;ascore(s,t,i,pts,act);e.points=pts;if(i!==hi&&rand(s)<clamp(.48+(courtVision-80)*.009+(k===2?.16:k===3?-.12:0),.28,.9)){s.stats[t][hi].ast++;e.assist=handler.n}}

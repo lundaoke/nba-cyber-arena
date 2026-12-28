@@ -6,7 +6,10 @@ import { publicView, ruleCoach, validatePlan } from '../src/coach.mjs';
 import { playGame,summarize } from '../src/simulate.mjs';
 const R=loadRosters(),G=createEngine(R);
 test('roster IDs and selected season versions',()=>{
- assert.equal(Object.keys(database.players).length,37);
+ assert.equal(Object.keys(database.players).length,215);
+ assert.equal(Object.values(database.players).filter(p=>p.nba75).length,76);
+ assert.equal(database.players.Jordan.valueScore,10);assert.equal(database.players["Damian Lillard"].valueScore,2);
+ assert.ok(Object.values(database.players).every(p=>p.profile&&p.nickname?.zh&&p.nickname?.en&&p.yearEnd===p.yearStart+1&&p.valueScore*2%1===0));
  assert.equal(new Set(R.flat().map(p=>p.n)).size,20);
  assert.equal(R[0][1].n,'Kawhi'); assert.equal(R[1][9].n,'Jokic');
  assert.equal(new Set(loadRosters('expansion12').flat().map(p=>p.n)).size,36);

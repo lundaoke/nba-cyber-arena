@@ -26,3 +26,6 @@
 注：示例展示进攻和防守对位独立，不是战术推荐。matchups 可留空，默认按实际位置槽分配；只可映射真实对手与场上合法防守人，且防守人不得重复。若对方换人，不再生效的对应由引擎补足。节奏 -1/0/1；emphasis balanced/perimeter/post/rim；defense stay/help/drop/switch；crash balanced/crash/retreat。教练可设置阈值但不指定回合出手、命中或得分结果。
 
 恢复工作时先读取 README、docs/MODEL、docs/RULES、data/players、data/rosters，然后加载相应 agents 模板，确认 seed/version，并运行 npm test。不要使用旧对话隐含规则替代仓库。
+## v0.3.0
+可选 `playerTactics:{activePlayerId:{role:'balanced'|'organize'|'spacer'|'cutter'|'roller'|'post',usage:'low'|'normal'|'high',attackTarget?:opponentId}}`。结构化参数影响候选路线、控球与实际匹配后的错位偏好；不会指定结果。matchups 是独立防守映射。接口校验全部枚举及在场身份。
+外部 LLM 通过 src/llm.mjs 的 createLLMCoach / createLLMDraftAgent / createLLMInterview 访问；配置 OpenAI-compatible endpoint 或 Ollama。采访为只读且只允许篮球相关模板或自定义短问，不访问未来RNG。真实模型的网络调用由用户配置；自动测试均为模拟provider，不产生模型费用。
