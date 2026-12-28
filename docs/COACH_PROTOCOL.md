@@ -1,5 +1,7 @@
 # 教练智能体接口（nba-coach-v1）
 
+引擎 0.3.9 在开场及后续决策点按己方与对方名单顺序提供 `ownEnergy`、`opponentEnergy`，范围 0–100%。教练可据此安排轮换。体力输入由赛事层传给 `playGame`，不属于教练指令。见[体力接口](ENERGY.md)。
+
 `playGame({teams, seed, coaches:[agent1,agent2]})` 中每个 coach 是独立的 async 函数 `view => plan`。在开场、节间、节中轮换检查点及主动暂停后，分别调用两位教练；同一节点并行提交，不把本节点对方的新方案泄露给另一方。view 仅含公开比分、阵容、犯规、近期实际回合、体力、势头等，不含内部 RNG 状态。不得让教练修改随机结果。
 四队通用教练角色模板在 agents/，各座位默认同规则、无固定球员或预设阵容。前端指定的均衡/外线/内线偏好显式传入模型（不覆盖引擎规则）；真实模型进程可以用 `createExternalCoach({command,args,profile,timeoutMs})`。适配器无 shell，stdin 接收 JSON {protocol,system,profile,view}，stdout 必须输出单一 JSON 对象；不支持输出 Markdown 或额外文字。示例使用独立 Node 规则教练进程而非声称使用真实 LLM；运行 `npm run demo:agents`。未来可连接 Codex、其他本地独立进程或服务，用户提供具体桥接程序。无需保存对话内部状态，恢复只需读取公开角色文件及当前比赛状态。
 

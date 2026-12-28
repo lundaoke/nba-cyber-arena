@@ -70,11 +70,12 @@ test('a shooting foul uses the contact finish for both the shot draw and its dir
   const outcomes=new Set();
   for(let n=1;n<=1024&&outcomes.size<2;n++){
     const s=g.make(seedFor(n)),r=g.play(s,plans,false),[e,ft]=r.events;
-    // Ending the possession here leaves shooter energy at the instant of release.
+    // A subsequent loose-ball effort can spend energy even at zero elapsed time.
     if(e.event!=='shot'||!e.foul||r.events.some(x=>x.event==='orb'))continue;
     const i=teams[0].findIndex(a=>a.n===e.p),a=teams[0][i];
     const sub=g.subNames.indexOf(e.subtype),pts=e.type==='三分'?3:2;
-    const ordinary=g.conversion(a,sub,['空位','轻扰','强扰'].indexOf(e.contest),s.energy[0][i],0);
+    assert.equal(e.shotForm,100,'first possession starts fully rested');
+    const ordinary=g.conversionAtForm(a,sub,['空位','轻扰','强扰'].indexOf(e.contest),e.shotForm,0);
     assert.ok(e.prob>0&&e.prob<ordinary);
     assert.equal(e.prob,finishThroughContact(ordinary,sub));
     assert.equal(e.block,false);

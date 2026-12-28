@@ -1,5 +1,7 @@
 # 球员库 v0.3
 
+体力属性相互独立。`stam` 决定消耗，`recovery` 决定恢复，范围均为 0–100。缺少恢复值的卡统一取 75。首批将[张伯伦](https://cdn.nba.com/manage/2026/10/2026-27-NBA-Guide_v2.pdf#page=198)两项设为 100。[斯托克顿](https://www.nba.com/news/history-nba-legend-john-stockton)与[米卡尔·布里奇斯](https://www.nba.com/news/mikal-bridges-consecutive-games-streak-lives-despite-missing-game)暂取恢复 85。历史负荷和出勤只作定性参考，恢复值是游戏估计，不能据此推断实际生理恢复速度。
+
 255位不重复球员：原215位保留稳定身份及能力，新增32位2019–20至2025–26赛季全明星、最佳阵容或最佳防守阵容入选者，并补8位代表性拼图。类别可重叠；官方76位NBA75全部保留。覆盖1950至2020年代。当前每人一个代表赛季版本（未来可新增独立赛季卡，须明确同一身份冲突）。
 
 - n：稳定引擎ID（保留v0.2 ID）；canonicalId、fullName、cn：查询与跨模型身份；positions/pos。

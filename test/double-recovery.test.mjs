@@ -98,12 +98,12 @@ test('issue #1: on-ball and catch doubles resolve a single real closeout before 
       for(const [index,e] of r.events.entries()){
         if(e.response!=='double'||e.p!==e.leftOpen||!['shot','offfoul'].includes(e.event))continue;
         checkOutlet(e,assignments,defense);
-        // No additional elapsed time after the last attempt: the defender's
-        // remaining energy must reproduce the recorded single block chance.
-        if(e.event==='shot'&&e.def&&!r.events.slice(index+1).some(x=>x.event==='orb')){
+        // Box-outs can spend energy after the release, without any clock tick.
+        if(e.event==='shot'&&e.def){
           const shooter=teams[0].find(a=>a.n===e.p),j=teams[1].findIndex(d=>d.n===e.def);
           const sub=G.subNames.indexOf(e.subtype),contest=['空位','轻扰','强扰'].indexOf(e.contest);
-          assert.equal(e.blockP,G.blockChance(shooter,teams[1][j],sub,contest,s.energy[1][j]));
+          assert.equal(e.defenderForm,100,'first possession starts fully rested');
+          assert.equal(e.blockP,G.blockChanceAtForm(shooter,teams[1][j],sub,contest,e.defenderForm));
         }
         (e.entryHandler?relayStates:directStates).add(e.recovery);
         if(e.event==='shot')types.add(e.type);

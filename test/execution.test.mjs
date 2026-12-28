@@ -113,13 +113,20 @@ test('extra pressure spends energy and gives up transition, while retreat limits
     'transition',4,0,'stay',s.energy).find(x=>x.i===0&&x.sub===1);
   assert.ok(edgeRow(.85).open>edgeRow(.05).open);
   P[1].defense='press';
+  // Isolate the actual defenders from the attackers' separate running and shooting loads.
+  const control=structuredClone(P);control[1].defense='stay';
+  const a=G.make(3123),b=G.make(3123);
+  a.clock=b.clock=1;
+  G.play(a,P,false);G.play(b,control,false);
+  for(let j=0;j<5;j++)assert.ok(a.energy[1][j]<b.energy[1][j]);
+  assert.deepEqual(a.energy[0],b.energy[0]);
   let broken=false;
   for(let i=0;i<300;i++){
     const press=G.make(seed(i));press.prev='made';
     const e=G.play(press,P,false).events[0];
     if(!e.trans)continue;
     assert.equal(e.tactic,'transition');
-    for(let j=0;j<5;j++)assert.ok(press.energy[1][j]<press.energy[0][j]);
+    for(let j=0;j<5;j++)assert.ok(press.energy[1][j]<100);
     broken=true;break;
   }
   assert.ok(broken);

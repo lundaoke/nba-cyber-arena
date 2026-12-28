@@ -3,6 +3,7 @@ import { closeSync, constants, existsSync, fstatSync, fsyncSync, linkSync, lstat
   mkdirSync, openSync, readFileSync, readdirSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { validateEnergyMap, valuesByPlayer } from './energy.mjs';
 
 const UUID='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const UUID_PATTERN=new RegExp('^'+UUID+'$');
@@ -53,7 +54,7 @@ function projectEvent(e){
   'tactic','response','expectedOpportunity','actualMatchup','reads','prob','blockP','roll','made','foul','trans','block','points','assist','steal',
   'passRoute','passRisk','receiver','entryHandler','entryRoute','entryRisk','helper','leftOpen','doubleTarget','expectedReturn','switchFrom','switchTo',
   'playCaller','playReason','screener','screenWon','passWindow','reception','entryWindow','entryReception',
-  'trapDef','nominalDef','rotationAttempt','recovery','rotator','blocker','crash','lastFT','three']);
+  'trapDef','nominalDef','rotationAttempt','recovery','rotator','blocker','crash','lastFT','three','shotForm','defenderForm']);
  if(e.initiation==='noCall'||e.initiation==='offensive')out.initiation=e.initiation;
  if(strings(e.trace))out.trace=strings(e.trace);
  if(Array.isArray(e.onCourt)&&e.onCourt.length===2&&e.onCourt.every(r=>strings(r)&&r.length===5))
@@ -100,6 +101,27 @@ function projectConfig(config={}){
 }
 const STAT_COUNTERS=['pts','fgm','fga','tpm','tpa','ftm','fta','orb','drb','ast','to','stl','blk','pf','open','light','heavy','blocked'];
 const STAT_KEYS=['n','pts','fgm','fga','tpm','tpa','ftm','fta','orb','drb','ast','to','stl','blk','pf','disqOrder','flagrant','ejected','open','light','heavy','blocked','pm'];
+const PLAYER_MAPS=['initialEnergyByPlayer','finalEnergyByPlayer','secondsByPlayer'];
+function projectPlayerMaps(result,teams){
+ // Legacy snapshots have no energy data. A partial snapshot cannot be replayed reliably.
+ if(!PLAYER_MAPS.some(key=>key in result))return {};
+ for(const key of PLAYER_MAPS){
+  const field=Object.getOwnPropertyDescriptor(result,key);
+  if(!field?.enumerable||!recordObject(field.value))throw Error('Invalid or missing historical '+key);
+ }
+ const secondsByPlayer=valuesByPlayer(teams.map(team=>team.players),result.seconds);
+ const ids=Object.keys(secondsByPlayer),input=result.secondsByPlayer;
+ const proto=Object.getPrototypeOf(input);
+ if((proto!==Object.prototype&&proto!==null)||Reflect.ownKeys(input).length!==ids.length||ids.some(id=>{
+  const field=Object.getOwnPropertyDescriptor(input,id);
+  return !field?.enumerable||!Object.hasOwn(field,'value')||!integer(field.value)||field.value!==secondsByPlayer[id];
+ }))throw Error('Historical secondsByPlayer must match roster playing times');
+ return {
+  initialEnergyByPlayer:validateEnergyMap(result.initialEnergyByPlayer,ids,{complete:true,field:'initialEnergyByPlayer'}),
+  finalEnergyByPlayer:validateEnergyMap(result.finalEnergyByPlayer,ids,{complete:true,field:'finalEnergyByPlayer'}),
+  secondsByPlayer
+ };
+}
 function projectResult(result,teams){
  if(!recordObject(result))throw Error('Invalid game result');
  const score=pair(result.score,'final score');
@@ -123,7 +145,7 @@ function projectResult(result,teams){
  if(cumulative.some((x,i)=>x!==score[i]))throw Error('Historical final quarter mismatch');
  for(const key of ['decisions','history'])if(!Array.isArray(result[key])||!result[key].length)throw Error('Missing historical '+key);
  return {version:requiredText(result.version,'engine version',100),seed:result.seed,...projectRules(result.rules),score,winner:result.winner,quarters,
-  possessions:pair(result.possessions,'possessions'),stats,seconds:result.seconds.map(numbers),
+  possessions:pair(result.possessions,'possessions'),stats,seconds:result.seconds.map(numbers),...projectPlayerMaps(result,teams),
   teamTurnovers:pair(result.teamTurnovers,'team turnovers'),timeouts:pair(result.timeouts,'timeouts'),
   decisions:result.decisions.map(projectDecision),history:result.history.map(projectHistory)};
 }
