@@ -2,44 +2,58 @@ import { createEngine, MODEL_VERSION } from './engine.mjs';
 import { valuesByPlayer } from './energy.mjs';
 import { publicView, validatePlan, ruleCoach } from './coach.mjs';
 /** Public orchestration: independent agents receive identical checkpoint time, private team perspective. */
-export async function playGame({teams,seed,coaches=[ruleCoach('space'),ruleCoach('balanced')],keepHistory=true,rules,initialEnergyByPlayer}){
+export async function playGame(options){
+ return (await advanceGame(options)).result;
+}
+/** Resume only from a server-owned snapshot. A playback boundary by itself never
+ * calls a coach, takes a timeout, or consumes a random number. */
+export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCoach('balanced')],keepHistory=true,rules,initialEnergyByPlayer},
+ snapshot=null,{interactive=false,changed=false,finishPeriod=false,onFrame}={}){
  if(teams.length!==2||teams.some(t=>t.length<5)||new Set(teams.flat().map(p=>p.n)).size!==teams.flat().length)throw Error('Invalid game rosters');
  if(!Number.isInteger(seed)||seed<1||seed>0xffffffff)throw Error('Seed must be uint32 nonzero');
  if(!Array.isArray(coaches)||coaches.length!==2||coaches.some(c=>typeof c!=='function'))throw Error('Two independent coach functions required');
- const G=createEngine(teams,rules),s=G.start(G.make(seed,initialEnergyByPlayer)); let plans,actions=[],quarters=[],steps=0;
- const lastTimeout=[null,null];
+ const G=createEngine(teams,rules),s=snapshot?.s??G.start(G.make(seed,initialEnergyByPlayer));
+ let {plans,actions=[],quarters=[],steps=0,lastTimeout=[null,null],before=[0,0],midDone=false,pending='opening'}=snapshot??{};
+ const offset=s.history.length,startStep=steps;
  async function choose(reason){
    const req=teams.map((_,t)=>publicView(s,teams,t,reason));
    const x=await Promise.all(coaches.map((c,t)=>c(req[t])));
    plans=x.map((p,t)=>validatePlan(p,req[t]));
    actions.push({reason,quarter:s.q,clock:s.clock,score:[...s.score],plans:structuredClone(plans)});
  }
- await choose('opening');
+ if(pending||changed)await choose(pending||'gm-directive');
+ pending=null;
+ onFrame?.(s);
  do {
-  const before=[...s.score],mid=Math.floor(s.clock/2);let midDone=false;
+  const mid=s.q<=4?360:150;
   while(s.clock>0){
    G.play(s,plans);
+   onFrame?.(s);
    if(++steps>3000)throw Error('Simulation exceeded possession limit');
-   let stopped=false;
    for(let t=0;t<2;t++){let p=plans[t];const last=lastTimeout[t];
     const gap=scoreGap(s,t);
     const cooldown=!last||last.q!==s.q||last.clock-s.clock>=(p.timeoutCooldown??150);
     if(s.clock>0&&cooldown&&(s.dead||s.ball===t)&&(s.run[1-t]>=(p.timeoutRun??8)||gap>=(p.timeoutDeficit??12))){
-      if(G.timeout(s,t,'coach threshold')){lastTimeout[t]={q:s.q,clock:s.clock};await choose('team-timeout-'+t);stopped=true;break;}
+      if(G.timeout(s,t,'coach threshold')){onFrame?.(s);lastTimeout[t]={q:s.q,clock:s.clock};pending='team-timeout-'+t;break;}
     }
    }
-   if(!midDone&&s.clock<=mid&&s.clock>0&&s.dead){midDone=true;if(!stopped)await choose('rotation-checkpoint');}
+   if(!midDone&&s.clock<=mid&&s.clock>0&&s.dead){midDone=true;pending??='rotation-checkpoint'}
+   if(interactive&&!finishPeriod&&s.clock>0&&s.dead&&(pending||steps-startStep>=(s.q>=4&&s.clock<=120?1:4)))return checkpoint();
+   if(pending){await choose(pending);pending=null}
   }
   G.validate(s);
   quarters.push({quarter:s.q,score:[...s.score],points:s.score.map((n,i)=>n-before[i])});
   if(!G.advance(s))break;
+  before=[...s.score];midDone=false;
+  if(interactive){pending='period-break';return checkpoint()}
   await choose('period-break');
  }while(true);
- return {version:MODEL_VERSION,rules:G.rules,seed,score:s.score,winner:s.score[0]>s.score[1]?0:1,quarters,
+ function checkpoint(){return {offset,snapshot:{s,plans,actions,quarters,steps,lastTimeout,before,midDone,pending}}}
+ return {offset,result:{version:MODEL_VERSION,rules:G.rules,seed,score:s.score,winner:s.score[0]>s.score[1]?0:1,quarters,
    initialEnergyByPlayer:s.initialEnergyByPlayer,finalEnergyByPlayer:valuesByPlayer(s.stats,s.energy),
    secondsByPlayer:valuesByPlayer(s.stats,s.seconds),
    possessions:s.poss,stats:s.stats,seconds:s.seconds,teamTurnovers:s.teamTo,timeouts:s.timeouts,
-   decisions:actions,...(keepHistory?{history:s.history}:{})};
+   decisions:actions,...(keepHistory?{history:s.history}:{})}};
 }
 function scoreGap(s,t){return s.score[1-t]-s.score[t]}
 export function summarize(game){

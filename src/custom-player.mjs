@@ -139,7 +139,7 @@ export function publicCustomPlayer(p,{includeValueScore=false,includePreferences
  if(!p?.custom||!validId(p.n))fail('not a custom player');
  return structuredClone({id:p.n,n:p.n,custom:true,name:p.fullName,fullName:p.fullName,cn:p.cn,nickname:p.nickname,basketballCountry:p.basketballCountry,nationalities:p.nationalities,birthCountry:null,season:p.season,yearStart:p.yearStart,yearEnd:p.yearEnd,decade:p.decade,era:p.era,pos:p.pos,talentTier:talentTier(p.valueScore),abilityLevels:Object.fromEntries(SKILLS.map(s=>[s.id,abilityLevel(s.get(p)).id])),qualitativeAbilities:Object.fromEntries(CUSTOM_PREFERENCE_KEYS.map((key,i)=>[key,abilityLevel(ratings(p)[i]).id])),...(includePreferences?{preferences:p.preferences}:{}),appearance:p.appearance,categories:['custom'],role:p.profile?.role,profile:{context:p.profile?.context,role:p.profile?.role,strengths:p.profile?.strengths,weaknesses:p.profile?.weaknesses},...(includeValueScore?{valueScore:p.valueScore}:{})});
 }
-function validateStored(card){
+export function validateStored(card){
  if(!plain(card)||!card.custom||!validId(card.n)||card.canonicalId!==card.n||!Array.isArray(card.r)||card.r.length!==4||!Array.isArray(card.d)||card.d.length!==4)fail('invalid stored player');
  const a=ratings(card);
  if(a.length!==dimensions||a.some((v,i)=>!Number.isInteger(v)||v<lower[i]||v>upper[i])||!Number.isFinite(card.ft)||Math.abs(card.ft*100-a[12])>1e-7||!Array.isArray(card.w)||card.w.length!==4||card.w.some(v=>!Number.isInteger(v)||v<1)||sum(card.w)!==100)fail('invalid stored ratings');

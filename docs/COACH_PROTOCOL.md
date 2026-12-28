@@ -58,3 +58,9 @@
 ## v0.3.0
 可选 `playerTactics:{activePlayerId:{role:'balanced'|'organize'|'spacer'|'cutter'|'roller'|'post',usage:'low'|'normal'|'high',attackTarget?:opponentId}}`。结构化参数影响候选路线、控球与实际匹配后的错位偏好；不会指定结果。matchups 是独立防守映射。接口校验全部枚举及在场身份。
 外部 LLM 通过 src/llm.mjs 的 createLLMCoach / createLLMDraftAgent / createLLMInterview 访问；配置 OpenAI-compatible endpoint 或 Ollama。采访为只读且只允许篮球相关模板或自定义短问，不访问未来RNG。真实模型的网络调用由用户配置；自动测试均为模拟provider，不产生模型费用。
+
+## 传奇征途临场指令
+
+选人阶段可提交 `{type:"refreshOne", revision, id}`，id 为要换掉的当前候选。服务端决定新候选，返回 `singleRefreshes` 剩余次数。此操作不属于比赛中的教练指令。
+
+征途列表返回 templates，新建时可传 template 球员 ID，服务端校验并确定占用位置。选秀用 draftSlot 表示当前目标位置，用 draftRound 表示已选人数。征途 action 使用 revision 校验。liveStart 锁定比赛，liveNext 继续下一段，接受可选 directive 和 fast。指令只接受 trust、rest、paint、three、arc、tempo、control、depth、win。切换方向时双方在下段开始同步决策，已有暂停、轮换或节间决策时合并为一次。计划经 validatePlan 校验，客户端无权指定出手、比分或替换比赛快照。首战教练优化首发时保留选秀巨星。three 为加强三分，优先考虑投射、外弹或无球掩护，arc 用于限制对方三分。fast 为 true 时只完成当前节。自然播放与快进在节末均返回 live.intermission，再发普通 liveNext 开始下一节或加时。live.timeline 对应段初和每个回合、暂停后的双方公开状态。终场进入 review，调用 reviewContinue 才进入选人或终局。赛后 postPick 提交候选 id 与可选 release，或 postSkip 跳过。summon 仅接受可选 release，服务端从当前常规 Boss 中抽取，禁止指定 id、bossId。旧 play 接口供整场诊断使用，跳过可选赛后招募。

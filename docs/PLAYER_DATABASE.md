@@ -27,3 +27,11 @@
 - 来源优先为 NBA、FIBA、USA Basketball；边界和多国籍案例的具体链接已记录在卡片 `countrySourceRefs`，其他日常美国球员按广泛公开球员资料归类，尚未完成逐人逐项的原始国籍证明核查。不得视为完整的法律国籍数据库或 FIBA 正式资格认定。
 
 部分重点资料：[NBA国际球员名单](https://pr.nba.com/international-players-2025-26-nba-rosters/)、[奥拉朱旺归化](https://www.nba.com/news/history-nba-legend-hakeem-olajuwon)、[欧文](https://www.usab.com/players/kyrie-irving)、[恩比德的美国队经历](https://www.usab.com/players/joel-embiid?os=v)、[唐斯](https://www.fiba.basketball/en/players/191921-karl-anthony-towns)、[萨博尼斯](https://www.fiba.basketball/en/players/181629-domantas-sabonis)、[哈滕施泰因](https://www.fiba.basketball/en/players/204568-isaiah-hartenstein)、[贝尔](https://www.fiba.basketball/en/players/143109-raja-bell)。
+
+## 传奇征途公开能力卡
+
+建队核心直接使用基础库中的代表赛季卡，模板不会额外增加能力。单人重抽按候选卡 id 定位，换人后显示新球员的身份和完整八项能力，其他卡片不变。
+
+skills 展示篮下 rim、中投 mid、三分 three、低位 post、传球 pass、篮板 reb、外防 perimeter、护筐 rimDefense。对应 r 的四个分项、pass、reb、d[0] 和 d[2]。这些数值及价值分 TOP 15 标识均为游戏估计，不能作为真实统计或球员排名。名额按新征途创建时的基础球员库计算，历史分身不参与。
+
+handle 为控球，playmaker 为 canCallPlays 资格（传球 ≥ 94 且 0.7 × 传球 + 0.3 × 控球 ≥ 91）。球场大脑是提示标记，不是开赛限制。temporary 标记仍在队的自动补员，主位置配比以 positions[0] 为准，兼任仅用于推荐。

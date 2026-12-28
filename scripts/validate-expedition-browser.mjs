@@ -8,24 +8,92 @@ const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePa
 try{
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
   const page=await browser.newPage({viewport});const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
-  await page.goto(url);await page.locator('#exp-seed').fill('123');await page.locator('#exp-new').click();await page.locator('[data-act=hireCoach]').first().waitFor();await page.locator('[data-act=hireCoach]:not([data-id=grandma])').first().click();await page.locator('[data-act=draft]').first().waitFor();
-  await page.screenshot({path:'outputs/expedition-browser/nba-exp-draft-'+viewport.width+'.png',fullPage:true});
-  await page.locator('[data-act=refresh]').click();await page.waitForFunction(()=>document.querySelector('#exp-decision').textContent.includes('还剩 2 次'));
+  await page.goto(url);await page.getByText('指定种子').click();await page.locator('#exp-seed').fill('123');await page.locator('#exp-new').click();await page.locator('[data-act=hireCoach]').first().waitFor();await page.locator('[data-act=hireCoach]:not([data-id=grandma])').first().click();await page.locator('[data-act=draft]').first().waitFor();
+  page.setDefaultTimeout(6500);
+  const snap=async tag=>{
+   await page.screenshot({path:'outputs/expedition-browser/'+tag+'-'+viewport.width+'.png',fullPage:true});
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,tag);
+  };
+  const click=async act=>page.locator('[data-act='+act+']').first().click();
+  const swapMiddle=async()=>{
+   const cards=page.locator('[data-act=refreshOne]');
+   const ids=()=>cards.evaluateAll(nodes=>nodes.map(n=>n.dataset.id));
+   const before=await ids();
+   await cards.nth(1).click();await page.locator('.exp-pick.redrawn').waitFor();
+   const after=await ids();
+   assert.equal(after[0],before[0]);assert.equal(after[2],before[2]);assert.ok(!before.includes(after[1]));
+  };
+  await click('refresh');await page.getByText('换一批 · 2').waitFor();
+  await swapMiddle();await page.getByText('换一批 · 1').waitFor();
+  await click('compareSwap');assert.equal(await page.locator('.metric').count(),11);await click('close');
   for(let n=0;n<5;n++){
-   await page.locator('[data-act=draft]').first().click();
-   await page.waitForFunction(n=>n===4?document.querySelector('#exp-title').textContent==='赛前调整':document.querySelector('#exp-decision').textContent.includes('第 '+(n+2)+' 轮'),n)
+   assert.equal(await page.locator('.skills b').count(),24);
+   if(n===4)await snap('draft');
+   await click('draft');
+   await page.waitForFunction(n=>n===4?document.querySelector('#exp-title').textContent==='赛前调整':document.querySelector('#exp-sub').textContent.includes('第 '+(n+2)+' 轮'),n);
   }
-  assert.match(await page.locator('#exp-count').textContent(),/8 \/ 12/);
-  await page.screenshot({path:'outputs/expedition-browser/nba-exp-ready-'+viewport.width+'.png',fullPage:true});
-  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  await page.locator('#exp-directive').selectOption('rest');await page.locator('[data-act=play]').waitFor({state:'visible'});
-  await page.waitForFunction(()=>!document.querySelector('[data-act=play]').disabled);
-  await page.locator('[data-act=play]').click();await page.locator('[data-act=replay]').first().waitFor();
-  await page.locator('[data-act=replay]').first().click();await page.locator('#exp-replay').waitFor({state:'visible'});assert.ok((await page.locator('.exp-score').textContent()).includes(':'));
-  await page.screenshot({path:'outputs/expedition-browser/nba-exp-replay-'+viewport.width+'.png',fullPage:true});
-  await page.locator('#exp-home-btn').click();await page.locator('[data-act=resume]').first().waitFor();
-  await page.locator('[data-act=resume]').first().click();await page.locator('[data-act=replay]').first().waitFor();assert.equal(errors.length,0,errors.join(';'));
-  console.log(viewport.width,'draft refresh five picks, 8 roster, GM directive, real game, replay, resume, layout, zero page errors: PASS');
+  await click('team');assert.match(await page.locator('#exp-dialog-title').textContent(),/8\/12/);await click('close');
+  await snap('ready');
+  const changed=page.waitForResponse(r=>r.url().endsWith('/action'));
+  await page.locator('#exp-directive').selectOption('rest');await changed;
+  await click('play');await page.locator('#floor').waitFor();
+  await page.waitForFunction(()=>document.querySelector('#ball').hasAttribute('cx'));
+  await click('pause');const frozen=await page.locator('#ball').getAttribute('cx');
+  const geometry=await page.evaluate(()=>{
+   const caption=document.querySelector('#call'),team=document.querySelector('.scoreline strong:last-child'),controls=document.querySelector('.controls');
+   const top=controls.getBoundingClientRect().top;
+   team.querySelector('.long-team').textContent='2013–14 马刺';team.querySelector('.short-team').textContent='13–14 马刺';
+   document.querySelector('#score-a').textContent='109';document.querySelector('#score-b').textContent='116';
+   caption.textContent='马努·吉诺比利进攻，蒂姆·邓肯掩护，托尼·帕克突破，蒂姆·邓肯抢到进攻篮板后补篮命中';
+   return [top===controls.getBoundingClientRect().top,caption.clientHeight===caption.scrollHeight,team.scrollWidth<=team.clientWidth];
+  });
+  assert.deepEqual(geometry,[true,true,true]);
+  await snap('live');assert.equal(await page.locator('#ball').getAttribute('cx'),frozen);
+  await click('team');await page.locator('dialog [data-stat-panel="0"]').waitFor();
+  assert.equal(await page.locator('dialog .player-lines:visible').first().locator('tbody tr').count(),5);
+  await page.locator('dialog [data-tab="1"]').click();await snap('opponent-status');await click('close');
+  await page.locator('#exp-home-btn').click();await click('resume');
+  await page.locator('#floor').waitFor();await page.locator('#exp-directive').selectOption('control');
+  await page.locator('#speed').selectOption('8');
+  await page.waitForFunction(()=>document.querySelector('#order')?.textContent.includes('执行中 · 控制风险'));
+  for(let q=1;q<=10;q++){
+   await click('finish');await page.locator('#interval, [data-act=reviewContinue]').waitFor();
+   if(await page.locator('[data-act=reviewContinue]').count()){assert.ok(q>=4);break}
+   assert.equal(await page.locator('#interval thead th').count(),q+2);
+   if(q===1){
+    await snap('interval');await click('status');await click('close');
+    await page.locator('#exp-home-btn').click();await click('resume');await page.locator('#interval').waitFor();
+   }
+   await click('nextPeriod');await page.locator('#floor').waitFor();
+  }
+  assert.equal(await page.locator('[data-act=postPick]').count(),0);
+  await snap('review');await page.locator('#exp-home-btn').click();await click('resume');
+  await page.locator('[data-tab="2"]').click();await snap('opponent-stats');
+  await click('reviewContinue');await page.locator('[data-act=postPick]').first().waitFor();
+  await swapMiddle();
+  assert.equal(await page.locator('[data-act=refreshOne]:disabled').count(),3);
+  await snap('postgame');assert.equal(await page.locator('[data-act=postPick]').count(),3);
+  await click('replay');await page.locator('#exp-replay').waitFor();assert.match(await page.locator('.exp-score').textContent(),/:/);
+  assert.match(await page.locator('#exp-replay').textContent(),/稳住节奏/);
+  await click('close');await click('postPick');await page.locator('[data-act=compareOut]').last().click();
+  assert.equal(await page.locator('#exp-dialog').evaluate(d=>d.scrollWidth<=d.clientWidth),true,'comparison fits dialog');
+  assert.equal(await page.locator('.metric').count(),11);await snap('compare');
+  await click('signReplace');await page.locator('[data-act=postPick]').first().waitFor({state:'hidden'});
+  await page.locator('#exp-home-btn').click();await click('resume');await click('history');await page.locator('dialog [data-act=replay]').waitFor();
+  await click('close');await page.locator('#exp-home-btn').click();
+  await page.locator('[data-act=core][data-id=Jordan]').click();
+  await page.locator('#core-info').waitFor();await snap('core');
+  assert.equal(await page.locator('#core-template option').count(),16);
+  await page.locator('#exp-new').click();await page.locator('[data-act=hireCoach]:not([data-id=grandma])').first().click();
+  for(let n=2;n<=5;n++){
+   await page.locator('#exp-sub').getByText('第 '+n+' 轮').waitFor();
+   await click('draft');
+  }
+  await page.locator('[data-act=play]').waitFor();
+  await click('team');assert.match(await page.locator('#exp-detail').innerText(),/乔丹/);
+  assert.equal(await page.locator('#exp-detail .temporary').count(),3);
+  assert.equal(errors.length,0,errors.join(';'));
+  console.log(viewport.width,'draft, skills, live pause, resume, coaching, fast-forward, postgame pick, replay, layout: PASS');
   await page.close()
  }
 }finally{await browser.close();await new Promise(r=>server.close(r))}

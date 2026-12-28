@@ -1,0 +1,15 @@
+<section class="panel" id="mobile-model-panel">
+  <details>
+    <summary>联网模型设置（可选）</summary>
+    <p class="muted">默认离线。选择联网教练后，选秀和赛事信息会发送到你指定的服务，可能产生费用。请使用支持跨域请求的 OpenAI 兼容 HTTPS 接口。</p>
+    <form id="mobile-model" autocomplete="off">
+      <label>接口根地址<input name="baseUrl" type="url" required placeholder="https://example.com/v1" autocomplete="off"></label>
+      <label>模型名称<input name="model" type="text" maxlength="120" required autocapitalize="off" spellcheck="false"></label>
+      <label>API 密钥（可选）<input name="secret" type="password" autocomplete="new-password"></label>
+      <p class="muted">配置仅保留在当前页面内存中，离开页面后清除。此处不使用 ChatGPT 订阅。</p>
+      <div class="inline"><button type="submit" class="primary">加入教练列表</button>
+        <button type="submit" class="secondary" value="clear" formnovalidate>清除配置</button></div>
+      <p id="mobile-model-status" role="status"></p>
+    </form>
+  </details>
+</section>

@@ -11,3 +11,8 @@ web/custom-avatars/
 
 # Personal user-created players and local career history.
 data-local/
+
+# Standalone Android build tooling and generated web assets
+mobile/www/
+mobile/.cache/
+mobile/.work/

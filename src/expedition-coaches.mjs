@@ -32,6 +32,7 @@ export const GM_DIRECTIVES=Object.freeze([
  {id:'trust',name:'信任主教练',description:'任由教练按自己的风格选择打法'},
  {id:'rest',name:'保护体力',description:'扩大轮换，优先体力充足球员，合理控制节奏'},
  {id:'paint',name:'发挥内线优势',description:'优先内线阵容，增加低位和顺下机会'},
+ {id:'three',name:'加强三分',description:'优先安排射手，利用无球掩护和挡拆外弹创造三分机会'},
  {id:'arc',name:'限制对方三分',description:'优先外线防守与适合换防的球员'},
  {id:'tempo',name:'加快节奏',description:'更多转换、主动抢机会'},
  {id:'control',name:'稳住节奏',description:'控制风险，重视持球和半场执行'},
@@ -54,7 +55,7 @@ function specialty(p,fit){
  return mean([...p.r,...p.d,p.pass,p.handle,p.reb]);
 }
 function quality(p){return mean([...p.r,...p.d,p.pass,p.handle,p.reb,p.stam])}
-function selectFive(view,coach,directive){
+function selectFive(view,coach,directive,openingStar){
  const eligible=view.ownRoster.map((p,i)=>({p,i})).filter(x=>view.eligibleOwnNames.includes(x.p.n));
  if(eligible.length<5)throw Error('没有五名合法出场球员');
  const coeff={short:[.25,.05,11],standard:[.55,.23,4],deep:[1.02,.45,0],adaptive:[.76,.30,2],equal:[.95,1.65,0]}[coach.rotation];
@@ -73,6 +74,7 @@ function selectFive(view,coach,directive){
    let v=quality(p)*.52+specialty(p,coach.fit)*.48+pos+(energy-80)*fatigue-time*minutes*(urgency&&coach.rotation!=='equal'?.4:1)+(current.has(p.n)?continuity:0);
    if(pf>=5&&!late)v-=14;if(directive==='paint'&&slot>=3)v+=.3*(r(p,3)+p.reb-150);
    if(directive==='arc')v+=(d(p,0)-75)*.5;
+   if(directive==='three')v+=(r(p,2)-75)*.5;
    if(urgency)v+=quality(p)*.17;
    if(coach.id==='grandma'&&p.n==='Shaq')v+=26;
    if(p.n==='favor-lebron-michael-curry')v+=55;
@@ -81,7 +83,8 @@ function selectFive(view,coach,directive){
   }
   dp=next
  }
- return [...dp.values()].sort((a,b)=>b.score-a.score)[0].ids;
+ const requireStar=view.reason==='opening'&&view.eligibleOwnNames.includes(openingStar);
+ return [...dp.values()].filter(row=>!requireStar||row.ids.includes(openingStar)).sort((a,b)=>b.score-a.score)[0].ids;
 }
 const fallbackBook={roll:['roll','pop','handoff'],pop:['pop','roll','offball'],handoff:['handoff','offball','roll'],offball:['offball','handoff','pop'],post:['post','isolation','roll'],isolation:['isolation','post','roll']};
 function defenseFor(view,coach,directive,line){
@@ -98,10 +101,10 @@ function defenseFor(view,coach,directive,line){
  return coach.defense
 }
 /** GM proposes goals; coach resolves legal five, rotation, tactic, assignments and concentration. */
-export function createExpeditionCoach(id,directive='trust'){
+export function createExpeditionCoach(id,directive='trust',openingStar=null){
  const c=coachProfile(id);if(!GM_DIRECTIVES.some(x=>x.id===directive))throw Error('未知总经理指令');
  return async view=>{
-  const lineup=selectFive(view,c,directive),line=lineup.map(n=>view.ownRoster.find(p=>p.n===n));
+  const lineup=selectFive(view,c,directive,openingStar),line=lineup.map(n=>view.ownRoster.find(p=>p.n===n));
   const ball=[...line].sort((a,b)=>b.pass*.6+b.handle*.4-(a.pass*.6+a.handle*.4));
   const lead=view.score[view.side]-view.score[1-view.side],late=view.quarter>=4&&view.clock<=360;
   let emphasis=c.offense,playFocus=c.focus,pace=c.pace,crash=c.crash;
@@ -110,11 +113,18 @@ export function createExpeditionCoach(id,directive='trust'){
   if(directive==='tempo')pace=1;
   if(directive==='control')pace=-1;
   if(late&&lead<=-8&&directive!=='control'&&directive!=='rest'){emphasis='perimeter';pace=1;playFocus=c.focus==='post'?'pop':c.focus}
+  if(directive==='three'){
+   emphasis='perimeter';
+   playFocus=line.slice(3).some(p=>r(p,2)>=82)?'pop':'offball';
+  }
   const defense=defenseFor(view,c,directive,line);
   const tactics={};
   const organizer=ball[0];
   if(canCallPlays(organizer))tactics[organizer.n]={role:'organize',usage:'normal',playbook:fallbackBook[playFocus]};
-  if(c.id==='grandma'){
+  if(directive==='three'){
+   const shooters=line.filter(p=>!tactics[p.n]).sort((a,b)=>r(b,2)-r(a,2));
+   for(const p of shooters.slice(0,2))tactics[p.n]={role:'spacer',usage:'normal'};
+  }else if(c.id==='grandma'){
    const big=[...line].sort((a,b)=>(b.n==='Shaq'?100:0)+b.r[3]-(a.n==='Shaq'?100:0)-a.r[3])[0];
    if(!tactics[big.n])tactics[big.n]={role:'post',usage:'high'};
   }else if(c.fit==='star'){

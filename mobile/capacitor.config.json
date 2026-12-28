@@ -1,0 +1,9 @@
+{
+  "appId": "com.lundaoke.cyberarena",
+  "appName": "赛博篮球竞技场",
+  "webDir": "www",
+  "server": { "androidScheme": "https", "hostname": "localhost" },
+  "android": { "allowMixedContent": false },
+  "plugins": { "SystemBars": { "style": "DARK" } },
+  "backgroundColor": "#101516"
+}

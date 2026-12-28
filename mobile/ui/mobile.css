@@ -1,0 +1,306 @@
+/* Loaded only by the packaged arena and campaign. Keep the desktop palette. */
+:root {
+  --inset-top: env(safe-area-inset-top, 0px);
+  --inset-right: env(safe-area-inset-right, 0px);
+  --inset-bottom: env(safe-area-inset-bottom, 0px);
+  --inset-left: env(safe-area-inset-left, 0px);
+  --visible-height: 100vh;
+  --visible-top: 0px;
+  --keyboard-gap: 0px;
+  --pad: clamp(12px, 3.5vw, 24px);
+  scroll-padding-block: calc(var(--inset-top) + 10px) calc(var(--inset-bottom) + 16px);
+  -webkit-text-size-adjust: 100%;
+}
+@supports (height: 100dvh) { :root { --visible-height: 100dvh; } }
+#chatgpt-plan-panel, #plan-welcome { display: none !important; }
+body {
+  padding: var(--inset-top) var(--inset-right) calc(var(--inset-bottom) + var(--keyboard-gap)) var(--inset-left);
+  overflow-wrap: anywhere;
+}
+:is(button, summary, a, input, select, textarea) {
+  max-width: 100%;
+  scroll-margin-block: 12px;
+}
+:is(button, summary, a, label, select) { touch-action: manipulation; }
+body :is(button, label.check, summary, .lineup-list label),
+body .player-actions button, body .custom-list-row button,
+body .custom-dialog-inner > .panel-title button,
+body .scout-filter-foot button, body .recommend-row .player-actions button,
+body #history-dialog button { min-height: 46px; }
+body :is(input:not([type=checkbox]):not([type=radio]), select, textarea),
+body :is(.scout-filter-grid, .seat-fields) :is(input, select) {
+  min-height: 46px;
+  font-size: 16px;
+}
+body :is(a.primary, a.secondary) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 46px;
+  font-weight: 700;
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+a.secondary { padding: 8px 12px; border: 1px solid var(--line); }
+button:active:not(:disabled), a:active { filter: brightness(1.16); }
+:is(.panel, .panel-title, .section-head, .inline, .action-bar, .coach-form, .exp-top) > *,
+:is(main, .grid-lobby, .custom-position-group, .history-dialog-body) {
+  min-width: 0;
+}
+.mobile-model-link {
+  margin-top: 10px;
+  color: var(--blue);
+}
+#mobile-model-panel { scroll-margin-top: 10px; }
+#mobile-model-panel :is(label, input, select) { min-width: 0; }
+#mobile-model-panel :is(p, output, pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* The table scrolls independently. Keep player and team names in view. */
+:is(.table-scroll, .exp-table, .history-table-wrap) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-color: var(--muted) var(--field);
+}
+:is(.table-scroll, .exp-table) :is(th, td) { padding: 9px 10px; }
+:is(.table-scroll, .exp-table) :is(th, td):first-child,
+body #history-dialog .history-table :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  max-width: min(38vw, 210px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: var(--panel2);
+  box-shadow: 1px 0 var(--line);
+}
+td:first-child .avatar-name { white-space: normal; }
+.history, .exp-match-history, .expansion-options {
+  max-height: min(380px, calc(var(--visible-height) * .65));
+}
+
+/* A keyboard can shrink the visual viewport without resizing the WebView. */
+body :is(#custom-player-dialog, #scout-dialog, #history-dialog, #exp-dialog) {
+  inset: calc(var(--visible-top) + var(--inset-top) + 6px) calc(var(--inset-right) + 6px)
+    calc(var(--keyboard-gap) + var(--inset-bottom) + 6px) calc(var(--inset-left) + 6px);
+  margin: auto;
+  max-width: calc(100% - var(--inset-left) - var(--inset-right) - 12px);
+  max-height: calc(var(--visible-height) - var(--inset-top) - var(--inset-bottom) - 12px);
+  overscroll-behavior: contain;
+}
+:is(.custom-dialog-inner, .scout-dialog-inner) > .panel-title {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding-block: 8px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.scout-dialog-inner > .panel-title form { flex: none; }
+#history-dialog .history-dialog-body, .history-detail, .history-subsection,
+.history-team-stats { grid-template-columns: minmax(0, 1fr); }
+#history-dialog .history-pagination { margin: 0; }
+
+/* The campaign's team, history, replay and recruitment share one native dialog. */
+.exp-head { padding-block: 8px; }
+.exp-head a { display: inline-flex; align-items: center; min-height: 46px; padding-inline: 6px; }
+.expedition :is(.home-grid, .start, .choices, .exp-pick, .identity, .summary-row, .actions, .scoreline) > * {
+  min-width: 0;
+}
+.expedition .tools button { min-width: 46px; }
+.expedition .summary-row > :is(button, b), #exp-dialog .dialog-head button { flex: none; }
+.expedition .summary-row > div { flex: 1; }
+.expedition .actions:not(.controls) button { flex: 1 1 auto; }
+.expedition .actions label { margin: 0; max-width: 100%; }
+.expedition .actions select { min-width: 0; }
+.expedition .actions .release { flex: 1 1 100%; }
+.expedition .actions .release select { flex: 1; max-width: none; }
+.expedition .scoreline { grid-template-columns: minmax(0,1fr) auto auto auto minmax(0,1fr); }
+#game-clock { white-space: nowrap; }
+#exp-saves { grid-template-columns: minmax(0, 1fr); }
+#exp-saves button { white-space: normal; }
+html:has(#exp-dialog[open]) { overflow: hidden; }
+#exp-dialog {
+  overflow: auto;
+  scroll-padding-top: 68px;
+  padding: 0 12px 14px;
+}
+#exp-dialog .dialog-head { padding: 8px 0; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+#exp-dialog .dialog-head h3 { min-width: 0; font-size: 18px; }
+#exp-dialog .exp-table td:first-child { min-width: 6em; }
+#exp-replay { scroll-margin-top: 8px; }
+@media (max-width: 760px) {
+  .expedition { margin-block: 12px 20px; }
+  .expedition :is(.home-grid, .choices) { grid-template-columns: minmax(0, 1fr); }
+  .expedition .home-grid { gap: 16px; margin-top: 0; }
+  .expedition .home-grid section { padding-block: 0; }
+  .expedition .start { gap: 12px; padding: 18px; }
+  .expedition .start :is(details, label) { margin: 0; }
+  .expedition .exp-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .expedition .exp-top .kicker { letter-spacing: .04em; }
+  .expedition .identity {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    gap: 5px 9px;
+  }
+  .expedition .identity > div { min-width: 0; }
+  .expedition .identity em { grid-column: 2; justify-self: start; }
+  .expedition .skills { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .expedition .skills span { gap: 3px; }
+  .expedition .exp-pick > .primary { align-self: center; margin-top: 0; padding-inline: 12px; }
+  .expedition .versus .actions label { flex: 1 1 160px; }
+  .expedition .versus .actions select { flex: 1; }
+  .expedition .scoreline { gap: 6px; }
+}
+@media (max-width: 520px) {
+  .expedition .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 7rem;
+    gap: 8px;
+  }
+  .expedition .controls select { width: 100%; max-width: none; }
+  .expedition .exp-pick { gap: 8px 6px; padding: 10px; }
+  .expedition .exp-pick .pick-buttons { gap: 6px; }
+  .expedition .skills { column-gap: 8px; }
+  #exp-dialog .summary-row button { padding-inline: 9px; }
+}
+@media (max-width: 359px) {
+  .expedition .skills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .expedition .tools button { padding-inline: 5px; }
+  .expedition .faces .player-avatar { width: 36px; height: 36px; }
+}
+
+@media (max-width: 600px) {
+  header.masthead { min-height: 64px; gap: 10px; padding-block: 10px; }
+  .masthead .brand-logo { width: 38px; height: 38px; font-size: 26px; }
+  .masthead > div:nth-child(2) { min-width: 0; }
+  .masthead .eyebrow { font-size: 11px; }
+  .masthead .local-pill { display: block; font-size: 12px; }
+  .local-pill i { width: 7px; height: 7px; margin-right: 5px; }
+  .steps button { font-size: 12px; padding-inline: 2px; letter-spacing: 0; }
+  .steps button b { font-size: 14px; }
+  main { margin-block: 12px 26px; }
+  .panel { padding: 14px; margin-bottom: 14px; }
+  .custom-entry { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .custom-entry-actions { gap: 8px; }
+  .custom-entry .primary { padding-inline: 10px; }
+  .hero { min-height: 0; margin-bottom: 14px; }
+  .hero-copy { padding: 18px 14px 12px; }
+  .hero h2 { font-size: clamp(23px, 6.7vw, 32px); margin: 0 0 10px; line-height: 1.25; }
+  .hero h2 br { display: none; }
+  .hero p { font-size: 14px; }
+  .hero-tags { gap: 4px 9px; margin-top: 10px; padding-top: 9px; }
+  .hero-tags span { font-size: 12px; }
+  .hero-tags span::before { margin-right: 4px; }
+  .court-art { min-height: 102px; margin: 0 14px 14px; }
+  .court-text { padding: 5px 12px; }
+  .court-text b { font-size: 38px; }
+  .court-text span { margin-top: 2px; font-size: 12px; }
+  .action-bar, .grid-lobby, .custom-roll-panel, .custom-positions,
+  .coach-form, .coach-form .coach-grid { grid-template-columns: minmax(0, 1fr); }
+  #lobby .action-bar > button, #historical-create, #series-next, #exp-new,
+  .coach-form > button[type=submit], #start { width: 100%; }
+  .section-head, .panel-title { gap: 10px; margin-bottom: 12px; }
+  .section-head > button, .panel-title > button { flex-shrink: 0; }
+  .section-head h2 { font-size: 26px; }
+  #draft-timer { position: sticky; top: var(--inset-top); z-index: 2; background: var(--panel2); padding: 8px; }
+  .coach-grid label { margin-bottom: 4px; }
+  .lineup-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lineup-list label { padding: 8px; }
+  .inline { gap: 10px; }
+  #auction-form button { flex: 1; padding-inline: 8px; }
+  .player-actions button { white-space: normal; }
+  .scoreboard .score-leader > span:last-child { white-space: normal; }
+  .scout-dialog-inner, .custom-dialog-inner { padding: 0 12px 12px; }
+  .custom-entry-actions, .custom-list-name, .custom-result-head > * { min-width: 0; }
+  .custom-field-grid.custom-preferences { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .custom-section .panel-title { flex-wrap: wrap; }
+}
+
+/* A keyboard can leave very little space for a sticky title. */
+.short-viewport .custom-dialog-inner > .panel-title { position: static; }
+.short-viewport #custom-player-dialog { scroll-padding-top: 10px; }
+
+/* Leave enough scrollable content between fixed dialog controls in landscape. */
+@media (min-width: 601px) and (max-height: 480px) {
+  header.masthead { min-height: 56px; padding-block: 6px; }
+  main { margin-block: 12px 18px; }
+  .steps button { padding-block: 8px; }
+  .expedition { margin-top: 10px; }
+  .expedition .home-grid { margin-top: 0; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+  .expedition .home-grid section { padding-top: 0; }
+  .expedition .start { padding: 12px; gap: 8px; }
+  .expedition .start :is(label, details) { margin: 0; }
+  .expedition .choices { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+  .expedition :is(.exp-pick, .pick) { display: flex; flex-direction: column; padding: 10px; gap: 9px; }
+  .expedition .exp-pick .identity { display: flex; flex-flow: row wrap; align-items: center; gap: 6px; }
+  .expedition .identity > div { flex: 1 1 90px; }
+  .expedition .identity strong { font-size: 16px; }
+  .expedition .identity em { position: static; font-size: 11px; }
+  .expedition .player-avatar { width: 42px; height: 42px; }
+  .expedition .skills { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 3px 8px; }
+  .expedition .pick-buttons { flex-direction: row; margin-top: auto; gap: 5px; }
+  .expedition .pick-buttons button { padding-inline: 6px; }
+  .expedition .exp-pick > .primary { width: 100%; margin-top: auto; }
+  /* A rotated WebView can restore the portrait scroll position. Keep the
+     complete court and all controls together without depending on scroll. */
+  .live-game :is(.exp-head, .exp-top > div:first-child, #exp-route, #exp-notice) { display: none; }
+  .live-game .expedition { margin-block: 0; padding: 4px 12px; }
+  .live-game #exp-run {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(186px, 24vw, 230px);
+    grid-template-rows: auto auto auto;
+    align-items: center;
+    align-content: center;
+    gap: 8px 12px;
+    min-height: calc(var(--visible-height) - var(--inset-top) - var(--inset-bottom) - 8px);
+  }
+  .live-game #exp-decision.mobile-live { display: contents; }
+  .live-game .exp-top { grid-area: 1/2; align-self: end; }
+  .live-game .tools { justify-content: center; width: 100%; }
+  .live-game .tools button { flex: 1; padding-inline: 4px; }
+  #exp-decision.mobile-live .live { grid-area: 1/1/4/2; width: 100%; min-width: 0; }
+  #exp-decision.mobile-live .controls {
+    display: grid;
+    grid-area: 2/2;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 0;
+    align-self: end;
+  }
+  .mobile-live :is(#exp-directive, [data-act=finish]) { grid-column: 1/-1; }
+  .mobile-live .controls select { width: 100%; max-width: none; }
+  .mobile-live .scoreline { gap: 5px; padding: 6px; }
+  .mobile-live .scoreline strong, .mobile-live #game-clock { font-size: 13px; }
+  .mobile-live .scoreline b { font-size: 23px; }
+  .mobile-live #floor {
+    max-height: max(144px, calc(var(--visible-height) - var(--inset-top) - var(--inset-bottom) - 116px));
+  }
+  .mobile-live #call { min-height: 0; height: 3.8em; overflow: auto; padding: 4px 8px; font-size: 13px; }
+  .mobile-live #order { grid-area: 3/2; align-self: start; margin: 0; }
+  .hero { min-height: 0; grid-template-columns: 1.4fr 1fr; }
+  .hero-copy { padding: 16px; }
+  .hero h2 { font-size: 30px; }
+  .court-art { min-height: 135px; margin: 12px 12px 12px 0; }
+  .court-text b { font-size: 38px; }
+  #history-dialog .history-dialog-head, #history-dialog .history-dialog-toolbar,
+  #history-dialog .history-pagination, body #history-dialog .history-status { padding: 5px 12px; }
+  #history-dialog .history-dialog-titles h2 { font-size: 20px; }
+  #history-dialog .history-dialog-body { padding-inline: 12px; }
+  .custom-dialog-inner > .panel-title { position: static; }
+  #custom-player-dialog { scroll-padding-top: 10px; }
+}
+/* Keep the transport controls stable when the play call changes length. */
+@media(max-width:600px){
+ .expedition .controls{grid-template-columns:minmax(0,1fr) 124px}
+}
+@media(min-width:601px) and (max-height:480px){
+ .mobile-live #call{height:32px;min-height:32px;line-height:32px;padding:0 6px;white-space:nowrap}
+ .live-game .tools button{min-width:0;padding-inline:2px;font-size:12px}
+ .live-game .tools [data-act=team]{flex:1.6}
+}
+body .expedition .exp-table :is(td,th):first-child{white-space:nowrap;overflow-wrap:normal}
+body .expedition .player-lines :is(td,th):first-child{min-width:108px;max-width:136px;text-overflow:ellipsis;overflow:hidden}
+body .expedition .player-lines td small{white-space:nowrap}

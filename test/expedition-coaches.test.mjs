@@ -11,6 +11,16 @@ test('20+ named coaches and all GM directives produce legal structured plans; st
  for(const c of COACH_POOL)for(const directive of GM_DIRECTIVES){const p=await createExpeditionCoach(c.id,directive.id)(v);validatePlan(p,v);choices.add(JSON.stringify([p.lineup,p.playFocus,p.defense,p.pace]))}
  assert.ok(choices.size>=15);
 });
+test('three-point offense requests perimeter sets and spacing independently of arc defense',async()=>{
+ const teams=loadRosters('example-duel'),G=createEngine(teams),v=publicView(G.make(4),teams,0,'opening');
+ for(const c of COACH_POOL){
+  const plan=await createExpeditionCoach(c.id,'three')(v);
+  assert.equal(plan.emphasis,'perimeter');
+  assert.ok(['pop','offball'].includes(plan.playFocus));
+  assert.equal(Object.values(plan.playerTactics).filter(p=>p.role==='spacer').length,2);
+  assert.match(plan.reason,/加强三分/);
+ }
+});
 test('coach three choices deterministic and locked; GM directive only, no direct lineup forcing',async()=>{
  let s=createExpedition({seed:22});assert.equal(s.phase,'coach');assert.equal(s.coachOffer.length,3);assert.deepEqual(s.coachOffer,createExpedition({seed:22}).coachOffer);
  await assert.rejects(act(s,'draft',{id:'Jordan'}));await assert.rejects(act(s,'hireCoach',{id:COACH_POOL.find(c=>!s.coachOffer.includes(c.id)).id}));
@@ -30,5 +40,5 @@ test('grandma hires a gifted Shaq, early Boss historical reserves, own +5%, late
  for(let i=0;i<11;i++){s=await act(s,'play',{}, {runner:fake});while(s.phase==='reward')s=await act(s,'reward',{card:s.reward[0]})}
  assert.equal(s.round,11);const overlap=expeditionView(s).mirrors.find(p=>p.ownId==='Shaq');assert.equal(overlap.trueSide,0);assert.equal(overlap.forcedByCoach,true);
  let actual;s=await act(s,'play',{}, {runner:async args=>{actual=args.teams;return fake(args)}});const own=actual[0].find(p=>p.n==='Shaq'),other=actual[1].find(p=>identity(p)===identity(own));assert.equal(own.r[0],Math.round(base.r[0]*1.05));assert.equal(other.mirrorRole,'clone');
- assert.equal(other.r[0],Math.round(base.r[0]*.90));assert.ok(other.r[0]<own.r[0]);assert.deepEqual(s.pool.Shaq,base);
+ assert.equal(other.r[0],Math.round(Math.round(base.r[0]*.90)*1.05));assert.ok(other.r[0]<own.r[0]);assert.deepEqual(s.pool.Shaq,base);
 });

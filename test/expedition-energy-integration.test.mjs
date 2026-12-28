@@ -10,9 +10,7 @@ async function draft(seed){
  return s;
 }
 test('actual 0.3.9 engine consumes Flu Game opening 65, returns final percentages and seconds; no base mutation',async()=>{
- let s=await draft(50);s.cards.summon=1;
- const boss=s.route.find(r=>r.kind==='boss'&&s.bosses[r.bossId].members.includes('Jordan'));
- s=await act(s,'summon',{id:'Jordan',bossId:boss.bossId});
+ let s=await draft(50);s.roster.push('Jordan');
  s.events.flu.scheduled=1;
  const before=structuredClone(s.pool.Jordan);
  assert.equal(expeditionView(s).roster.find(p=>p.id==='Jordan').openingEnergy,65);

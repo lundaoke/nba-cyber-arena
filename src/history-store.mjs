@@ -170,6 +170,8 @@ function historySummary(r){
   winner:r.result.winner,version:r.result.version,seed:r.result.seed,mode:r.config.mode??null,mvp:r.mvp??gameMvp({teams:r.teams.map(t=>t.players),result:r.result}),
   ...(r.pair?{pair:[...r.pair]}:{})};
 }
+// The offline worker shares the exact same record validation and public summary.
+export { makeRecord, historySummary, ID_PATTERN };
 const pathEqual=(a,b)=>process.platform==='win32'?a.toLowerCase()===b.toLowerCase():a===b;
 function assertDirectory(directory){
  const stat=lstatSync(directory);

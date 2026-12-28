@@ -32,9 +32,9 @@ function reward(s){
 }
 async function manage(s,report){
  const use=async(k,extra={})=>{const next=await act(s,k,extra);if(k in options)options[k]++;return next};
- if(s.cards.summon){
-  const ops=expeditionView(s).summonOptions.flatMap(b=>b.players.map(p=>({b:b.id,id:p.id,v:p.valueScore}))).sort((a,b)=>['shooting','inside'].includes(activeStrategy)?score(s,b.id)-score(s,a.id):b.v-a.v);
-  for(const p of ops){let release=releaseFor(s,p.id);if(release===undefined)continue;try{s=await use('summon',{bossId:p.b,id:p.id,release});report.cards.push('summon:'+p.id);break}catch(e){report.rejected.push('summon:'+e.message)}}
+ if(expeditionView(s).canSummon){
+  const release=s.roster.length<12?null:sorted(s,s.roster.filter(id=>id!==s.shielded)).at(-1);
+  s=await use('summon',{release});report.cards.push('summon:'+s.roster.at(-1));
  }
  if(s.cards.revive&&s.eliminated.length){
   const id=sorted(s,s.eliminated)[0],release=releaseFor(s,id);
@@ -47,7 +47,7 @@ async function manage(s,report){
   if(release!==undefined){s=await use('recruit',{id:best,release});report.cards.push('recruit:'+best)}
  }
  if(s.cards.rest&&!s.restBoost&&expeditionView(s).roster.some(p=>p.openingEnergy<=85))s=await use('rest');
- if(s.cards.shield&&!s.shielded){s=await use('shield',{id:sorted(s,s.roster)[0]});report.cards.push('shield')}
+ if(s.cards.shield&&!s.shielded){s=await use('shield',{id:sorted(s,s.roster.filter(id=>!s.autoBench.includes(id)))[0]});report.cards.push('shield')}
  if(s.cards.real){const pair=expeditionView(s).mirrors.find(x=>!x.forcedByCoach&&!x.locked);if(pair)s=await use('real',{id:pair.ownId})}
  const roster=expeditionView(s).roster,op=s.opponent.players;
  const avg=roster.reduce((a,p)=>a+p.openingEnergy,0)/roster.length;
@@ -85,8 +85,8 @@ for(const [difficulty,strategy] of scenarios)for(const seed of seeds){
   assert.equal(new Set(m.teams.flat().map(p=>p.id)).size,m.teams.flat().length);
   for(const [t,stats] of r.stats.entries())assert.equal(sum(stats.map(x=>x.pts)),r.score[t]);
   for(const p of m.teams[0])assert.equal(r.initialEnergyByPlayer[p.id],m.initialEnergyByPlayer[p.id]);
-  if(r.winner===1){assert.equal(s.roster.length,prev.length-1);assert.ok(m.eliminated)}
-  else assert.deepEqual(s.roster,prev);
+  assert.equal(!!m.eliminated,r.winner===1);
+  assert.deepEqual(s.roster,prev.filter(id=>id!==m.eliminated?.id&&id!==m.departed?.id));
   report.games.push({round:m.round,hidden:m.hidden,opp:m.opponent,winner:r.winner,score:r.score,eliminated:m.eliminated?.name,energy:Math.round(sum(Object.values(r.initialEnergyByPlayer))/Object.keys(r.initialEnergyByPlayer).length),mvp:m.mvp.name,events:m.events.map(e=>e.name)});
  }
  assert.ok(['lost','won'].includes(s.phase),'campaign did not reach a terminal state');

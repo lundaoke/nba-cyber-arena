@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- The entire emblem fits the central 66 dp safe circle. -->
+    <path
+        android:pathData="M23,49 A31.4,31.4 0,0 1,49 23 M85,59 A31.4,31.4 0,0 1,59 85"
+        android:strokeWidth="2.3"
+        android:strokeLineCap="round"
+        android:strokeColor="#91D9BE" />
+
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-27">
+        <path android:pathData="M27,54 A27,27 0,1 0,81 54 A27,27 0,1 0,27 54 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="47"
+                    android:startY="27"
+                    android:endX="61"
+                    android:endY="81"
+                    android:startColor="#FFD48D"
+                    android:centerColor="#F6A449"
+                    android:endColor="#E56D27" />
+            </aapt:attr>
+        </path>
+        <clip-path android:pathData="M27,54 A27,27 0,1 0,81 54 A27,27 0,1 0,27 54 Z" />
+        <path
+            android:pathData="M54,26 V82 M26,54 H82 M32,36 C49,41 49,67 32,72 M76,36 C59,41 59,67 76,72"
+            android:strokeWidth="3.3"
+            android:strokeColor="#142923" />
+    </group>
+</vector>

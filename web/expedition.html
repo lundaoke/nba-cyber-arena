@@ -1,12 +1,44 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>传奇征途 · NBA CYBER ARENA</title><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/expedition.css"></head>
-<body><header class="masthead"><div class="brand-logo">◎</div><div><div class="eyebrow">NBA CYBER ARENA · CAMPAIGN</div><h1>传奇征途 <span>ROGUELIKE</span></h1></div><a class="secondary back" href="/">返回竞技场</a></header>
-<main class="expedition"><p id="exp-error" role="alert" hidden></p>
-<section id="exp-home" class="panel"><div class="eyebrow">THE ROAD TO LEGEND</div><h2>十二关，一个王朝。</h2><p>先签约历史主教练，再选五轮核心球员，补足角色球员；每局胜负都会改变接下来的征途。</p>
-<div class="home-grid"><div><label>难度<select id="difficulty"><option value="easy">轻松</option><option value="normal" selected>标准</option><option value="hard">挑战</option></select></label><label>随机种子（留空随机）<input id="exp-seed" type="number" min="1" max="4294967295" placeholder="自动生成"></label><button class="primary" id="exp-new">开始新征途</button></div><div><h3>继续征途</h3><div id="exp-saves"></div></div></div>
-<details><summary>玩法与传奇对手</summary><p>开局主教练三选一，五轮球员各三选一，前两个对应当轮位置，第三个不限位置；共享三次刷新。自动补齐三位低价值角色球员。每个阶段四场，三场普通挑战与一场Boss。胜利可三选一奖励；载入下一关之前可招募、征召或调整阵容。前3场失利的替补淘汰权重为首发四倍，随后所有人等概率。连续三场净胜至少10分解锁隐藏挑战；连续两场净负至少10分触发一次篮球之神的眷顾。第3、5、9、11场后额外获得技能三选一。随机事件只影响当前比赛快照。</p><div id="exp-bosses" class="boss-gallery"></div></details>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>传奇征途 · NBA CYBER ARENA</title>
+<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/expedition.css">
+</head>
+<body>
+<header class="exp-head">
+ <svg viewBox="0 0 44 44" width="36" height="36" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#ffb35b"/><path d="M1 22H43M22 1V43M7 7Q28 22 7 37M37 7Q16 22 37 37" fill="none" stroke="#192021" stroke-width="2.6" transform="rotate(-22 22 22)"/></svg>
+ <h1>传奇征途</h1><a href="/">返回竞技场 ↗</a>
+</header>
+<main class="expedition">
+<p id="exp-error" role="alert" hidden></p>
+<section id="exp-home" class="home-grid">
+ <div class="start">
+  <div class="kicker">ROAD TO LEGEND　/　12 关</div>
+  <h2>开启新征途</h2>
+  <div id="template-picker">
+   <label for="core-template">建队核心</label>
+   <div id="featured-cores"></div>
+   <select id="core-template"><option value="">随机开局 · 自选五人</option></select>
+   <div id="core-info" hidden></div>
+  </div>
+  <label>难度<select id="difficulty"><option value="easy">轻松</option><option value="normal" selected>标准</option><option value="hard">挑战</option></select></label>
+  <details><summary>指定种子</summary><input aria-label="随机种子" id="exp-seed" type="number" min="1" max="4294967295" placeholder="留空随机"></details>
+  <button class="primary" id="exp-new">选择教练 →</button>
+ </div>
+ <section><h3>继续征途</h3><div id="exp-saves"></div></section>
 </section>
-<section id="exp-run" hidden><div class="exp-top"><div><div class="eyebrow">你的征途</div><h2 id="exp-title"></h2><p id="exp-sub" class="muted"></p></div><button class="secondary" id="exp-home-btn">返回存档列表</button></div><div id="exp-route" class="route"></div><div id="exp-notice" role="status" hidden></div>
-<div class="exp-grid"><aside class="panel exp-roster"><div class="panel-title"><h3>我的球队</h3><span id="exp-count" class="tag"></span></div><div id="exp-players"></div><h3>持有卡片</h3><div id="exp-cards" class="card-counter"></div><div id="exp-eliminated"></div></aside>
-<div class="exp-work"><section id="exp-decision" class="panel"></section><section id="exp-opponent" class="panel" hidden></section><section id="exp-history" class="panel"><h3>本次征途战绩</h3><div id="exp-history-list"></div></section><section id="exp-replay" class="panel" hidden tabindex="-1"></section></div></div></section>
-</main><script type="module" src="/expedition.js"></script></body></html>
+<section id="exp-run" hidden>
+ <div class="exp-top"><div><div id="exp-sub" class="kicker"></div><h2 id="exp-title"></h2></div>
+  <div class="tools"><button id="exp-team" data-act="team">球队</button><button data-act="history" id="exp-records">战绩</button><button id="exp-home-btn">存档</button></div>
+ </div>
+ <div id="exp-route" class="track"></div>
+ <p id="exp-notice" role="status" hidden></p>
+ <section id="exp-decision"></section>
+</section>
+<dialog id="exp-dialog" aria-labelledby="exp-dialog-title">
+ <div class="dialog-head"><h3 id="exp-dialog-title"></h3><button data-act="close" aria-label="关闭">关闭</button></div>
+ <div id="exp-detail"></div>
+</dialog>
+</main>
+<script type="module" src="/expedition.js"></script></body></html>
