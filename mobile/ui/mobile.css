@@ -309,3 +309,10 @@ body .expedition .player-lines :is(td,th):first-child{
  white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip
 }
 body .expedition .player-lines td .stat-player-meta{white-space:normal;overflow-wrap:anywhere}
+
+/* Help remains an independent touch target on compact and live screens. */
+body .app-help-trigger{min-height:46px}
+body .exp-head-tools a{min-height:42px;padding-inline:4px}
+body .exp-run-help{min-height:40px}
+
+@media (orientation:landscape) and (max-height:550px){.live-game .exp-run-help{display:inline-flex;justify-content:center;min-width:34px}}

@@ -8,21 +8,21 @@
 <body>
 <header class="exp-head">
  <svg viewBox="0 0 44 44" width="36" height="36" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#ffb35b"/><path d="M1 22H43M22 1V43M7 7Q28 22 7 37M37 7Q16 22 37 37" fill="none" stroke="#192021" stroke-width="2.6" transform="rotate(-22 22 22)"/></svg>
- <h1>传奇征途</h1><a href="/">返回竞技场 ↗</a>
+ <h1>传奇征途</h1><div class="exp-head-tools"><button type="button" data-act="help" class="secondary app-help-trigger" aria-label="征途玩法帮助">帮助</button><a href="/">竞技场 ↗</a></div>
 </header>
 <main class="expedition">
 <p id="exp-error" role="alert" hidden></p>
 <section id="exp-home" class="home-grid">
  <div class="start">
-  <div class="kicker">ROAD TO LEGEND　/　15 关</div>
+  <div class="kicker">3 心 · 15 关</div>
   <h2>开启新征途</h2>
-  <p class="run-intro">3 颗心 · 15 个对手。输掉完整系列才扣一颗心，不淘汰球员；每个对手结束后全队体力恢复。</p>
+  
   <label for="exp-player-pool">球员年代池</label>
   <select id="exp-player-pool"><option value="all">全历史球员</option></select>
   <p id="exp-pool-info" class="muted"></p>
   <details id="template-picker">
    <summary id="core-summary">建队核心 · 默认随机</summary>
-   <p class="muted">可选本年代池的一名高身价球员作为初始核心，也可保持随机；不是NBA历史地位排名。</p>
+   
    <label for="core-template">选择核心</label>
    <div id="featured-cores"></div>
    <select id="core-template"><option value="">本池高身价核心三选一 · 再选四个位置</option></select>
@@ -30,22 +30,22 @@
   </details>
   <label for="exp-challenge">征途挑战 <small>可选</small></label>
   <select id="exp-challenge"><option value="none">自由征途 · 不设挑战</option></select>
-  <div id="exp-challenge-info" hidden></div>
+  <details id="exp-challenge-info" hidden></details>
   <label>难度<select id="difficulty"><option value="easy">轻松</option><option value="normal" selected>标准</option><option value="hard">挑战</option></select></label>
   <label for="exp-series-format">系列赛制</label>
   <select id="exp-series-format"><option value="auto">自动（普通 BO5 / Boss BO7）</option><option value="5">统一 BO5（五局三胜）</option><option value="7">统一 BO7（七局四胜）</option></select>
-  <small class="muted">前3个对手固定单场，其余使用所选赛制。</small>
+  
   <label class="boost-option"><input type="checkbox" id="exp-conquest"> 开启夺将（可选）</label>
-  <small class="muted">第4关起，赢得系列后随机获得一名对手精英招募机会。</small>
-  <details><summary>附加挑战（可选）</summary><label class="boost-option"><input type="checkbox" id="exp-opponent-boost"> 连胜后强化对手（默认关闭）</label><small>开启后第4场起每次常规胜利提升下一场对手能力1%，最高5%；失败归零。只在新征途创建时选择。</small></details>
+  
+  <details><summary>附加挑战（可选）</summary><label class="boost-option"><input type="checkbox" id="exp-opponent-boost"> 连胜后强化对手（默认关闭）</label><small>连胜 +1% · 最高5%</small></details>
   <details><summary>指定种子</summary><input aria-label="随机种子" id="exp-seed" type="number" min="1" max="4294967295" placeholder="留空随机"></details>
   <button class="primary" id="exp-new">选择教练 →</button>
  </div>
- <section><div class="hall-entry"><div class="kicker">LEGACY / 本机荣誉</div><h3>球队名人堂</h3><p class="muted">历次征途的纪录、MVP、传奇收藏与挑战成就。</p><button type="button" data-act="hall" id="exp-hall">查看名人堂 →</button></div><h3>继续征途</h3><div id="exp-saves"></div></section>
+ <section><div class="hall-entry"><div class="kicker">LEGACY / 本机荣誉</div><h3>球队名人堂</h3><button type="button" data-act="hall" id="exp-hall">查看名人堂 →</button></div><h3>继续征途</h3><div id="exp-saves"></div></section>
 </section>
 <section id="exp-run" hidden>
  <div class="exp-top"><div><div id="exp-sub" class="kicker"></div><h2 id="exp-title"></h2></div>
-  <div class="tools"><button id="exp-team" data-act="team">球队</button><button data-act="history" id="exp-records">战绩</button><button id="exp-home-btn">存档</button></div>
+  <div class="tools"><button id="exp-team" data-act="team">球队</button><button data-act="history" id="exp-records">战绩</button><button id="exp-home-btn">存档</button><button type="button" data-act="help" class="exp-run-help" aria-label="征途玩法帮助">?</button></div>
  </div>
  <div id="exp-route" class="track"></div>
  <section id="exp-heart-series" hidden></section>
@@ -53,6 +53,7 @@
  <p id="exp-notice" role="status" hidden></p>
  <section id="exp-decision"></section>
 </section>
+<template id="exp-help-template"><div class="help-content"><h4>开局</h4><p>选年代池、难度、教练和核心，再按位置三选一，系统以低身价角色球员补齐12人。初选五人身价按难度动态规划，五轮共3次刷新。能力为游戏估计，等级从顶尖到一般，+ / − 表示档内边缘。</p><h4>三心与系列赛</h4><p>15组对手，前3组单场；之后普通BO5、Boss BO7，或统一5/7局。输完整对手扣1心，不删人、不减席。每组内累计体力消耗，结束后恢复满。S复活卡恢复1心（最多3）；非最终对手输至0心且有卡会自动救援。最终Boss必须赢。</p><h4>奖励与夺将</h4><p>非终局结束后2名球员和1张技能卡三选一；第3、5、9、11组另赠一张卡。满12人必须换人。可选夺将：第4组后赢整组系列，从对方合法球员综合评价前三随机1人，可签约或放弃。系列赛途中不换阵容。</p><h4>技能卡</h4><p>C/B/A/S权重10/6/3/1。休整恢复当场体力，招募、刷新、球探、传奇征召提供不同建队机会。B专项训练全队对应能力+3%，A全能+2%，每场最多1张，赛后失效。真身印记锁定当场真身，S复活卡恢复生命。</p><h4>冠军队与镜像</h4><p>第2、6、10组冠军队；第4、8、15组Boss。前12组遇同名球员会调整对手，最后3组允许同名镜像，随机一个真身；分身戴墨镜、能力逐项±5%。随机事件只在前9场常规比赛出现，隐藏加赛另计。</p><h4>对抗与复盘</h4><p>总经理只选择通用方向，由教练定轮换、战术与对位。羁绊需要实际同场动作或师徒战术，不永久加属性。赛前球探和赛后复盘可按需展开，统计、MVP、回放和名人堂保存在本机。</p><h4>其他设置</h4><p>默认对手无属性加成。可选连胜强化只在开局设置，每次合格常规胜利+1%，上限5%，失败归零。旧12关存档仍按原减席、淘汰和体力规则继续，不强制迁移。</p></div></template>
 <dialog id="exp-dialog" aria-labelledby="exp-dialog-title">
  <div class="dialog-head"><h3 id="exp-dialog-title"></h3><button data-act="close" aria-label="关闭">关闭</button></div>
  <div id="exp-detail"></div>

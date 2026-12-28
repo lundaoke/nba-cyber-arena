@@ -1,0 +1,86 @@
+/** Verify the compact default UI and accessible details on desktop and bundled mobile. */
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {createServer} from 'node:http';
+import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {resolve,extname,join} from 'node:path';
+import {createArenaServer} from '../server.mjs';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});
+const root=resolve('mobile/www'),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8'};
+try{
+ for(const [mobile,width] of [[false,1440],[true,390],[true,320]]){
+  const dir=mkdtempSync(join(tmpdir(),'compact-arena-'));
+  const app=mobile?createServer((req,res)=>{
+   const path=new URL(req.url,'http://localhost').pathname,file=resolve(root,'.'+(path==='/'?'/index.html':path));
+   if(!file.startsWith(root+'/'))return res.writeHead(403).end();
+   try{res.writeHead(200,{'Content-Type':mime[extname(file)]??'application/octet-stream'}).end(readFileSync(file))}catch{res.writeHead(404).end()}
+  }):createArenaServer({models:{},historyDirectory:dir,expeditionDirectory:dir});
+  await new Promise(r=>app.listen(0,'127.0.0.1',r));
+  const base='http://127.0.0.1:'+app.address().port,page=await browser.newPage({viewport:{width,height:900}}),errors=[];
+  page.setDefaultTimeout(45000);page.on('pageerror',e=>errors.push(e.message));
+  const fit=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');
+  const closed=async loc=>assert.equal(await loc.evaluate(e=>e.open),false);
+  try{
+   await page.goto(base+'/');
+   await page.locator('#arena-help').click();
+   assert.match(await page.locator('#scout-dialog-body').innerText(),/三种玩法|经理与教练/);
+   await page.locator('#scout-dialog button').click();
+   await page.locator('#home-free:not([disabled])').click();
+   assert.equal(await page.locator('#setup-description').isVisible(),false);
+   await closed(page.locator('#free-settings .inline-help'));
+   await page.locator('#free-settings .inline-help summary').click();
+   assert.match(await page.locator('#mode-desc').innerText(),/反转球队顺序/);
+   await fit();
+   await page.locator('#setup-home').click();
+   await page.locator('#home-historical').click();
+   await page.locator('#historical-matchup option[value=finals-2016]').waitFor({state:'attached'});
+   await page.locator('#historical-matchup').selectOption('finals-2016');
+   await closed(page.locator('#historical-details'));
+   assert.equal(await page.locator('#historical-preview').isVisible(),false);
+   await page.locator('#historical-details summary').click();
+   assert.match(await page.locator('#matchup-note').innerText(),/73胜/);
+   await page.locator('#historical-b').selectOption('cavaliers-2016');
+   assert.match(await page.locator('#historical-preview').innerText(),/不同阵容/);await fit();
+   // View campaign help and walk into a real game.
+   await page.goto(base+(mobile?'/expedition.html':'/expedition'));
+   await page.locator('.exp-head [data-act=help]').click();
+   assert.match(await page.locator('#exp-detail').innerText(),/三心与系列赛|奖励与夺将/);
+   await page.locator('#exp-dialog [data-act=close]').click();
+   await page.locator('#exp-challenge option').nth(1).waitFor({state:'attached'});
+   const challenge=await page.locator('#exp-challenge option').nth(1).getAttribute('value');
+   await page.locator('#exp-challenge').selectOption(challenge);
+   await closed(page.locator('#exp-challenge-info'));
+   await page.locator('#exp-challenge-info summary').click();
+   assert.ok((await page.locator('#exp-challenge-info').innerText()).length>8);
+   await page.locator('#exp-challenge').selectOption('none');
+   await page.locator('details').filter({has:page.locator('#exp-seed')}).locator('summary').click();
+   await page.locator('#exp-seed').fill('42');
+   await page.locator('#exp-new').click();
+   await page.locator('[data-act=hireCoach]').first().click();
+   for(let i=0;i<5;i++){await page.locator('[data-act=draft]').first().click();await page.waitForTimeout(170)}
+   await page.locator('[data-act=play]').waitFor();
+   const scout=page.locator('.scout-panel').first();
+   if(await scout.count()){await closed(scout);await scout.locator('summary').click();assert.ok(await scout.locator('.insight').count()>0);await scout.locator('summary').click();}
+   assert.ok(!(await page.locator('#exp-decision').innerText()).includes('系列内疲劳；对手结束后'));
+   await fit();
+   const play=page.locator('[data-act=play]');await play.click();
+   for(let i=0;i<45;i++){
+    const review=page.locator('[data-act=reviewContinue]');
+    if(await review.isVisible())break;
+    const finish=page.locator('[data-act=finish]'),next=page.locator('[data-act=nextPeriod]');
+    if(await finish.isVisible())await finish.click();else if(await next.isVisible())await next.click();
+    await page.waitForTimeout(350);
+   }
+   await page.locator('[data-act=reviewContinue]').waitFor();
+   const rec=page.locator('.review-insights').first();await closed(rec);await rec.locator('summary').click();
+   assert.ok(await rec.locator('.insight').count()>0);await fit();
+   await page.locator('[data-act=reviewContinue]').click();await page.locator('[data-act=postCard]').waitFor();
+   assert.equal(await page.locator('[data-act=postPick]').count(),2);
+   assert.ok(!(await page.locator('#exp-decision').innerText()).includes('球员和技能卡只可领取一项'));
+   await fit();assert.equal(errors.length,0,errors.join(';'));
+   console.log(mobile?'mobile '+width:'desktop '+width,'help, collapsed setup and scout/review, draft, actual match, mixed-reward and viewport PASS');
+  }finally{await page.close();await new Promise(r=>app.close(r));rmSync(dir,{recursive:true,force:true})}
+ }
+}finally{await browser.close()}

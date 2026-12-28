@@ -711,3 +711,18 @@ td .avatar-name{vertical-align:middle}
 #matchup-note:empty{display:none}
 
 .coach-bond-list{display:grid;gap:4px;margin:.5rem 0;min-width:0}.coach-bond-list>small{color:var(--muted);font-size:.8rem}.coach-bond{min-width:0;margin:0;padding:.25rem .5rem;border:1px solid #716044;border-radius:6px;white-space:normal;overflow-wrap:anywhere}.coach-bond summary{cursor:pointer;color:var(--accent,#ffb45d);font-size:.84rem}.coach-bond p{font-size:.84rem;margin:.3rem 0;line-height:1.4}
+
+/* Compact operation surfaces; explanations are accessible on demand. */
+.app-help-trigger{margin-left:auto;flex:none;min-width:44px;min-height:40px;white-space:nowrap;font-size:14px;padding:7px 11px}
+.inline-help{margin:.45rem 0 .6rem;border:1px solid var(--line);border-radius:7px;padding:.48rem .65rem;color:var(--muted);font-size:.87rem}
+.inline-help>summary{cursor:pointer;font-weight:600;color:var(--accent2);line-height:1.4}
+.inline-help p{margin:.45rem 0;color:var(--muted);line-height:1.5}
+.inline-help p:empty{display:none}
+.help-content{display:grid;gap:6px;padding-block:4px;line-height:1.6}
+.help-content h4{color:var(--accent2);margin:.75rem 0 0;font-size:1rem}
+.help-content p{margin:0;color:var(--text);font-size:.93rem}
+#plan-account:empty,#plan-notice:empty{display:none}
+#home .mode-entry{min-height:90px}
+#home .mode-copy{gap:2px}
+@media(min-width:850px){#home .mode-entry{min-height:178px}}
+@media(max-width:600px){#home .mode-entry{min-height:78px;padding:10px 12px}#home .home-heading{margin-bottom:10px}.app-help-trigger{font-size:13px;min-height:40px;padding:6px 9px}.masthead>div:nth-child(2){min-width:0}}

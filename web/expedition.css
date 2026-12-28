@@ -393,3 +393,13 @@ dialog::backdrop{background:#070c0de0}
 }
 .track i.champion{box-shadow:0 0 0 1px #8cb8a7}
 .track i.champion.here{background:#8cb8a7}
+
+.exp-head-tools{display:flex;align-items:center;gap:.45rem;margin-left:auto;flex:none}
+.exp-head-tools a{margin-left:0;white-space:nowrap}
+.exp-head-tools .app-help-trigger{margin-left:0;min-height:36px}
+.exp-run-help{display:none}
+.insight-panel>summary{cursor:pointer;font-weight:700;color:var(--accent2);line-height:1.45}
+.insight-panel .insight-content{margin-top:.55rem}
+#exp-challenge-info[hidden]{display:none!important}
+#exp-challenge-info>summary{cursor:pointer;font-size:.85rem;color:var(--accent2);font-weight:600}
+@media(max-width:600px){.exp-head{gap:8px}.exp-head h1{font-size:19px;white-space:nowrap}.exp-head svg{width:30px;height:30px;flex:none}.exp-head-tools{gap:4px}.exp-head-tools a{font-size:12px}.exp-head-tools .app-help-trigger{font-size:12px;padding:5px 8px}}
