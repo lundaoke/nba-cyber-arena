@@ -335,19 +335,21 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
     if(s.cancelled)return;
     const pair=[a,b], gameSeed=((seed-1+n++*2654435761)%0xffffffff)+1;
     const coaches=await Promise.all(pair.map(team=>coachFor(s,team,manual)));
-    s.live={pair,quarter:1,clock:720,score:[0,0],recent:[]};
+    s.live={pair,quarter:1,clock:720,score:[0,0],recent:[],coachPlans:[null,null]};
     const gameRosters=pair.map(i=>{const roster=s.currentTeams[i].map(id=>asPlayer(id,pool));return s.config.seats[i].coachId==='walton'?waltonBoostRoster(roster,gameSeed):roster});
     const initialEnergyByPlayer=Object.fromEntries(pair.flatMap((team,i)=>gameRosters[i].map(p=>{
      const prior=s.matches.filter(m=>m.pair.includes(team)).map(m=>{const k=m.pair.indexOf(team);return {...m,teams:[m.teams[k]],result:{...m.result,seconds:[m.result.seconds[k]]}}});
      return [p.n,openingEnergy(prior,p)];
     })));
     const result=await playGame({teams:gameRosters,seed:gameSeed,rules:s.config.rules,initialEnergyByPlayer,coaches:coaches.map((c,i)=>async v=>{
-     s.live={pair,quarter:v.quarter,clock:v.clock,score:v.score,recent:v.recent};
+     s.live={...s.live,pair,quarter:v.quarter,clock:v.clock,score:v.score,recent:v.recent};
      const team=pair[i];
      if(s.config.seriesBestOf)v={...v,seriesHistory:s.matches.map(m=>({score:m.result.score,winner:m.result.winner,teamStats:m.teamStats,ownStats:m.result.stats[i],opponentStats:m.result.stats[1-i],mvp:m.mvp}))};
      s.coachViews[team]={pair:[...pair],view:structuredClone(v),previousDecision:s.coachViews[team]?.decision??null,decision:null};
      const plan=await (s.cancelled?ruleCoach('balanced')(v):c(v));
-     s.coachViews[team].decision=validatePlan(plan,v);return plan;
+     const validated=validatePlan(plan,v);s.coachViews[team].decision=validated;
+      const {pace,emphasis,playFocus,defense,doubleTarget,crash,handler,secondary,lineup,matchups,reason}=validated;
+      if(s.live?.coachPlans)s.live.coachPlans[i]={pace,emphasis,playFocus,defense,doubleTarget,crash,handler,secondary,lineup,matchups,reason};return plan;
     })});
     if(s.cancelled)return;
     const match={pair,result,teams:gameRosters.map(t=>t.map(p=>({id:p.n,n:p.n,cn:p.cn,fullName:p.fullName,canonicalId:p.canonicalId,coachPerk:p.coachPerk??null}))),initialEnergyByPlayer,teamStats:summarize(result),playedAt:new Date().toISOString(),historyId:null};match.mvp=gameMvp(match);

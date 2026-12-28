@@ -749,24 +749,25 @@ function playerStatus(s){
   pts:p.pts,reb:p.orb+p.drb,ast:p.ast,stl:p.stl,blk:p.blk,to:p.to,fgm:p.fgm,fga:p.fga
  })));
 }
+function coachPlanView(plans){return (plans??[]).map(p=>p?{pace:p.pace,emphasis:p.emphasis,playFocus:p.playFocus??'auto',defense:p.defense,doubleTarget:p.doubleTarget,crash:p.crash,handler:p.handler,secondary:p.secondary,lineup:p.lineup,matchups:p.matchups,reason:p.reason}:null);}
 function liveView(live){
  if(!live)return null;
  const names=Object.fromEntries(live.match.teams.flat().map(p=>[p.n,p.cn||p.n]));
  const playmakers=live.match.teams.flat().filter(canCallPlays).map(p=>p.n);
  const courtBrains=Object.fromEntries(live.match.teams.flat().map(p=>[p.n,courtBrain(p)]));
  if(live.intermission)return {intermission:live.snapshot.quarters,finished:false,frames:[],names,
-  playmakers,courtBrains,lineup:live.snapshot.s.lastLineups,status:live.timeline?.at(-1)??playerStatus(live.snapshot.s)};
- const history=live.snapshot?.s.history??live.result.history;
+  playmakers,courtBrains,coachPlans:coachPlanView(live.snapshot.plans),lineup:live.snapshot.s.lastLineups,status:live.timeline?.at(-1)??playerStatus(live.snapshot.s)};
+ const history=live.snapshot?.s.history??live.result.history,decisions=live.snapshot?.actions??live.result?.decisions??[];
  // Keep engine state and random rolls server-side. Resume replays just this segment.
  const frames=history.slice(live.offset).map(({q,start,clock,team,score,before,lineup,event,events,synergies})=>({
-  q,start,clock,team,score,before,lineup,event,...(synergies?.length?{synergies}:{}),
+  q,start,clock,team,score,before,lineup,event,coachPlans:coachPlanView([...decisions].reverse().find(d=>d.quarter<q||d.quarter===q&&d.clock>=(start??clock))?.plans),...(synergies?.length?{synergies}:{}),
   events:events?.map(({event,p,handler,team,subtype,type,made,block,points,reason,steal,tactic,playCaller,playCallerLevel,playReason,trace,response,contest,def,screener,screenWon,helper,doubleTarget,switchFrom,switchTo,receiver,passRoute})=>({event,p,handler,team,subtype,type,made,block,points,reason,steal,tactic,playCaller,playCallerLevel,playReason,trace,response,contest,def,screener,screenWon,helper,doubleTarget,switchFrom,switchTo,receiver,passRoute}))
  }));
  return {frames,finished:!!live.result,names,playmakers,courtBrains,timeline:live.timeline};
 }
 function reviewView(s){
  const {teams,result:{quarters,stats,seconds}}=s.matches.at(-1);
- return {next:s.reviewNext,quarters,stats,seconds,teams:teams.map(team=>team.map(({id,name,playmaker,courtBrain})=>({id,name,playmaker,courtBrain})))};
+ return {next:s.reviewNext,quarters,stats,seconds,coachPlans:coachPlanView(s.matches.at(-1).result.decisions?.at(-1)?.plans),teams:teams.map(team=>team.map(({id,name,playmaker,courtBrain})=>({id,name,playmaker,courtBrain})))};
 }
 function coachReport(s,result,teams){
  const plans=(result.decisions??[]).map(d=>d.plans?.[0]).filter(Boolean),name=id=>teams[0].find(p=>p.n===id)?.cn??id;

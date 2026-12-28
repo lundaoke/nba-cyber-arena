@@ -347,7 +347,7 @@ function render(){
  else if(match)html=liveBoard();
  else if(p==='review'){
   const last=state.matches.at(-1);
-  html=(state.heartMode||last.seatLoss?summary():'')+'<div class="actions review-actions">'+button(state.review.next==='postgame'?(state.heartMode?'结束本轮 · 领取奖励 →':'继续选人 →'):state.review.next==='ready'?'下一场系列赛 →':state.review.next==='conquest'?'结束本轮 · 胜者夺将 →':'结束比赛 · 查看结果 →','reviewContinue','class="primary"')+button('比赛回放','replay','data-index="'+last.index+'"')+'</div>'+boxScore({...last,...state.review})+reviewPanel(last.scoutingReview??last.review);
+  html=(state.heartMode||last.seatLoss?summary():'')+'<div class="actions review-actions">'+button(state.review.next==='postgame'?(state.heartMode?'结束本轮 · 领取奖励 →':'继续选人 →'):state.review.next==='ready'?'下一场系列赛 →':state.review.next==='conquest'?'结束本轮 · 胜者夺将 →':'结束比赛 · 查看结果 →','reviewContinue','class="primary"')+button('比赛回放','replay','data-index="'+last.index+'"')+'</div>'+coachPlanMarkup(state.review.coachPlans,Object.fromEntries(state.review.teams.flat().map(p=>[p.id,p.name])),'终场教练战术')+boxScore({...last,...state.review})+reviewPanel(last.scoutingReview??last.review);
  }
  else if(p==='postgame'&&state.heartMode)html=postgameHeart();
  else if(p==='conquest')html=conquestMarkup();
@@ -378,7 +378,7 @@ function scorePanel(opponent,quarters,final=false){
 }
 function intermission(quarters){
  const next=periodName(quarters.at(-1).quarter+1);
- return '<div id="interval">'+scorePanel(state.opponent.name,quarters)+
+ return '<div id="interval">'+scorePanel(state.opponent.name,quarters)+coachPlanMarkup(state.live.coachPlans,state.live.names,'节末执行战术')+
   '<div class="actions">'+button('双方状态','status')+directives()+button('开始'+next+' →','nextPeriod','class="primary"')+'</div></div>';
 }
 function statTabs(items){
@@ -449,7 +449,7 @@ const clock=f=>(f.q>4?'OT'+(f.q-4):'Q'+f.q)+'　'+Math.floor(f.clock/60)+':'+Str
 function liveBoard(){
  const half='<rect x="16" y="124" width="136" height="112" fill="#b67b472b"/><circle cx="152" cy="180" r="42"/><path d="M16 124H152V236H16M16 30H85A166 166 0 0 1 85 330H16M43 157V203"/><circle cx="54" cy="180" r="8" stroke="#ffb35b" stroke-width="4"/>';
  return '<section class="live"><div class="scoreline"><strong>我的球队</strong><b id="score-a"></b><span id="game-clock"></span><b id="score-b"></b>'+teamName(state.opponent.name)+'</div>'+
- '<svg viewBox="0 0 680 360" id="floor" aria-label="五对五战术动画"><defs><pattern id="wood" width="104" height="24" patternUnits="userSpaceOnUse"><path d="M0 0H104V12H0ZM51 12V24" stroke="#ffde9d0d" fill="#ffffff03"/></pattern></defs>'+
+ '<div id="coach-current"></div><svg viewBox="0 0 680 360" id="floor" aria-label="五对五战术动画"><defs><pattern id="wood" width="104" height="24" patternUnits="userSpaceOnUse"><path d="M0 0H104V12H0ZM51 12V24" stroke="#ffde9d0d" fill="#ffffff03"/></pattern></defs>'+
  '<rect width="680" height="360" fill="url(#wood)"/><g fill="none" stroke="#ddc6a574" stroke-width="2"><rect x="16" y="15" width="648" height="330"/><path d="M340 15V345"/><circle cx="340" cy="180" r="44"/>'+half+'<g transform="translate(680 0) scale(-1 1)">'+half+'</g></g>'+
  Array.from({length:10},(_,i)=>'<g id="dot'+i+'"><title></title><circle r="16" fill="'+(i<5?'#ffbd69':'#79d5d4')+'" stroke="#131b1b" stroke-width="3"/><text y="6" text-anchor="middle">'+(i%5+1)+'</text></g>').join('')+
  '<circle id="ball" r="10" fill="#ff793a" stroke="white" stroke-width="2"/></svg>'+
@@ -469,6 +469,18 @@ function describe(f,e){
 const spots=[[405,180],[510,60],[572,300],[516,245],[553,143]];
 const tactics={roll:'挡拆顺下',pop:'挡拆外弹',handoff:'手递手',offball:'无球掩护',post:'低位进攻',isolation:'持球单打',transition:'转换进攻'};
 const defenses={double:'包夹',switch:'换防',switchAll:'全面换防',hedge:'延误回位',under:'绕下掩护',drop:'沉退',help:'协防',zone23:'2–3联防',press:'紧逼',stay:'原位盯防'};
+function coachPlanMarkup(plans,names,label='主教练当前战术'){
+ if(!plans?.some(Boolean))return '';
+ const resolve=id=>names[id]??id??'自动';
+ const line=(p,i)=>{
+  if(!p)return '';
+  const offense=({balanced:'均衡',perimeter:'外线',post:'低位',rim:'冲筐'})[p.emphasis]??p.emphasis??'均衡';
+  const defense=(defenses[p.defense]??p.defense??'自动')+(p.doubleTarget?' · '+resolve(p.doubleTarget):'');
+  const focus=tactics[p.playFocus]??(p.playFocus==='auto'?'自动选择':p.playFocus)??'自动选择';
+  return '<div class="coach-current-plan"><strong>'+(['我方','对方'][i])+'</strong><span>进攻 '+esc(offense)+' · '+esc(focus)+'</span><span>防守 '+esc(defense)+'</span><details><summary>主控 '+esc(resolve(p.handler))+' · 阵容与对位</summary><small>场上：'+esc((p.lineup??[]).map(resolve).join('、'))+'</small><small>副控：'+esc(resolve(p.secondary))+' · 节奏 '+esc(p.pace===1?'快':p.pace===-1?'慢':'常规')+' · 篮板 '+esc(({crash:'冲抢',retreat:'退防',balanced:'均衡'})[p.crash]??p.crash??'均衡')+'</small>'+ (Object.keys(p.matchups??{}).length?'<small>防守对位：'+esc(Object.entries(p.matchups).map(([o,a])=>resolve(a)+' 防 '+resolve(o)).join('；'))+'</small>':'')+(p.reason?'<small>'+esc(p.reason)+'</small>':'')+'</details></div>';
+ };
+ return '<section class="coach-current"><b>'+esc(label)+'</b><div>'+plans.map(line).join('')+'</div></section>';
+}
 function traceLabel(line){const i=line.indexOf(':');if(i<0)return line;const key=line.slice(0,i),v=line.slice(i+1);return key+'：'+(key==='战术'?tactics[v]??v:key==='防守回应'?defenses[v]??v:state.live.names[v]??v);}
 function animateFrame(f,t,b){
  const progress=Math.min(1,t);
@@ -522,6 +534,7 @@ function animateFrame(f,t,b){
   $('ball').setAttribute('cx',sx+(flip(e?.made?626:606)-sx)*flight);
   $('ball').setAttribute('cy',sy+((e?.made?180:209)-sy)*flight-Math.min(64,sy*.6)*4*flight*(1-flight));
  }
+ const planKey=JSON.stringify(f.coachPlans??[]);if(b.planKey!==planKey){b.planKey=planKey;const panel=$('coach-current');if(panel)panel.innerHTML=coachPlanMarkup(f.coachPlans,state.live.names);}
  const stage=progress<.23?0:progress<.43?1:progress<.57?2:progress<.77?3:4;
  const stages=[trace.slice(0,2),trace.slice(2,4),trace.slice(4,6),trace.slice(6,8),trace.slice(7,9)];
  const tacticRead=$('tactic-read');

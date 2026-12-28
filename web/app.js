@@ -430,10 +430,14 @@ function managerOutcome(s,pair,g,isNew,teams){
  const boosted=(teams??[]).flat().filter(p=>p.coachPerk==='walton-role-boost').map(p=>p.cn??p.n);
  return '<div class="manager-outcome '+(win?'outcome-win':'outcome-loss')+(isNew?' outcome-reveal':'')+'" role="status"><b>'+escape(human.length===1?(win?'球队获胜！':'球队失利'):'比赛结束')+'</b><span>'+escape(s.config.seats[winner].name)+' 获胜 · '+escape(g.score.join(' : '))+'</span>'+(boosted.length?'<small>全民皆兵 · '+escape(boosted.join('、'))+' 本场强化</small>':'')+'</div>';
 }
+function currentTactics(s){
+ const plans=s.live?.coachPlans??[];if(!plans.some(Boolean))return '';
+ return '<section class="coach-current"><b>主教练当前战术</b><div>'+plans.map((p,i)=>p?'<div class="coach-current-plan"><strong>'+escape(s.config.seats[s.live.pair[i]].name)+'</strong><span>进攻 '+escape(offenseText(p))+'</span><span>防守 '+escape(defenseText(p))+'</span><small>主控 '+escape(p.handler?name(p.handler):'自动')+' · 场上 '+escape((p.lineup??[]).map(name).join('、'))+'</small></div>':'').join('')+'</div></section>';
+}
 function renderGame(){const s=session;$('game-status').textContent=phases[s.phase]+' · 已完成 '+s.matches.length+' 场 / '+(s.config.seriesBestOf?'最多 '+s.config.seriesBestOf:s.config.rounds*s.config.teamCount*(s.config.teamCount-1)/2)+' 场';
  renderSeries();
  $('game-rules-summary').textContent=ruleSummary(s.config.rules);
- $('live').innerHTML=s.live?scoreboard(s.live.pair,s.live.score,'Q'+s.live.quarter+' '+clock(s.live.clock)):'';
+ $('live').innerHTML=s.live?scoreboard(s.live.pair,s.live.score,'Q'+s.live.quarter+' '+clock(s.live.clock))+currentTactics(s):'';
  const recent=s.live?.recent??[];
  $('live-recent').hidden=!recent.length;
  const plays=playList(recent);
