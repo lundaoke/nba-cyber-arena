@@ -683,3 +683,25 @@ td .avatar-name{vertical-align:middle}
 .trait-chip{display:inline-block;font-size:.76rem;line-height:1.25;padding:3px 6px;border:1px solid #526b70;border-radius:5px;color:#c1e0dd;background:#1e3034;max-width:100%;overflow-wrap:anywhere}
 .synergy-chip{border-color:#9e783c;color:#ffcc86;background:#442f1d}
 .synergy-list small{color:var(--muted,#a2b1b1);font-size:.78rem}
+
+/* General manager: simplified defaults, advanced pre-game settings on demand. */
+.manager-mode{display:grid;gap:8px;margin-bottom:12px}
+.mode-switch{display:flex;flex-wrap:wrap;gap:8px}
+.mode-switch button{flex:1;min-width:110px}
+.mode-switch [aria-pressed="true"]{border-color:var(--accent,#efaa5c);background:#49351e;color:#ffce85}
+.control-smart [data-advanced-only]{display:none!important}
+.manager-team{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;border-top:1px solid #354242;padding:10px 0}
+.manager-team small{display:block;color:var(--muted)}
+.manager-team label{min-width:min(100%,160px);flex:1;max-width:240px}
+.seat-head-coach{display:grid;gap:4px}
+.seat-head-coach[hidden]{display:none!important}
+.coach-abilities{width:100%;min-width:0;border:1px solid #405051;border-radius:8px;padding:8px;color:var(--muted)}
+.coach-abilities summary{cursor:pointer}.coach-abilities>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:5px;margin-top:7px}
+.coach-abilities span{padding:5px;border-radius:5px;background:#263436}.coach-abilities b{color:#f1d09f}.coach-abilities em{font-style:normal;color:#92d9ba;display:block}
+.seat-coach-preview{grid-column:1/-1}
+.manager-outcome{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-radius:9px;padding:10px 14px;margin-bottom:10px}
+.outcome-win{background:linear-gradient(115deg,#5b421e,#283c33);color:#ffda94}
+.outcome-loss{background:linear-gradient(115deg,#492e34,#273034);color:#f0b7b3}
+.outcome-reveal{animation:manager-result .45s ease-out both}
+@keyframes manager-result{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.outcome-reveal{animation:none}}

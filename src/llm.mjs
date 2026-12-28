@@ -169,7 +169,7 @@ export function createLLMAgent(config) {
 
 const COACH_CONTRACT = 'Choose exactly five distinct eligible names from ownRoster.n. Return lineup:[5 names], pace:-1|0|1, emphasis:balanced|perimeter|post|rim, optional playFocus:auto|roll|pop|handoff|offball|post|isolation, defense:stay|help|drop|switch|switchAll|double|hedge|under|zone23|press, doubleTarget:opponentRoster.n (required for double, omit entirely otherwise), crash:balanced|crash|retreat, handler and secondary names on court, matchups:{opponentName:ownDefenderName} (all defenders distinct, or {}), timeoutRun/timeoutDeficit/timeoutCooldown nonnegative numbers, lateFoul boolean, optional playerTactics:{ownActiveName:{role:balanced|organize|spacer|cutter|roller|post,usage:low|normal|high,attackTarget?:opponentName,playbook?:array}}, reason short string. Only active players listed in playmakers may have a playbook of 2 to courtBrains[name].maxPlays distinct choices from roll, pop, handoff, offball, post, isolation. Omit playbook to follow the team playFocus. Traits and potentialSynergies are advisory: choose compatible players and normal supported tactics; the engine automatically checks actual on-court actions. No synergy instruction exists. Team rules are fixed and read-only. Free text is explanatory only; no unsupported tactical commands. Use eligibleOwnNames when present; six-foul last-player exception is enforced by the engine. Ejected players may never appear.';
 function coachPreference(style){
- const preferences={balanced:'均衡战术：从阵容和当前比赛机会自主选择进攻与防守。',space:'外线空间偏好：实际阵容具有足够投射与传球时优先拉开空间，依据防守和效率调整。',post:'内线偏好：实际阵容有低位和护筐优势时考虑内线优势，依据对手和效率调整。'};
+ const preferences={balanced:'均衡战术：从阵容和当前比赛机会自主选择进攻与防守。',space:'外线空间偏好：实际阵容具有足够投射与传球时优先拉开空间，依据防守和效率调整。',post:'内线偏好：实际阵容有低位和护筐优势时考虑内线优势，依据对手和效率调整。',defense:'防守优先：根据对手主要进攻威胁、队员防守能力及体力，在合法战术中选择；避免不必要的包夹失位。','twin-towers':'双塔偏好：阵容适合时安排两名内线，平衡护筐、篮板和外线机动性；遇到空间对手可调整。',creator:'组织核心驱动：优先具备传控与场上判断的球员，按实际防守选择发起方式。',star:'球星驱动：优先利用当场健康且有效率的核心，结合包夹出球和队友机会，并注意体能和犯规。'};
  return preferences[style??'balanced']??preferences.balanced;
 }
 export function createLLMCoach(config){
@@ -178,7 +178,9 @@ export function createLLMCoach(config){
  if(!['team-1','team-2','team-3','team-4'].includes(profile))throw configError('Invalid coach profile');
  const common=readFileSync(new URL('../agents/COACH.md',import.meta.url),'utf8');
  const role=readFileSync(new URL('../agents/'+profile+'.md',import.meta.url),'utf8');
- return view=>agent({task:'coach',view:Object.fromEntries(COACH_FIELDS.filter(k=>k in view).map(k=>[k,view[k]])),system:common+'\n'+role+'\n'+coachPreference(config.coachStyle)+'\n'+COACH_CONTRACT,validate:plan=>validatePlan(plan,view)});
+ const focusNames={offense:'进攻构建',defense:'防守布置',adaptability:'临场应变',stars:'巨星使用',teamwork:'团队融合',rotation:'轮换管理',morale:'稳定士气与合法暂停',clutch:'关键时刻'};
+ const focus=focusNames[config.coachFocus]?'\n总经理本阶段机动要求：优先加强'+focusNames[config.coachFocus]+'，由你根据场上情况通过合法计划执行，不改变球员能力。':'';
+ return view=>agent({task:'coach',view:Object.fromEntries(COACH_FIELDS.filter(k=>k in view).map(k=>[k,view[k]])),system:common+'\n'+role+'\n'+coachPreference(config.coachStyle)+focus+'\n'+COACH_CONTRACT,validate:plan=>validatePlan(plan,view)});
 }
 export function createLLMDraftAgent(config){
  const agent=createLLMAgent(config);

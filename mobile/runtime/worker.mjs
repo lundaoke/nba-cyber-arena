@@ -1,6 +1,8 @@
 import {database} from '../../src/data.mjs';
 import {synergyCatalog} from '../../src/traits.mjs';
 import {historicalCatalog} from '../../src/expedition.mjs';
+import {COACH_POOL,coachCard} from '../../src/expedition-coaches.mjs';
+import {COACH_ATTRIBUTES} from '../../src/coach-attributes.mjs';
 import {reviewMatch} from '../../src/expedition-scout.mjs';
 import {generateCustomPlayer, publicCustomPlayer, rollCustomTalent} from '../../src/custom-player.mjs';
 import {createSessions} from './sessions.mjs';
@@ -71,7 +73,7 @@ const initial=openStorage().then(async db=>{
       return {players:cards.map(p=>({...catalogItem(p),...avatarInfo(p.n)})),
         decades:[...new Set(cards.map(p=>p.decade).filter(Number.isFinite))].sort(),
         models:Object.keys(models).map(id=>({id,label:models[id].label,usingPlan:false})),
-        databaseNotice:database.notice,countryNotice:database.countryNotice,synergyCatalog:synergyCatalog()};
+        databaseNotice:database.notice,countryNotice:database.countryNotice,synergyCatalog:synergyCatalog(),coachPool:COACH_POOL.filter(c=>c.id!=='grandma').map(c=>coachCard(c.id)),coachAttributes:COACH_ATTRIBUTES};
     }
     if(path==='/api/mobile-model'&&method==='POST')return setModel(data);
     if(path==='/api/custom-players'&&method==='GET')

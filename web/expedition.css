@@ -346,3 +346,12 @@ dialog::backdrop{background:#070c0de0}
 }
 
 .boost-option{display:flex;align-items:center;gap:8px;white-space:normal}.boost-option input{width:auto;min-width:18px;height:18px;flex:none}
+.skills span{min-width:0;white-space:normal}.skills b{white-space:nowrap;font-size:clamp(13px,2.1vw,17px)}
+@media(max-width:420px){.skills{gap:4px 7px}.skills span{display:grid;gap:2px;text-align:center}.skills b{font-size:13px}}
+.exp-celebration{position:relative;margin:10px 0;padding:16px;border-radius:12px;text-align:center;overflow:hidden;border:1px solid #79674e;animation:result-in .45s ease-out both}
+.exp-celebration strong{display:block;font-size:clamp(25px,5vw,38px);font-weight:850}.exp-celebration span{display:block;margin-top:4px}
+.celebration-win{background:radial-gradient(ellipse at center,#5b411e,#26352b);color:#ffdd9d}.celebration-loss{background:linear-gradient(135deg,#382832,#1e2527);color:#e6b5b1;border-color:#805856}
+@keyframes result-in{from{transform:translateY(7px);opacity:.3}to{transform:translateY(0);opacity:1}}
+@keyframes legend-in{from{box-shadow:0 0 0 #ffb35b00;transform:scale(.99)}50%{box-shadow:0 0 18px #ffb35b40}to{box-shadow:0 0 0 #ffb35b00;transform:scale(1)}}
+.exp-pick.legend.reveal,.choices>.pick.legend.reveal{animation:legend-in .6s ease-out both}
+@media(prefers-reduced-motion:reduce){.exp-celebration,.exp-pick.legend.reveal,.choices>.pick.legend.reveal{animation:none}}

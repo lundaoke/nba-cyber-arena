@@ -46,7 +46,7 @@ export function buildSessions({srcPrefix='../../src/'}={}){
   // Keep the server's authorization checks for game actions. Desktop account
   // authorization is not a mobile provider. Only the supplied models are valid.
   parts.routes=parts.routes
-    .replaceAll("if(authPending&&config.seats.some(x=>planModelIds.has(x.model)))throw err('请先完成订阅授权',409);",'')
+    .replaceAll("if(authPending&&config.seats.some(x=>planModelIds.has(x.coachModel??x.model)))throw err('请先完成订阅授权',409);",'')
     .replaceAll('req.method','method')
     .replaceAll('await body(req)','input')
     .replaceAll('json(res,','reply(');

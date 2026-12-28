@@ -6,8 +6,8 @@ const cards=Object.values(database.players).map(p=>({...p,id:p.n}));
 test('qualitative bands preserve boundaries and missing values without disclosing numeric ability',()=>{
  for(const [value,label] of [[100,'顶尖'],[95,'顶尖'],[94,'精通'],[88,'精通'],[87,'优秀'],[80,'优秀'],[79,'良好'],[70,'良好'],[69,'一般'],[0,'一般'],[undefined,'未知'],[null,'未知'],[NaN,'未知'],[-1,'未知'],[101,'未知']])assert.equal(abilityLevel(value).label,label);
  const p={r:[97,81,88,55],d:[86,88,77,60],pass:99,reb:92};
- assert.equal(abilityTag(p,'three').label,'精通');
- assert.equal(abilityTag(p,'playmaking').label,'顶尖');
+ assert.equal(abilityTag(p,'three').label,'精通−');
+ assert.equal(abilityTag(p,'playmaking').label,'顶尖+');
  assert.equal(abilityTag(p,'rimProtection').label,'良好');
  assert.equal(abilityTag(p,'reb'),null);
  assert.equal(Object.keys(abilityTag(p,'three')).sort().join(','),'description,label,level,skillId,skillLabel');

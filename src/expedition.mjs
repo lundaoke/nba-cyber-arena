@@ -9,6 +9,7 @@ import { canCallPlays, courtBrain } from './playbook.mjs';
 import { normalizeRules } from './officiating.mjs';
 import { database } from './data.mjs';
 import { gameMvp,campaignMvp,openingEnergy } from './mode-awards.mjs';
+import { DIRECTIVE_FOCUS,waltonBoostRoster } from './coach-attributes.mjs';
 import { COACH_POOL,GM_DIRECTIVES,coachCard,defaultCoachId,createExpeditionCoach } from './expedition-coaches.mjs';
 import {newExpeditionChallenge,challengeOfferWeight,evaluateExpeditionChallenge,expeditionChallengeProgress,expeditionChallengeCatalog} from './expedition-challenges.mjs';
 export {expeditionChallengeProgress,expeditionChallengeCatalog};
@@ -64,7 +65,7 @@ function seatYear(season){const match=String(season).match(/^([0-9]{4})/);return
 function year(p){return p.yearEnd||seatYear(p.season)}
 function publicCard(p){
  const skills=p.r&&p.d?{rim:p.r[0],mid:p.r[1],three:p.r[2],post:p.r[3],pass:p.pass,reb:p.reb,perimeter:p.d[0],rimDefense:p.d[2]}:null;
- return {id:p.n,canonicalId:identity(p),name:p.cn||p.fullName||p.n,fullName:p.fullName||p.n,season:p.season,positions:p.pos,role:p.profile?.role||p.role||'',ageAtEvent:p.ageAtEvent??null,valueScore:p.valueScore??.5,skills,handle:p.handle,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,mirrorRole:p.mirrorRole??null,portraitId:p.portraitId??null}
+ return {id:p.n,canonicalId:identity(p),name:p.cn||p.fullName||p.n,fullName:p.fullName||p.n,season:p.season,positions:p.pos,role:p.profile?.role||p.role||'',ageAtEvent:p.ageAtEvent??null,valueScore:p.valueScore??.5,skills,handle:p.handle,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,mirrorRole:p.mirrorRole??null,portraitId:p.portraitId??null,coachPerk:p.coachPerk??null}
 }
 function validatePlayers(array,easter=false){
  const guest=array.filter(p=>p.n==='favor-lebron-michael-curry').length;
@@ -402,11 +403,12 @@ function mirrorGame(s,teams,pairs){
   real.mirrorRole='real';out[side][indices[side]]=f;
  }
  if(s.coachId==='grandma')for(const [side,t] of out.entries())for(const [i,p] of t.entries())if(identity(p)===identity(s.pool.Shaq)){
-  const multiplier=side===0?1.05:.90,q=clone(p),source=side===1?(teams[side].find(x=>identity(x)===identity(p))??p):p;
+  const multiplier=side===0?1.10:.90,q=clone(p),source=side===1?(teams[side].find(x=>identity(x)===identity(p))??p):p;
   for(const key of ['r','d'])q[key]=source[key].map(v=>Math.round(v*multiplier));
   for(const key of ['pass','handle','reb','draw','stam','recovery'])if(Number.isFinite(source[key])){const v=Math.round(source[key]*multiplier);q[key]=['stam','recovery'].includes(key)?Math.min(100,v):v;}
-  q.ft=Math.min(.99,source.ft*multiplier);q.w=clone(source.w);q.ratingNotice=(q.ratingNotice?q.ratingNotice+'；':'')+(side===0?'奶奶彩蛋：本场属性+5%':'奶奶彩蛋：对方奥尼尔本场属性-10%');t[i]=q;
+  q.ft=Math.min(.99,side===0?source.ft+.25:source.ft*multiplier);q.w=clone(source.w);q.ratingNotice=(q.ratingNotice?q.ratingNotice+'；':'')+(side===0?'奶奶彩蛋：本场属性+10%，罚球+25个百分点':'奶奶彩蛋：对方奥尼尔本场属性-10%');t[i]=q;
  }
+ if(s.coachId==='walton')out[0]=waltonBoostRoster(out[0],(s.seed^Math.imul(s.round+1,0x9e3779b9))>>>0);
  return out
 }
 function scheduleEvents(s){
@@ -577,10 +579,11 @@ export function expeditionView(s){
  const previews=op&&s.phase==='ready'?mirrorGame(s,[battleRoster(s),op.players],pairs):null;
  const preview=previews?previews[1].map(p=>boostedOpponent(p,aiBoost)):null;
  const scout=preview?scoutOpponent(preview,previews[0]):null;
+ if(previews)for(const p of own){const boosted=previews[0].find(x=>identity(x)===p.canonicalId&&x.coachPerk==='walton-role-boost');if(boosted)p.coachPerk=boosted.coachPerk;}
  const candidate=id=>({...publicCard(s.pool[id]),openingEnergy:openingEnergy(s.matches,s.pool[id],0,s.restBoost)});
  const ev=new Set(activeEvents(s).map(e=>e.id));for(const p of own){p.openingEnergy=openingEnergy(s.matches,s.pool[p.id],0,s.restBoost);if(ev.has('flu')&&p.id==='Jordan')p.openingEnergy=Math.min(65,p.openingEnergy);if(ev.has('hundred')&&p.id==='Wilt')p.openingEnergy=100;}
  if(s.phase==='ready')for(const p of own){const pair=pairs.find(x=>x.ownId===p.id);if(pair)p.mirrorRole=pair.trueSide===0?'real':'clone'}
- return {...(s.challenge?{challenge:expeditionChallengeProgress(s)}:{}),...(s.draftBudget?{draftBudget:draftBudgetView(s.draftBudget)}:{}),revision:s.revision,phase:s.phase,coach:s.coachId?coachCard(s.coachId):s.phase==='coach'?null:coachCard(defaultCoachId),coachOffer:(s.coachOffer??[]).map(coachCard),gmDirectives:GM_DIRECTIVES,directive:s.directive??'trust',giftedShaq:!!s.giftedShaq,seed:s.seed,engineVersion:s.engineVersion,difficulty:s.difficulty,poolPreset:poolPreset(s.poolPreset),round:s.round+1,
+ return {...(s.challenge?{challenge:expeditionChallengeProgress(s)}:{}),...(s.draftBudget?{draftBudget:draftBudgetView(s.draftBudget)}:{}),revision:s.revision,phase:s.phase,coach:s.coachId?coachCard(s.coachId,DIRECTIVE_FOCUS[s.directive??'trust']??null):s.phase==='coach'?null:coachCard(defaultCoachId),coachOffer:(s.coachOffer??[]).map(id=>coachCard(id)),gmDirectives:GM_DIRECTIVES,directive:s.directive??'trust',giftedShaq:!!s.giftedShaq,seed:s.seed,engineVersion:s.engineVersion,difficulty:s.difficulty,poolPreset:poolPreset(s.poolPreset),round:s.round+1,
   route:s.route.map((r,i)=>({index:i+1,kind:r.kind,label:r.hidden&&i>s.round?'隐藏挑战':r.kind==='boss'?s.bosses[r.bossId].name:r.season+' 最佳'+['','一','二','三'][r.tier]+'阵',hidden:!!r.hidden})),
   roster:own,rosterLimit:rosterLimit(s),seatRules:seatRules(s),minRoster:seatRules(s)?MIN_ROSTER:5,starterLossChance:starterLossChance(regularRound(s)),lossSeats:lossSeats(regularRound(s),10),cardGrades:CARD_GRADES,cardCopies:CARD_COPIES,potentialSynergies:potentialSynergies(s.roster.map(id=>s.pool[id])),synergyCatalog:synergyCatalog(),guest:s.guest?publicCard(s.guest):null,favorTriggered:s.favorTriggered,eliminated:s.eliminated.map(candidate),easterTriggered:s.easterTriggered,mainWon:s.mainWon,autoBench:[...s.autoBench],draftRound:s.draftRound,refreshes:s.refreshes,offer:s.offer.map(candidate),
   cards:clone(s.cards),restBoost:s.restBoost,shielded:s.shielded,realLock:s.realLock,mirrors:pairs,reward:[...s.reward],rewardKind:s.rewardKind,activeEvents:activeEvents(s),style:s.style,rules:s.rules,recruitOffer:s.recruitOffer?.map(candidate)??null,
@@ -669,7 +672,7 @@ function reviewView(s){
 function coachReport(s,result,teams){
  const plans=(result.decisions??[]).map(d=>d.plans?.[0]).filter(Boolean),name=id=>teams[0].find(p=>p.n===id)?.cn??id;
  const counts=key=>Object.fromEntries([...new Set(plans.map(p=>p[key]))].filter(Boolean).map(x=>[x,plans.filter(p=>p[key]===x).length]));
- return {coach:coachCard(s.coachId??defaultCoachId),directive:GM_DIRECTIVES.find(x=>x.id===(s.directive??'trust')),starters:plans[0]?.lineup.map(name)??[],decisions:plans.length,focuses:counts('playFocus'),defenses:counts('defense'),rotation:teams[0].map((p,i)=>({name:p.cn??p.n,seconds:result.seconds?.[0]?.[i]??0})).sort((a,b)=>b.seconds-a.seconds)};
+ return {coach:coachCard(s.coachId??defaultCoachId,DIRECTIVE_FOCUS[s.directive??'trust']??null),directive:GM_DIRECTIVES.find(x=>x.id===(s.directive??'trust')),starters:plans[0]?.lineup.map(name)??[],decisions:plans.length,focuses:counts('playFocus'),defenses:counts('defense'),rotation:teams[0].map((p,i)=>({name:p.cn??p.n,seconds:result.seconds?.[0]?.[i]??0})).sort((a,b)=>b.seconds-a.seconds)};
 }
 /** Pure state transition: caller commits returned copy with compare-and-swap. */
 export async function expeditionAction(previous,action,{runner=playGame}={}){

@@ -25,7 +25,7 @@ try{
    await page.locator('#exp-new').click();await page.locator('[data-act=hireCoach][data-id=sloan]').click();
    await page.locator('[data-act=draft][data-id=LeBron]').click();await page.locator('[data-act=draft][data-id="Nate Archibald"]').click();
    const card=page.locator('.exp-pick').filter({has:page.locator('[data-act=draft][data-id=McGrady]')});
-   await card.waitFor();const details=card.locator('.candidate-synergies');
+   await card.waitFor();assert.ok((await card.locator('.skills b').allTextContents()).every(x=>/^(顶尖|精通|优秀|良好|一般|未知)[+−]?$/.test(x)));assert.match(await card.locator('.exp-value').innerText(),/身价\s*3\.5/);const details=card.locator('.candidate-synergies');
    assert.match(await details.locator('summary').innerText(),/挡拆搭档/);
    await details.locator('summary').click();assert.equal(await details.evaluate(x=>x.open),true);
    assert.match(await details.innerText(),/勒布朗·詹姆斯/);assert.match(await details.innerText(),/同场/);

@@ -36,6 +36,14 @@ export function abilityLevel(value){
  if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>100)return LEVELS.at(-1);
  return LEVELS[BANDS.findIndex(floor=>value>=floor)];
 }
+// A qualitative sub-band does not expose the underlying estimated rating.
+export function abilityDisplay(value){
+ const base=abilityLevel(value),i=LEVELS.findIndex(x=>x.id===base.id);
+ if(i>=BANDS.length)return base;
+ const lo=BANDS[i],hi=i===0?100:BANDS[i-1]-1;
+ const modifier=value>=hi-1?'+':value<=lo+1?'−':'';
+ return {...base,modifier,label:base.label+modifier};
+}
 function gradeFor(p,skill){
  const explicit=p?.abilityLevels?.[skill.id];
  if(typeof explicit==='string'){return LEVELS.find(x=>x.id===explicit)??LEVELS.at(-1);}
@@ -44,7 +52,7 @@ function gradeFor(p,skill){
 const BAND_PROXY={elite:98,expert:91,excellent:84,good:75,ordinary:60};
 const proxyValue=(p,skill)=>p?.abilityLevels?BAND_PROXY[gradeFor(p,skill).id]:skill.get(p);
 export function abilityTag(p,id){
- const s=SKILLS.find(x=>x.id===id);if(!s)return null;const band=gradeFor(p,s);return {skillId:s.id,skillLabel:s.label,level:band.id,label:band.label,description:band.description};
+ const s=SKILLS.find(x=>x.id===id);if(!s)return null;const band=gradeFor(p,s),given=p?.abilityGrades?.[id];const display=[band.label,band.label+'+',band.label+'−'].includes(given)?given:typeof s.get(p)==='number'?abilityDisplay(s.get(p)).label:band.label;return {skillId:s.id,skillLabel:s.label,level:band.id,label:display,description:band.description};
 }
 // Role/skill filters are presentation-only; input must be engine's legal pool.
 export function filterPlayers(available,filters={},extraText=()=>[]){
