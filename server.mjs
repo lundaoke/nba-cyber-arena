@@ -369,6 +369,10 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
       if(req.headers.origin && req.headers.origin!=='http://'+req.headers.host)throw err('不允许跨站请求',403);
       if(!req.headers['content-type']?.startsWith('application/json'))throw err('需要 JSON 格式',415);
     }
+    if(req.method==='GET'&&path==='/license.txt'){
+      const content=readFileSync(new URL('./LICENSE',import.meta.url));
+      res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','X-Content-Type-Options':'nosniff'});res.end(content);return;
+    }
     if(req.method==='GET'&&assets.has(path)){
       const name=assets.get(path);
       const content=readFileSync(new URL('./web/'+name,import.meta.url));

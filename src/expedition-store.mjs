@@ -61,7 +61,7 @@ export function createExpeditionStore({directory=null,stock}={}){
   },
   create(input){
    const now=new Date().toISOString(),id=randomUUID();
-   const x={id,createdAt:now,updatedAt:now,state:createExpedition({seed:input.seed,difficulty:input.difficulty,rules:input.rules,stock,template:input.template,poolPreset:input.poolPreset,challenge:input.challenge})};
+   const x={id,createdAt:now,updatedAt:now,state:createExpedition({seed:input.seed,difficulty:input.difficulty,rules:input.rules,stock,template:input.template,poolPreset:input.poolPreset,challenge:input.challenge,opponentBoostEnabled:input.opponentBoostEnabled})};
    commit(x);return view(x)
   },
   get(id){return view(read(id))},

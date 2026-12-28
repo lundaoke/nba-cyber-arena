@@ -344,3 +344,5 @@ dialog::backdrop{background:#070c0de0}
  .exp-pick .pick-buttons{grid-row:1;grid-column:2}
  .exp-pick .candidate-synergies{grid-row:4;grid-column:1/-1}
 }
+
+.boost-option{display:flex;align-items:center;gap:8px;white-space:normal}.boost-option input{width:auto;min-width:18px;height:18px;flex:none}

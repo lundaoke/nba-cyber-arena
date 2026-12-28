@@ -40,5 +40,5 @@ test('grandma hires a gifted Shaq, early Boss historical reserves, own +5%, late
  for(let i=0;i<11;i++){s=await act(s,'play',{}, {runner:fake});while(s.phase==='reward')s=await act(s,'reward',{card:s.reward[0]})}
  assert.equal(s.round,11);const overlap=expeditionView(s).mirrors.find(p=>p.ownId==='Shaq');assert.equal(overlap.trueSide,0);assert.equal(overlap.forcedByCoach,true);
  let actual;s=await act(s,'play',{}, {runner:async args=>{actual=args.teams;return fake(args)}});const own=actual[0].find(p=>p.n==='Shaq'),other=actual[1].find(p=>identity(p)===identity(own));assert.equal(own.r[0],Math.round(base.r[0]*1.05));assert.equal(other.mirrorRole,'clone');
- assert.equal(other.r[0],Math.round(Math.round(base.r[0]*.90)*1.05));assert.ok(other.r[0]<own.r[0]);assert.deepEqual(s.pool.Shaq,base);
+ assert.equal(other.r[0],Math.round(base.r[0]*.90));assert.ok(other.r[0]<own.r[0]);assert.deepEqual(s.pool.Shaq,base);
 });

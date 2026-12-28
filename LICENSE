@@ -1,0 +1,82 @@
+NBA Cyber Arena — Source-Available Personal Use License, Version 1.0
+NBA赛博斗蛐蛐 源码可用个人使用许可 v1.0
+
+Copyright © 2026 NBA Cyber Arena's respective copyright holders.
+项目维护者 / Project maintainer: lundaoke
+All rights reserved except as expressly granted below.
+
+中文条款
+
+1. 适用范围
+本许可仅适用于本仓库中由项目著作权人有权授权的原创程序、文档、游戏规则及素材（以下称“本项目材料”），不包括另有独立许可的第三方代码、依赖、素材或其他权利。本许可不属于 OSI 认可的开源软件许可。
+
+2. 允许的行为
+在遵守本许可的前提下，任何人可以免费查看源码、学习和研究、下载源码，在个人设备上为非商业目的运行、编译、测试和修改本项目。可在 GitHub 上保留源码分支或 fork、提出问题和提交改进建议；公开分享本项目源码或其修改版本时，必须保留本许可、原著作权声明及来源说明，明确标注修改，不得移除第三方声明或扩大本许可所授予的权利。
+个人可以免费安装、使用维护者发布的未经修改的官方应用，也可以将官方发布链接或原封不动的官方安装包分享给朋友供个人非商业娱乐。禁止以官方名义发布未经授权的版本。
+
+3. 未经书面授权不得进行的行为
+不得将本项目材料或其改编版本直接整合到其他产品、游戏或服务中供他人使用；不得以改名、换皮、重打包等方式发布衍生可玩版本；不得公开分发非官方的可执行文件、安装包、APK、网页服务或其他可供第三方操作的部署版本，亦不得通过镜像、应用商店、云服务等途径将上述版本提供给他人。前述官方安装包的私人非商业分享不受此限制。
+不得销售、出租、收费授权、商业托管、广告变现、提供收费服务或以其他商业目的使用本项目材料。需要上述用途，请通过项目维护者联系有权授权的著作权人，取得事先书面许可。
+这些限制不妨碍适用法律规定不可排除的权利，也不限制 GitHub 服务条款依法授予用户的站内查看或 fork 权利。
+
+4. 第三方权利及独立成果
+第三方依赖适用各自许可证，本许可不得覆盖或限制其独立授权。NBA、球队和球员相关名称、商标、肖像及其他可能受保护的内容不属于本许可授予的相关权利；本项目是非官方个人娱乐项目，不表示与 NBA、球队或球员存在赞助、许可或合作关系。贡献者对其有权提交的原创贡献以本许可授权，原有权利归属不因提交而自动转移。独立创作且不使用本项目受保护表达的成果不受本许可限制。
+
+5. 终止与责任
+违反本许可时，本许可所授予的权利终止；修复违规行为不当然恢复授权。依法不能排除的权利不受影响。本项目按现状提供，不保证适销性、特定用途适用性、准确性或不中断运行。在适用法律允许的范围内，著作权人和贡献者不对使用本项目而产生的损失承担责任。
+
+6. 其他
+未明确授予的权利均保留；有权授权的著作权人可另行书面许可。本许可不撤销已依法有效取得的既有许可，也不限制法律规定的例外。中英文如有歧义，以中文条款为准。
+
+English terms
+
+1. Scope. This license covers only the original software, documentation, game
+rules and assets in this repository that their copyright holders are entitled
+to license (the Project Materials). It does not cover independently licensed
+third-party code, dependencies, assets, or other rights. This is a
+source-available license, not an OSI-approved open-source license.
+
+2. Permissions. Subject to these terms, anyone may inspect, study, download,
+run, build, test and modify the Project Materials on personal devices for
+noncommercial purposes without payment. Source-only GitHub forks, issue
+reports and proposed improvements are permitted. Public source copies,
+including modified copies, must retain these terms, copyright and provenance
+notices, identify changes, and preserve applicable third-party notices; they
+must not purport to grant additional rights. Individuals may install and
+personally enjoy unmodified official releases free of charge, share official
+release links, and privately share unchanged official installer files with
+friends for personal noncommercial recreation. Do not present unauthorized
+versions as official.
+
+3. Restrictions. Prior written authorization is required to incorporate the
+Project Materials or modifications into another product, game or service for
+others to use; distribute a playable derivative, including rebranded,
+reskinned or repackaged versions; or make unofficial executables, installers,
+APKs, web deployments or other playable versions available to third parties,
+including through mirrors, app stores or hosted services. The private
+noncommercial sharing of unchanged official installers described above is
+permitted. Selling, renting, charging license or service fees, commercial
+hosting, advertising monetization, or other commercial use is not permitted
+without prior written authorization from the relevant copyright holder.
+Contact the maintainer for permission. This does not restrict mandatory legal
+exceptions or GitHub's applicable on-platform viewing and forking rights.
+
+4. Third-party rights and independent work. Independently licensed dependencies
+remain under their own terms. This license grants no rights in NBA, team or
+player names, trademarks, likenesses or other third-party protected material;
+the project is unofficial and does not imply endorsement or affiliation.
+Contributors license their own authorized contributions on these terms without
+automatically assigning ownership. Independently created work that does not
+use protected expression from the Project Materials is not restricted.
+
+5. Termination and disclaimer. The granted permissions terminate upon breach;
+correcting a breach does not automatically reinstate them. Mandatory rights
+remain intact. The Project Materials are supplied as available, without
+guarantees of merchantability, fitness for a specific purpose, accuracy or
+uninterrupted operation. To the extent the law permits, copyright holders and
+contributors are not liable for loss resulting from use.
+
+6. Remaining rights. All rights not explicitly granted are reserved. The
+relevant holders may grant separate written permission. Existing valid licenses
+and statutory exceptions are not revoked. The Chinese terms control in the
+event of inconsistency.

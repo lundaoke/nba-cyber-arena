@@ -218,7 +218,7 @@ test('late identity mirror uses distinct IDs, preserves legend roster, optional 
  s=await act(s,'play',{}, {runner:async args=>{match=args.teams;return fake(0,1)(args)}});
  assert.equal(s.cards.real,0);assert.equal(s.phase,'won');const r=match[0].find(p=>p.n==='Jordan'),c=match[1].find(p=>identity(p)===identity(r));
  assert.equal(r.mirrorRole,'real');assert.equal(c.mirrorRole,'clone');assert.notEqual(c.n,r.n);assert.equal(c.portraitId,'Jordan');
- for(let i=0;i<4;i++)assert.ok([.95,1.05].some(f=>Math.round(Math.round(r.r[i]*f)*1.05)===c.r[i]));
+ for(let i=0;i<4;i++)assert.ok([.95,1.05].some(f=>Math.round(r.r[i]*f)===c.r[i]));
  assert.deepEqual(s.pool.Jordan,original);assert.equal(new Set(match.flat().map(p=>p.n)).size,match.flat().length);
 });
 test('Wilt event restores maximum opening energy and endurance without mutating player data',async()=>{
@@ -375,8 +375,8 @@ test('three temporary signings depart one at a time, never enter revival or cons
  const review=await finishLive(pending);assert.equal(review.autoBench.length,2);
  const after=await act(review,'reviewContinue');assert.deepEqual(after.autoBench,review.autoBench);
 });
-test('streak boost is frozen before tip, capped, resets on defeat and never edits cards',async()=>{
- let s=await addSignings(await draft(123),2);
+test('opt-in streak boost is frozen before tip, capped, resets on defeat and never edits cards',async()=>{
+ let s=await addSignings(await draft(123),2);s.opponentBoostEnabled=true;
  const original=structuredClone(s.pool);
  for(const [i,expected] of [0,0,0,0,1,2,3,4,5,5,0,1].entries()){
   const v=expeditionView(s);assert.equal(v.aiBoost,expected);

@@ -97,3 +97,21 @@ test('candidate hints list only its distinct eligible partners and omit removed 
  assert.deepEqual(candidatePairings(candidate,other,defs),[]);
  assert.deepEqual(candidatePairings({...candidate,canonicalId:'roller'},[roller],defs),[]);
 });
+
+test('default disables opponent attribute boosts at every difficulty; explicit opt-in alone enables streak',async()=>{
+ for(const difficulty of ['easy','normal','hard']){
+  let s=createExpedition({seed:42,difficulty});
+  assert.equal(s.opponentBoostEnabled,false);
+  s=await act(s,'hireCoach',{id:s.coachOffer.find(c=>c!=='grandma')});
+  while(s.phase==='draft')s=await act(s,'draft',{id:s.offer[0]});
+  for(let round=0;round<5;round++)s=await claim(await settle(s,0,2));
+  const view=expeditionView(s),op=s.opponent.players[0];
+  assert.equal(view.aiBoost,0);assert.equal(view.opponentBoostEnabled,false);assert.equal(view.opponent.players[0].skills.three,op.r[2]);
+  const saved=JSON.parse(JSON.stringify(s));delete saved.opponentBoostEnabled;assert.equal(expeditionView(saved).aiBoost,0);
+  const enhanced={...s,opponentBoostEnabled:true},v=expeditionView(enhanced);
+  assert.equal(v.aiBoost,2);assert.equal(v.opponent.players[0].skills.three,Math.round(op.r[2]*1.02));
+  const live=await act(s,'liveStart');assert.equal(live.live.match.aiBoost,0);assert.equal(live.live.match.teams[1][0].r[2],op.r[2]);
+ }
+ assert.throws(()=>createExpedition({seed:42,opponentBoostEnabled:'true'}),/无效的对手强化/);
+ assert.equal(createExpedition({seed:42,opponentBoostEnabled:true}).opponentBoostEnabled,true);
+});

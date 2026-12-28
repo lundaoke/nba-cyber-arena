@@ -228,9 +228,10 @@ export function expeditionPoolOptions(stock=database.players){
   templates:expeditionTemplates(stock,preset.id)
  }));
 }
-export function createExpedition({seed,difficulty='normal',stock=database.players,rules,template=null,poolPreset:requestedPool='all',challenge:requestedChallenge=null}={}){
+export function createExpedition({seed,difficulty='normal',stock=database.players,rules,template=null,poolPreset:requestedPool='all',challenge:requestedChallenge=null,opponentBoostEnabled=false}={}){
  insist(Number.isInteger(seed)&&seed>0&&seed<=0xffffffff,'随机种子须为正32位整数');
  insist(['easy','normal','hard'].includes(difficulty),'未知难度');
+ insist(typeof opponentBoostEnabled==='boolean','无效的对手强化设置');
  const preset=poolPreset(requestedPool);
  const challenge=newExpeditionChallenge(requestedChallenge);
  const pool=makePool(stock);
@@ -238,7 +239,7 @@ export function createExpedition({seed,difficulty='normal',stock=database.player
  for(const boss of historical.teams)for(const id of [...boss.members,...boss.reserves]){
   insist(pool[id],'历史阵容球员缺失：'+id);locked.add(identity(pool[id]));
  }
- const s={schema:EXPEDITION_VERSION,engineVersion:MODEL_VERSION,seed,random:seed,difficulty,rules:normalizeRules(rules),revision:0,phase:'coach',coachId:null,coachOffer:[],directive:'trust',giftedShaq:false,
+ const s={schema:EXPEDITION_VERSION,engineVersion:MODEL_VERSION,seed,random:seed,difficulty,opponentBoostEnabled,rules:normalizeRules(rules),revision:0,phase:'coach',coachId:null,coachOffer:[],directive:'trust',giftedShaq:false,
   pool,poolPreset:preset.id,locked:[...locked],roster:[],rosterLimit:MAX_ROSTER,autoBench:[],draftOrder:'legend-first',coreSlot:null,draftRound:0,refreshes:3,offer:[],cards:{recruit:0,refresh:0,summon:0,revive:0,shield:0,scout:0,real:0,rest:0,seat:0},shielded:null,realLock:null,restBoost:0,eliminated:[],easterTriggered:false,favorTriggered:false,guest:null,events:{flu:{scheduled:null,used:false},death:{pending:false,used:false},used:[]},mainWon:false,round:0,
   route:[],bosses:{},opponent:null,matches:[],reward:[],rewardKind:null,rewardQueue:[],recruitOffer:null,style:'balanced',lastNotice:null};
  if(challenge)s.challenge=challenge;
@@ -585,7 +586,7 @@ export function expeditionView(s){
   cards:clone(s.cards),restBoost:s.restBoost,shielded:s.shielded,realLock:s.realLock,mirrors:pairs,reward:[...s.reward],rewardKind:s.rewardKind,activeEvents:activeEvents(s),style:s.style,rules:s.rules,recruitOffer:s.recruitOffer?.map(candidate)??null,
   top15:s.top15??[],starRound:starRound(s),draftedStar:s.draftedStar??null,draftPath:draftPath(s),coreSlot:s.coreSlot??s.template?.slot??null,singleRefreshes:singleRefreshes(s),
   template:s.template?publicCard(s.pool[s.template.id]):null,draftSlot:s.phase==='draft'?draftSlot(s):null,
-  live:liveView(s.live),review:s.phase==='review'?reviewView(s):null,aiBoost,
+  live:liveView(s.live),review:s.phase==='review'?reviewView(s):null,aiBoost,opponentBoostEnabled:s.opponentBoostEnabled===true,
   postOffer:s.postOffer?.map(candidate)??null,canSummon:canSummon(s),scout,
   opponent:op?{...op,players:op.players.map((p,i)=>preview?{...publicCard(preview[i]),id:p.n}:publicCard(p))}:null,lastNotice:s.lastNotice,
   campaignMvp:campaignMvp(s.matches),matches:s.matches.map((m,i)=>({index:i,round:m.round,opponent:m.opponent,score:m.result.score,winner:m.result.winner,seed:m.result.seed,teamStats:m.teamStats,mvp:m.mvp,coachReport:m.coachReport,scoutingReview:m.scoutingReview??reviewMatch(m),events:m.events,eliminated:m.eliminated,eliminatedPlayers:m.eliminatedPlayers,seatLoss:m.seatLoss,departed:m.departed,aiBoost:m.aiBoost,hidden:m.hidden,...(m.challengeEvidence?{challengeEvidence:clone(m.challengeEvidence)}:{})}))};
@@ -616,6 +617,7 @@ function matchOptions(s,match){
 }
 // Only victories starting with the fourth regular game build the next boost.
 function opponentBoost(s){
+ if(s.opponentBoostEnabled!==true)return 0;
  let regular=0,bonus=0;
  for(const m of s.matches){
   if(!m.hidden)regular++;

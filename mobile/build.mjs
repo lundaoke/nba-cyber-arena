@@ -22,6 +22,7 @@ function before(source,anchor){
 // Do not copy the project tree, user models, personal photos or data-local.
 rmSync(out,{recursive:true,force:true});
 mkdirSync(join(out,'avatars'),{recursive:true});
+copyFileSync(join(root,'LICENSE'),join(out,'license.txt'));
 const avatars=createLocalAvatars(join(out,'avatars'),database.players,null,join(root,'data/portraits'));
 const portraits=Object.create(null);
 for(const id of Object.keys(database.players)){
