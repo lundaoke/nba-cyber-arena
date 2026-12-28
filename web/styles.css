@@ -726,3 +726,5 @@ td .avatar-name{vertical-align:middle}
 #home .mode-copy{gap:2px}
 @media(min-width:850px){#home .mode-entry{min-height:178px}}
 @media(max-width:600px){#home .mode-entry{min-height:78px;padding:10px 12px}#home .home-heading{margin-bottom:10px}.app-help-trigger{font-size:13px;min-height:40px;padding:6px 9px}.masthead>div:nth-child(2){min-width:0}}
+
+.sfx-toggle{min-width:40px!important;width:auto!important;padding:7px!important;flex-shrink:0;font-size:1rem;line-height:1.15}.masthead .sfx-toggle{margin-inline-start:auto}.masthead .sfx-toggle+.app-help-trigger{margin-inline-start:0}.match-mvp span{overflow-wrap:anywhere}

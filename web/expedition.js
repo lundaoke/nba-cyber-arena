@@ -1,3 +1,4 @@
+import {initSound,soundEffect} from './sound-ui.js';
 import {visibleTraits,pairingOptions,candidatePairings,abilityDisplay} from './scouting.js';
 import {avatarMarkup,installAvatarFallback} from './avatar-ui.js';
 const $=id=>document.getElementById(id);
@@ -13,7 +14,7 @@ const skills={rim:'篮下',mid:'中投',three:'三分',post:'低位',pass:'传�
 const phaseName=p=>({coach:'签约教练',draft:'开局选秀',ready:'赛前调整',live:'比赛中',review:'终场技术统计',postgame:'赛后奖励',conquest:'胜者夺将',reward:'领取奖励',won:'征途通关',lost:'征途结束'}[p]??p);
 const difficulty={easy:'轻松',normal:'标准',hard:'挑战'};
 let celebrationKey='',revealKey='',revealCards=false,deferred=false,state=null,busy=false,catalog=new Map(),byCanonical=new Map();
-const dialog=$('exp-dialog');
+const dialog=$('exp-dialog');initSound();
 let templates=[],poolOptions=[],challenges=[];
 
 function challengeDescription(c){
@@ -424,7 +425,7 @@ function boxScore(m){
   return [labels[t],statTable(['球员','分','板','助','时间','投篮','三分','罚球','断','帽','失误','犯规','+/-'],rows)];
  });
  const a=m.mvp;
- const mvp=a?'<div class="match-mvp"><b>MVP</b> '+esc(a.name)+' <span>'+a.points+' 分　'+a.rebounds+' 篮板　'+a.assists+' 助攻</span></div>':'';
+ const mvp=a?'<div class="match-mvp"><b>MVP · '+(a.side===0?'我方':'对方')+'</b> '+esc(a.name)+' <span>'+esc([a.points+' 分',a.rebounds+' 篮板',a.assists+' 助攻',a.steals+' 抢断',a.blocks+' 盖帽',a.turnovers+' 失误','投篮 '+a.fgm+'/'+a.fga,...(Number.isFinite(a.tpa)?['三分 '+a.tpm+'/'+a.tpa,'罚球 '+a.ftm+'/'+a.fta]:[]),'时间 '+elapsed(a.seconds??0)].join(' · '))+'</span></div>':'';
  return '<div class="review">'+scorePanel(m.opponent,m.quarters,true)+(m.aiBoost?'<small class="note">对手能力 +'+m.aiBoost+'%</small>':'')+mvp+statTabs([['球队对比',totals],...teams])+'</div>';
 }
 async function replay(index){
@@ -452,7 +453,7 @@ function liveBoard(){
  '<rect width="680" height="360" fill="url(#wood)"/><g fill="none" stroke="#ddc6a574" stroke-width="2"><rect x="16" y="15" width="648" height="330"/><path d="M340 15V345"/><circle cx="340" cy="180" r="44"/>'+half+'<g transform="translate(680 0) scale(-1 1)">'+half+'</g></g>'+
  Array.from({length:10},(_,i)=>'<g id="dot'+i+'"><title></title><circle r="16" fill="'+(i<5?'#ffbd69':'#79d5d4')+'" stroke="#131b1b" stroke-width="3"/><text y="6" text-anchor="middle">'+(i%5+1)+'</text></g>').join('')+
  '<circle id="ball" r="10" fill="#ff793a" stroke="white" stroke-width="2"/></svg>'+
- '<div id="call"></div></section><div class="actions controls">'+button('暂停','pause')+
+ '<div id="tactic-read" aria-label="实际战术示意"></div><div id="call"></div></section><div class="actions controls">'+button('暂停','pause')+
  '<select id="speed" aria-label="播放速度">'+[1,2,4,8].map(v=>'<option value="'+v+'">'+v+'×</option>').join('')+'</select>'+
  directives()+button('快进完成本节','finish')+'</div><small class="note" id="order"></small>';
 }
@@ -466,44 +467,67 @@ function describe(f,e){
  return name+' '+(e.reason??({buzzer:'节末',to:e.steal?'被抢断':'失误',orb:'进攻篮板',drb:'防守篮板',foul:'犯规',offfoul:'进攻犯规'}[e.event]??'回合结束'));
 }
 const spots=[[405,180],[510,60],[572,300],[516,245],[553,143]];
+const tactics={roll:'挡拆顺下',pop:'挡拆外弹',handoff:'手递手',offball:'无球掩护',post:'低位进攻',isolation:'持球单打',transition:'转换进攻'};
+const defenses={double:'包夹',switch:'换防',switchAll:'全面换防',hedge:'延误回位',under:'绕下掩护',drop:'沉退',help:'协防',zone23:'2–3联防',press:'紧逼',stay:'原位盯防'};
+function traceLabel(line){const i=line.indexOf(':');if(i<0)return line;const key=line.slice(0,i),v=line.slice(i+1);return key+'：'+(key==='战术'?tactics[v]??v:key==='防守回应'?defenses[v]??v:state.live.names[v]??v);}
 function animateFrame(f,t,b){
- const progress=Math.min(1,t*1.32);
- const e=f.events?.findLast(x=>x.event==='shot')??f.events?.[0];
- const side=f.team,flip=x=>side?680-x:x;
- const direction=side?-1:1;
- const lineup=f.lineup?.[side]??[];
- const shooter=Math.max(0,lineup.indexOf(e?.p));
- const handler=Math.max(0,lineup.indexOf(e?.handler));
- const shot=e?.event==='shot';
- const points=spots.map(([x,y],i)=>{
-  if(i===shooter&&shot){
-   x=({'三分':e.subtype.includes('底角')?597:423,'突破/篮下':596,'低位':574,'中距离':506})[e.type]??x;
-   y=e.subtype.includes('底角')?32:e.type==='三分'?126:e.type==='中距离'?191:185;
-  }
-  return [flip(x),y];
- });
- const tween=Math.min(1,progress*1.85),ease=tween*tween*(3-2*tween);
+ const progress=Math.min(1,t);
+ const e=f.events?.findLast(x=>x.event==='shot')??f.events?.find(x=>x.trace?.length)??f.events?.[0];
+ const side=f.team,flip=x=>side?680-x:x,direction=side?-1:1;
+ const lineup=f.lineup?.[side]??[],opposing=f.lineup?.[1-side]??[];
+ const trace=e?.trace??[],hunter=trace.find(x=>x.startsWith('持球:'))?.slice(3)??e?.handler;
+ const shooter=Math.max(0,lineup.indexOf(e?.p)),handler=Math.max(0,lineup.indexOf(hunter));
+ const partnerId=e?.screener??trace.find(x=>x.startsWith('参与者:'))?.slice(4),partner=lineup.indexOf(partnerId);
+ const receiver=lineup.indexOf(e?.receiver??e?.p),action=e?.tactic,shot=e?.event==='shot';
+ const base=spots.map(x=>[...x]),play=base.map(x=>[...x]),finish=base.map(x=>[...x]);
+ // Schematic positions are not tracking data; use the actual chosen play,
+ // participant, defender, helper and receiver, not a fabricated outcome.
+ if(partner>=0&&partner!==handler){
+  const [hx,hy]=base[handler];
+  if(['roll','pop','handoff','offball'].includes(action)){
+   play[partner]=[Math.min(565,hx+38),Math.max(40,Math.min(318,hy+(hy<180?32:-32)))];
+   finish[partner]=action==='roll'?[578,180]:action==='pop'?[466,70]:action==='offball'?[540,305]:[490,145];
+  }else if(action==='post'){play[partner]=[565,205];finish[partner]=[576,195];}
+ }
+ if(action==='transition')for(let i=0;i<5;i++){play[i]=[base[i][0]+(i===handler?34:12),base[i][1]];finish[i]=play[i];}
+ if(action==='isolation'){play[handler]=[Math.min(530,base[handler][0]+38),base[handler][1]];finish[handler]=play[handler];}
+ if(shot){
+  finish[shooter]=[({'三分':e.subtype.includes('底角')?597:423,'突破/篮下':596,'低位':574,'中距离':506})[e.type]??finish[shooter][0],e.subtype.includes('底角')?32:e.type==='三分'?126:e.type==='中距离'?191:185];
+ }
+ const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+ const attackPoint=i=>progress<.23?base[i]:progress<.55?lerp(base[i],play[i],smooth((progress-.23)/.32)):lerp(play[i],finish[i],smooth((progress-.55)/.23));
  for(let i=0;i<10;i++){
   const j=i%5,defending=(i<5?0:1)!==side;
-  const [tx,ty]=points[j],end=[tx+(defending?direction*39:0),ty+(defending?(ty<180?23:-23):0)];
+  let mark=j;
+  if(defending&&progress>.42){
+   if(opposing[j]===e?.helper)mark=handler;
+   else if(opposing[j]===e?.def)mark=shot?shooter:handler;
+   else if(opposing[j]===e?.switchFrom&&partner>=0)mark=partner;
+   else if(opposing[j]===e?.switchTo)mark=handler;
+  }
+  const [px,py]=attackPoint(mark),distance=defending?(e?.contest==='强扰'?23:e?.contest==='空位'?58:39):0;
+  const end=[flip(px)+(defending?direction*distance:0),py+(defending?(py<180?16:-16):0)];
   const start=b.previous[i]??[flip((defending?286:115)+j*29),51+j*62];
-  const lane=(defending?23:-23)*Math.sin(Math.PI*tween);
-  const x=start[0]+(end[0]-start[0])*ease,y=start[1]+(end[1]-start[1])*ease+lane;
+  const [x,y]=progress<.23?lerp(start,end,smooth(progress/.23)):end;
   if(f.lineup){
    if(b.frame!==f)$('dot'+i).firstElementChild.textContent=state.live.names[f.lineup[Math.floor(i/5)][j]];
    $('dot'+i).setAttribute('transform','translate('+x+' '+y+')');
    b.current[i]=[x,y];
   }
  }
- const h=b.current[side*5+handler],p=b.current[side*5+shooter];
+ const h=b.current[side*5+handler],p=b.current[side*5+(receiver>=0?receiver:shooter)];
  if(h&&p&&f.lineup){
-  const pass=Math.min(1,Math.max(0,(progress-.3)*5)),flight=shot?Math.min(1,Math.max(0,(progress-.53)/.36)):0;
+  const pass=receiver>=0&&receiver!==handler?smooth((progress-.55)/.18):0,flight=shot?smooth((progress-.77)/.17):0;
   const sx=h[0]+(p[0]-h[0])*pass+direction*13,sy=h[1]+(p[1]-h[1])*pass-10;
-  const x=sx+(flip(e.made?626:606)-sx)*flight;
-  const y=sy+((e.made?180:209)-sy)*flight-Math.min(64,sy*.6)*4*flight*(1-flight);
-  $('ball').setAttribute('cx',x);$('ball').setAttribute('cy',y);
+  $('ball').setAttribute('cx',sx+(flip(e?.made?626:606)-sx)*flight);
+  $('ball').setAttribute('cy',sy+((e?.made?180:209)-sy)*flight-Math.min(64,sy*.6)*4*flight*(1-flight));
  }
+ const stage=progress<.23?0:progress<.43?1:progress<.57?2:progress<.77?3:4;
+ const stages=[trace.slice(0,2),trace.slice(2,4),trace.slice(4,6),trace.slice(6,8),trace.slice(7,9)];
+ const tacticRead=$('tactic-read');
+ if(tacticRead){const caption=trace.length?['推进','战术执行','防守回应','机会选择','出手'][stage]+' · '+stages[stage].map(traceLabel).join('　'):'';if(tacticRead.textContent!==caption)tacticRead.textContent=caption;}
  b.scored=progress>=.89||!f.before;
+ if(b.scored&&f.before&&b.soundFrame!==f&&f.score.some((v,i)=>v>f.before[i])){b.soundFrame=f;soundEffect('score');}
  const score=b.scored?f.score:f.before;
  $('score-a').textContent=score[0];$('score-b').textContent=score[1];
  $('game-clock').textContent=clock({q:f.q,clock:f.start==null?f.clock:Math.round(f.start+(f.clock-f.start)*progress)}).replace('　',' ');
@@ -532,7 +556,7 @@ function tick(now){
  const b=playback;if(!b)return;
  if(!b.paused&&!dialog.open&&!document.hidden)b.elapsed+=Math.min(100,now-(b.last??now))*playbackSpeed;
  b.last=now;
- const f=state.live.frames[b.index],duration=f.lineup?1450:850;
+ const f=state.live.frames[b.index],duration=f.lineup?(f.events?.some(e=>e.trace?.length)?2400:1450):850;
  if(!b.paused||!b.current.length)animateFrame(f,Math.min(1,b.elapsed/duration),b);
  if(b.elapsed>=duration){
   b.previous=b.current.slice();b.elapsed=0;b.index++;b.frame=null;b.scored=false;
@@ -552,11 +576,12 @@ async function advance(fast){
 async function action(type,extra={},segment=false){
  if(busy)return;
  error(null);busy=true;
- const swapping=type==='refreshOne';
+ const swapping=type==='refreshOne',oldMatchCount=state.matches.length,wasStar=state.starRound;
  const previous=swapping?(state.postOffer??state.recruitOffer??state.offer).find(p=>p.id===extra.id):null;
  const slot=swapping?[...document.querySelectorAll('[data-act=refreshOne]')].findIndex(b=>b.dataset.id===extra.id):-1;
  try{
   state=await api('/api/expeditions/'+state.id+'/action',{type,revision:state.revision,...extra});
+  if(state.matches.length>oldMatchCount)soundEffect(state.matches.at(-1).winner===0?'win':'loss');else if(type==='draft')soundEffect(wasStar?'legend':'pick');else if(['hireCoach','refreshOne','refresh','postPick','postCard','conquestClaim','train'].includes(type))soundEffect('pick');
   if(!state.recruitOffer)deferred=false;
   if(!segment||state.phase!=='live'||state.live.intermission){
    render();

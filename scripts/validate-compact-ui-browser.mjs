@@ -24,6 +24,7 @@ try{
   const closed=async loc=>assert.equal(await loc.evaluate(e=>e.open),false);
   try{
    await page.goto(base+'/');
+   const mute=page.locator('[data-sound-toggle]');await mute.click();assert.equal(await mute.getAttribute('aria-pressed'),'false');
    await page.locator('#arena-help').click();
    assert.match(await page.locator('#scout-dialog-body').innerText(),/三种玩法|经理与教练/);
    await page.locator('#scout-dialog button').click();
@@ -45,6 +46,7 @@ try{
    assert.match(await page.locator('#historical-preview').innerText(),/不同阵容/);await fit();
    // View campaign help and walk into a real game.
    await page.goto(base+(mobile?'/expedition.html':'/expedition'));
+   assert.equal(await page.locator('[data-sound-toggle]').getAttribute('aria-pressed'),'false');
    await page.locator('.exp-head [data-act=help]').click();
    assert.match(await page.locator('#exp-detail').innerText(),/三心与系列赛|奖励与夺将/);
    await page.locator('#exp-dialog [data-act=close]').click();
@@ -74,6 +76,7 @@ try{
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('系列内疲劳；对手结束后'));
    await fit();
    const play=page.locator('[data-act=play]');await play.click();
+   await page.waitForFunction(()=>!!document.querySelector('#tactic-read')?.textContent.match(/推进|战术执行|防守回应|机会选择|出手/));
    for(let i=0;i<45;i++){
     const review=page.locator('[data-act=reviewContinue]');
     if(await review.isVisible())break;
@@ -85,6 +88,7 @@ try{
    assert.match(await page.locator('[data-act=reviewContinue]').innerText(),/结束本轮/);
    assert.ok(await page.locator('[data-act=reviewContinue]').evaluate(e=>e.getBoundingClientRect().top<document.querySelector('.box-score').getBoundingClientRect().top));
    assert.equal(await page.locator('.heart-icons').getAttribute('aria-label'),'3 / 3 颗心');
+   assert.match(await page.locator('.match-mvp').innerText(),/抢断.*盖帽.*投篮.*三分.*罚球.*时间/s);
    const rec=page.locator('.review-insights').first();await closed(rec);await rec.locator('summary').click();
    assert.ok(await rec.locator('.insight').count()>0);await fit();
    await page.locator('[data-act=reviewContinue]').click();await page.locator('[data-act=postCard]').waitFor();

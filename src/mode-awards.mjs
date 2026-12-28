@@ -5,7 +5,7 @@ const impact=p=>num(p.pts)+.4*num(p.fgm)-.7*num(p.fga)-.4*(num(p.fta)-num(p.ftm)
 const canonical=p=>p.canonicalId||p.id||p.n;
 const publicImpact=(p,identity,side,seconds)=>({id:identity.id??identity.n,name:identity.name??identity.cn??identity.fullName??identity.n,
  canonicalId:canonical(identity),side,points:num(p.pts),rebounds:num(p.orb)+num(p.drb),assists:num(p.ast),steals:num(p.stl),blocks:num(p.blk),
- fgm:num(p.fgm),fga:num(p.fga),turnovers:num(p.to),seconds:num(seconds)});
+ fgm:num(p.fgm),fga:num(p.fga),tpm:num(p.tpm),tpa:num(p.tpa),ftm:num(p.ftm),fta:num(p.fta),turnovers:num(p.to),fouls:num(p.pf),seconds:num(seconds)});
 function scored(match,side){
  const r=match.result,roster=match.teams[side];
  return r.stats[side].map((p,i)=>{
@@ -15,14 +15,17 @@ function scored(match,side){
  }).filter(x=>x.card.seconds>0||x.card.points!==0||x.card.rebounds!==0||x.card.assists!==0||x.card.steals!==0||x.card.blocks!==0)
 }
 const compare=(a,b)=>b.impact-a.impact||b.card.points-a.card.points||b.card.assists-a.card.assists||a.card.id.localeCompare(b.card.id);
-export function gameMvp(match){return [0,1].flatMap(t=>scored(match,t)).sort(compare)[0]?.card??null}
+export function gameMvp(match){
+ const winner=match.result.winner,eligible=winner===0||winner===1?scored(match,winner):[];
+ return (eligible.length?eligible:[0,1].flatMap(t=>scored(match,t))).sort(compare)[0]?.card??null;
+}
 export function campaignMvp(matches,side=0){
  const totals=new Map();
  for(const m of matches)for(const x of scored(m,side)){
   const k=x.card.canonicalId;const old=totals.get(k);
   if(!old){totals.set(k,{card:{...x.card,games:1},impact:x.impact});continue}
   old.impact+=x.impact;old.card.games++;
-  for(const f of ['points','rebounds','assists','steals','blocks','fgm','fga','turnovers','seconds'])old.card[f]+=x.card[f]
+  for(const f of ['points','rebounds','assists','steals','blocks','fgm','fga','tpm','tpa','ftm','fta','turnovers','fouls','seconds'])old.card[f]+=x.card[f]
  }
  return [...totals.values()].sort(compare)[0]?.card??null
 }

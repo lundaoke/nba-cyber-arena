@@ -23,7 +23,7 @@ import {COACH_POOL,coachCard,coachBondsForRoster,createExpeditionCoach} from './
 import {COACH_ATTRIBUTES,waltonBoostRoster} from './src/coach-attributes.mjs';
 import {createAuction,getAuctionView,auctionAction,npcAuctionAction} from './src/auction.mjs';
 import {resolveTrade} from './src/trade.mjs';
-const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css'],['/expedition','expedition.html'],['/expedition.html','expedition.html'],['/expedition.js','expedition.js'],['/expedition.css','expedition.css']]);
+const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/sound-ui.js','sound-ui.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css'],['/expedition','expedition.html'],['/expedition.html','expedition.html'],['/expedition.js','expedition.js'],['/expedition.css','expedition.css']]);
 const mime = {'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8'};
 const difficulties = new Set(['easy','normal','hard']);
 const MAX_SESSIONS=32, MAX_BODY=128*1024;

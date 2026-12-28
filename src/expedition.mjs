@@ -752,7 +752,7 @@ function liveView(live){
  // Keep engine state and random rolls server-side. Resume replays just this segment.
  const frames=history.slice(live.offset).map(({q,start,clock,team,score,before,lineup,event,events,synergies})=>({
   q,start,clock,team,score,before,lineup,event,...(synergies?.length?{synergies}:{}),
-  events:events?.map(({event,p,handler,team,subtype,type,made,block,points,reason,steal,tactic,playCaller,playCallerLevel,playReason})=>({event,p,handler,team,subtype,type,made,block,points,reason,steal,tactic,playCaller,playCallerLevel,playReason}))
+  events:events?.map(({event,p,handler,team,subtype,type,made,block,points,reason,steal,tactic,playCaller,playCallerLevel,playReason,trace,response,contest,def,screener,screenWon,helper,doubleTarget,switchFrom,switchTo,receiver,passRoute})=>({event,p,handler,team,subtype,type,made,block,points,reason,steal,tactic,playCaller,playCallerLevel,playReason,trace,response,contest,def,screener,screenWon,helper,doubleTarget,switchFrom,switchTo,receiver,passRoute}))
  }));
  return {frames,finished:!!live.result,names,playmakers,courtBrains,timeline:live.timeline};
 }

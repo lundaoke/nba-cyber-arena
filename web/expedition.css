@@ -406,3 +406,5 @@ dialog::backdrop{background:#070c0de0}
 
 /* Visible candidate links and above-the-fold completion controls. */
 .pair-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;padding:5px 0;color:var(--text);overflow-wrap:anywhere}.pair-row span{color:#ffbd69}.pair-row strong{font-weight:600}.candidate-synergies>details{margin-top:6px}.reward-top,.review-actions{margin:8px 0 12px;flex-wrap:wrap}.reward-top button,.review-actions .primary{flex:1;min-width:0;white-space:normal}.reward-top strong{color:#a8d4ca}
+
+#tactic-read{min-height:2.4em;padding:6px 9px;color:#a8d4ca;font-size:.88rem;line-height:1.35;overflow-wrap:anywhere}#tactic-read:empty{display:none}.exp-head-tools .sfx-toggle{min-width:32px!important}.match-mvp{flex-wrap:wrap}.match-mvp span{white-space:normal;line-height:1.5}
