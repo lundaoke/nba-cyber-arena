@@ -87,7 +87,7 @@ export function expeditionChallengeProgress(s){
  if(s.heartMode){
   const groups=new Map();
   for(const m of records){
-   if(m.hidden)continue;
+   if(m.hidden||m.warmup)continue;
    const e=m.challengeEvidence;
    if(!e||e.id!==challenge.id||e.version!==VERSION||!Number.isInteger(e.regularRound)||e.regularRound<1){allSeriesVerified=false;continue}
    if(e.verified!==true||e.conditionMet!==true)allSeriesVerified=false;

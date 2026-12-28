@@ -1,4 +1,5 @@
 import { mountReplay,hasTracking,isSpatial,describeCourtEvent } from './spatial-court.js';
+import {initSound,soundEffect} from './sound-ui.js';
 import { initHistoryUI, historyRules as ruleSummary } from './history-ui.js';
 import { initCustomPlayerUI } from './custom-player-ui.js';
 import { LEVELS, SKILLS, ROLES, roleLabel, abilityTag, filterPlayers, recommendPlayers, pairingOptions, visibleTraits } from './scouting.js';
@@ -419,11 +420,12 @@ function renderSeries(){
  $('series-progress').textContent=s.config.seats.map((x,i)=>x.name+' '+wins[i]).join(' : ')+' · 已完成 '+s.matches.length+' / 最多 '+n+' 场'+(s.phase==='between'?' · 已暂停，请确认后进入下一场':'');
  $('series-next').hidden=s.phase!=='between';$('series-mvp').innerHTML=s.series?.mvp?matchMvpMarkup(s.series.mvp,'系列赛 MVP'):'';
 }
+initSound();
 function matchMvpMarkup(mvp,label='本场 MVP'){
  if(!mvp)return '';
  const id=mvp.id??mvp.playerId??mvp.n;
  const value=typeof mvp.points==='number'?mvp.points+' 分':'';
- const extra=[typeof mvp.rebounds==='number'?mvp.rebounds+' 篮板':'',typeof mvp.assists==='number'?mvp.assists+' 助攻':''].filter(Boolean);
+ const extra=[typeof mvp.rebounds==='number'?mvp.rebounds+' 篮板':'',typeof mvp.assists==='number'?mvp.assists+' 助攻':'',typeof mvp.steals==='number'?mvp.steals+' 抢断':'',typeof mvp.blocks==='number'?mvp.blocks+' 盖帽':'',typeof mvp.fga==='number'?'投篮 '+mvp.fgm+'/'+mvp.fga:'',typeof mvp.tpa==='number'?'三分 '+mvp.tpm+'/'+mvp.tpa:'',typeof mvp.fta==='number'?'罚球 '+mvp.ftm+'/'+mvp.fta:'',typeof mvp.turnovers==='number'?mvp.turnovers+' 失误':'',typeof mvp.seconds==='number'?'时间 '+clock(mvp.seconds):''].filter(Boolean);
  return '<p class="muted"><b>'+escape(label)+'</b> '+(id?playerLabel(id):escape(mvp.name??'—'))+' · '+escape([value,...extra].filter(Boolean).join(' · '))+'</p>';
 }
 function managerOutcome(s,pair,g,isNew,teams){
@@ -431,17 +433,21 @@ function managerOutcome(s,pair,g,isNew,teams){
  const boosted=(teams??[]).flat().filter(p=>p.coachPerk==='walton-role-boost').map(p=>p.cn??p.n);
  return '<div class="manager-outcome '+(win?'outcome-win':'outcome-loss')+(isNew?' outcome-reveal':'')+'" role="status"><b>'+escape(human.length===1?(win?'球队获胜！':'球队失利'):'比赛结束')+'</b><span>'+escape(s.config.seats[winner].name)+' 获胜 · '+escape(g.score.join(' : '))+'</span>'+(boosted.length?'<small>全民皆兵 · '+escape(boosted.join('、'))+' 本场强化</small>':'')+'</div>';
 }
+function currentTactics(s){
+ const plans=s.live?.coachPlans??[];if(!plans.some(Boolean))return '';
+ return '<section class="coach-current"><b>主教练当前战术</b><div>'+plans.map((p,i)=>p?'<div class="coach-current-plan"><strong>'+escape(s.config.seats[s.live.pair[i]].name)+'</strong><span>进攻 '+escape(offenseText(p))+'</span><span>防守 '+escape(defenseText(p))+'</span><small>主控 '+escape(p.handler?name(p.handler):'自动')+' · 场上 '+escape((p.lineup??[]).map(name).join('、'))+'</small></div>':'').join('')+'</div></section>';
+}
 function renderGame(){const s=session;$('game-status').textContent=phases[s.phase]+' · 已完成 '+s.matches.length+' 场 / '+(s.config.seriesBestOf?'最多 '+s.config.seriesBestOf:s.config.rounds*s.config.teamCount*(s.config.teamCount-1)/2)+' 场';
  renderSeries();
  $('game-rules-summary').textContent=(s.config.simulation==='spatial'?'空间追踪 · ':'经典模拟 · ')+ruleSummary(s.config.rules);
- $('live').innerHTML=s.live?scoreboard(s.live.pair,s.live.score,'Q'+s.live.quarter+' '+clock(s.live.clock)):'';
+ $('live').innerHTML=s.live?scoreboard(s.live.pair,s.live.score,'Q'+s.live.quarter+' '+clock(s.live.clock))+currentTactics(s):'';
  const recent=s.live?.recent??[];
  $('live-recent').hidden=!recent.length;
  const plays=playList(recent);
  if($('live-plays').innerHTML!==plays)$('live-plays').innerHTML=plays;
  $('standings').innerHTML=table(['球队','场次','胜','负','得分','失分','净胜分'],s.standings.map(v=>[v.name,v.wins+v.losses,v.wins,v.losses,v.for,v.against,v.net>0?'+'+v.net:v.net]));
  renderCoach();renderConquest();renderInterview();
- if(lastMatches!==s.matches.length){lastMatches=s.matches.length;$('results').innerHTML=s.matches.map(({pair,result:g,teamStats,mvp,teams},i)=>'<article class="panel result-card">'+managerOutcome(s,pair,g,i===s.matches.length-1,teams)+scoreboard(pair,g.score,'终场 · 第 '+(i+1)+' 场',g.stats.map(r=>[...r].sort((a,b)=>b.pts-a.pts)[0]))+matchMvpMarkup(mvp)+
+ if(lastMatches!==s.matches.length){if(s.matches.length>lastMatches&&s.matches.length){const m=s.matches.at(-1),human=m.pair.filter(i=>s.config.seats[i].type==='human');soundEffect(human.length===1&&human[0]!==m.pair[m.result.winner]?'loss':'win');}lastMatches=s.matches.length;$('results').innerHTML=s.matches.map(({pair,result:g,teamStats,mvp,teams},i)=>'<article class="panel result-card">'+managerOutcome(s,pair,g,i===s.matches.length-1,teams)+scoreboard(pair,g.score,'终场 · 第 '+(i+1)+' 场',g.stats.map(r=>[...r].sort((a,b)=>b.pts-a.pts)[0]))+matchMvpMarkup(mvp)+
  '<details class="replay-details" data-match-index="'+i+'"><summary>'+(isSpatial(g)?'空间回放 · 球员跑位和球路':'回合回放')+'</summary><div></div></details>'+
  '<p class="muted">随机种子 '+g.seed+' · '+escape(g.version)+' · 获胜：'+escape(s.config.seats[pair[g.winner]].name)+'</p><div class="table-scroll">'+table(['节次',...pair.map(x=>s.config.seats[x].name)],g.quarters.map(q=>['Q'+q.quarter,...q.points]))+'</div><details><summary>半场球队统计</summary><div class="table-scroll">'+table(['球队','得分','投篮','三分','罚球','篮板','助攻','失误','抢断','盖帽'],halftime(g).map((t,j)=>[s.config.seats[pair[j]].name,t.pts,t.fgm+'/'+t.fga,t.tpm+'/'+t.tpa,t.ftm+'/'+t.fta,t.rebounds,t.ast,t.to,t.stl,t.blk]))+'</div></details><details open><summary>全场球队统计</summary><div class="table-scroll">'+table(['球队','得分','投篮','三分','罚球','篮板','助攻','失误','抢断','盖帽','犯规'],teamStats.map((t,j)=>[s.config.seats[pair[j]].name,t.pts,t.fgm+'/'+t.fga,t.tpm+'/'+t.tpa,t.ftm+'/'+t.fta,t.rebounds,t.ast,t.to,t.stl,t.blk,t.pf]))+'</div></details><details><summary>球员技术统计</summary>'+g.stats.map((roster,j)=>'<h4>'+escape(s.config.seats[pair[j]].name)+'</h4><div class="table-scroll">'+table(['球员','时间','分','投篮','三分','罚球','篮板','助攻','抢断','盖帽','失误','犯规','±'],roster.map((p,k)=>[p.n,clock(g.seconds[j][k]),p.pts,p.fgm+'/'+p.fga,p.tpm+'/'+p.tpa,p.ftm+'/'+p.fta,p.orb+p.drb,p.ast,p.stl,p.blk,p.to,p.pf,p.pm]),{playerRows:true})+'</div>').join('')+'</details><details><summary>完整逐回合记录（'+g.history.length+' 条）</summary><ol class="history">'+playList(g.history)+'</ol></details><details><summary>教练决策（'+g.decisions.length+' 次）</summary><ol class="history">'+g.decisions.map(d=>'<li>'+escape('Q'+d.quarter+' '+clock(d.clock)+' '+d.reason+' '+d.score.join(' : ')+' · '+d.plans.map((p,i)=>s.config.seats[pair[i]].name+': '+p.lineup.map(name).join('、')+' / '+offenseText(p)+' / '+defenseText(p)+' / '+p.reason).join('；'))+'</li>').join('')+'</ol></details></article>').join('')}
 }

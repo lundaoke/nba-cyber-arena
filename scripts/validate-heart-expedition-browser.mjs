@@ -54,8 +54,8 @@ async function testViewport(width,height){
   }
   await set('exp-series-format','5');await ev('document.querySelector("#exp-conquest").checked=true;document.querySelector("#exp-seed").value="123";document.querySelector("#difficulty").value="easy"');
   await click('exp-new');await wait('[data-act=hireCoach]');await check('document.querySelector(".heart-icons").getAttribute("aria-label")==="3 / 3 颗心"','three lives');
-  await act('hireCoach');
-  for(let i=0;i<5;i++){await wait('[data-act=draft]');await act('draft');await until(()=>ev('!document.querySelector("#exp-sub").textContent.includes("第 '+(i+1)+' 轮")'))}
+  await ev('document.querySelector(\"[data-act=hireCoach]:not([data-id=grandma])\").click()');
+  for(let i=0;i<12;i++){await wait('[data-act=draft]');await act('draft');await until(()=>ev('!document.querySelector("#exp-sub").textContent.includes("第 '+(i+1)+' 轮")'))}
   await wait('[data-act=play]');await check('document.querySelector("#exp-route").children.length===15 && !document.querySelector("#exp-decision").textContent.includes("失利减") && !document.querySelector("[data-act=protect]")','15 opponent route, no legacy loss rules');await shot('ready');
   async function play(){
    await act('play');try{await wait('#floor')}catch(e){throw Error('play: '+await ev('document.querySelector("#exp-sub").textContent+" / "+document.querySelector("#exp-title").textContent+" / "+document.querySelector("#exp-error").textContent')+'; '+e.message)}

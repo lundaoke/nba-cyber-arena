@@ -1,3 +1,4 @@
+import {combinedHistoryList,expeditionHistoryId} from './src/expedition-history.mjs';
 import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { randomUUID, randomBytes } from 'node:crypto';
@@ -23,7 +24,7 @@ import {COACH_POOL,coachCard,coachBondsForRoster,createExpeditionCoach} from './
 import {COACH_ATTRIBUTES,waltonBoostRoster} from './src/coach-attributes.mjs';
 import {createAuction,getAuctionView,auctionAction,npcAuctionAction} from './src/auction.mjs';
 import {resolveTrade} from './src/trade.mjs';
-const assets = new Map([['/spatial-court.js','spatial-court.js'],['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css'],['/expedition','expedition.html'],['/expedition.html','expedition.html'],['/expedition.js','expedition.js'],['/expedition.css','expedition.css']]);
+const assets = new Map([['/spatial-court.js','spatial-court.js'],['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/sound-ui.js','sound-ui.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css'],['/expedition','expedition.html'],['/expedition.html','expedition.html'],['/expedition.js','expedition.js'],['/expedition.css','expedition.css']]);
 const mime = {'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8'};
 const difficulties = new Set(['easy','normal','hard']);
 const MAX_SESSIONS=32, MAX_BODY=128*1024;
@@ -52,7 +53,7 @@ function modelConfig() {
 function catalogItem(p) {
  const abilityGrades=Object.fromEntries(SKILLS.map(x=>[x.id,abilityDisplay(x.get(p)).label]));
  if(p.custom)return {...publicCustomPlayer(p,{includeValueScore:true}),abilityGrades,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),countryEligible:countryEligibility(p)};
- return {id:p.n,n:p.n,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),cn:p.cn,fullName:p.fullName??p.n,season:p.season,ageAtEvent:p.ageAtEvent??null,ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,countryEligible:countryEligibility(p),role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,abilityGrades,abilityLevels:Object.fromEntries(SKILLS.map(x=>[x.id,abilityLevel(x.get(p)).id]))};
+ return {id:p.n,n:p.n,canonicalId:p.canonicalId??p.n,portraitId:p.portraitId??null,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),cn:p.cn,fullName:p.fullName??p.n,season:p.season,ageAtEvent:p.ageAtEvent??null,ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,countryEligible:countryEligibility(p),role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,abilityGrades,abilityLevels:Object.fromEntries(SKILLS.map(x=>[x.id,abilityLevel(x.get(p)).id]))};
 }
 function publicDraft(d){return {...d,available:d.available.map(catalogItem),remainingPool:d.remainingPool?.map(catalogItem)??[]};}
 function humanCoachView(v){return {...v,ownRoster:v.ownRoster.map(catalogItem),opponentRoster:v.opponentRoster.map(catalogItem)};}
@@ -156,7 +157,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
  function view(s) {
   const seriesWins=s.config.seriesBestOf?[0,1].map(side=>s.matches.filter(m=>m.pair[m.result.winner]===side).length):null;
   const winner=seriesWins?.findIndex(w=>w>=Math.ceil(s.config.seriesBestOf/2));
-  return {id:s.id,config:s.config,coachCards:s.config.seats.map((seat,i)=>seat.coachId?{...coachCard(seat.coachId,seat.coachFocus??null),rosterBonds:coachBondsForRoster(seat.coachId,(s.currentTeams?.[i]??draftView(s).teams[i]??[]).map(id=>s.playerPool[id]).filter(Boolean))}:null),phase:s.phase,draftDeadline:s.draftDeadline??null,rosterCards:s.historical?Object.values(s.playerPool).map(p=>({...catalogItem(p),...avatars.info(p.n)})):null,series:seriesWins?{wins:seriesWins,target:Math.ceil(s.config.seriesBestOf/2),winner:winner>=0?winner:null,mvp:winner>=0?campaignMvp(s.matches,winner):null}:null,botBusy:s.botBusy,error:s.error??null,draft:publicDraft(draftView(s)),expansion:s.expansion?{...s.expansion,resolve:undefined}:null,expansionHistory:s.expansionHistory??[],matches:s.matches,live:s.live??null,currentTeams:s.currentTeams??null,trades:s.trades??[],conquest:s.conquest?{id:s.conquest.id,winner:s.conquest.winner,loser:s.conquest.loser,stage:s.conquest.stage,options:s.conquest.options,stealId:s.conquest.stealId,releaseId:s.conquest.releaseId}:null,transfers:s.transfers,standings:standings(s),pending:[...s.requests.values()].map(({id,team,view,defaultPlan})=>({id,team,view:humanCoachView(view),defaultPlan}))};
+  return {id:s.id,config:s.config,coachCards:s.config.seats.map((seat,i)=>seat.coachId?{...coachCard(seat.coachId,seat.coachFocus??null),rosterBonds:coachBondsForRoster(seat.coachId,(s.currentTeams?.[i]??draftView(s).teams[i]??[]).map(id=>s.playerPool[id]).filter(Boolean))}:null),phase:s.phase,draftDeadline:s.draftDeadline??null,rosterCards:s.historical?Object.values(s.playerPool).map(p=>({...catalogItem(p),...avatars.info(p.portraitId??p.n)})):null,series:seriesWins?{wins:seriesWins,target:Math.ceil(s.config.seriesBestOf/2),winner:winner>=0?winner:null,mvp:winner>=0?campaignMvp(s.matches,winner):null}:null,botBusy:s.botBusy,error:s.error??null,draft:publicDraft(draftView(s)),expansion:s.expansion?{...s.expansion,resolve:undefined}:null,expansionHistory:s.expansionHistory??[],matches:s.matches,live:s.live??null,currentTeams:s.currentTeams??null,trades:s.trades??[],conquest:s.conquest?{id:s.conquest.id,winner:s.conquest.winner,loser:s.conquest.loser,stage:s.conquest.stage,options:s.conquest.options,stealId:s.conquest.stealId,releaseId:s.conquest.releaseId}:null,transfers:s.transfers,standings:standings(s),pending:[...s.requests.values()].map(({id,team,view,defaultPlan})=>({id,team,view:humanCoachView(view),defaultPlan}))};
  }
  function clearDraftTimer(s){if(s.draftTimer)clearTimeout(s.draftTimer);s.draftTimer=null;s.draftDeadline=null}
  function armDraftTimer(s){
@@ -334,19 +335,21 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
     if(s.cancelled)return;
     const pair=[a,b], gameSeed=((seed-1+n++*2654435761)%0xffffffff)+1;
     const coaches=await Promise.all(pair.map(team=>coachFor(s,team,manual)));
-    s.live={pair,quarter:1,clock:720,score:[0,0],recent:[]};
+    s.live={pair,quarter:1,clock:720,score:[0,0],recent:[],coachPlans:[null,null]};
     const gameRosters=pair.map(i=>{const roster=s.currentTeams[i].map(id=>asPlayer(id,pool));return s.config.seats[i].coachId==='walton'?waltonBoostRoster(roster,gameSeed):roster});
     const initialEnergyByPlayer=Object.fromEntries(pair.flatMap((team,i)=>gameRosters[i].map(p=>{
      const prior=s.matches.filter(m=>m.pair.includes(team)).map(m=>{const k=m.pair.indexOf(team);return {...m,teams:[m.teams[k]],result:{...m.result,seconds:[m.result.seconds[k]]}}});
      return [p.n,openingEnergy(prior,p)];
     })));
     const result=await playGame({teams:gameRosters,seed:gameSeed,rules:s.config.rules,simulation:s.config.simulation,initialEnergyByPlayer,coaches:coaches.map((c,i)=>async v=>{
-     s.live={pair,quarter:v.quarter,clock:v.clock,score:v.score,recent:v.recent};
+     s.live={...s.live,pair,quarter:v.quarter,clock:v.clock,score:v.score,recent:v.recent};
      const team=pair[i];
      if(s.config.seriesBestOf)v={...v,seriesHistory:s.matches.map(m=>({score:m.result.score,winner:m.result.winner,teamStats:m.teamStats,ownStats:m.result.stats[i],opponentStats:m.result.stats[1-i],mvp:m.mvp}))};
      s.coachViews[team]={pair:[...pair],view:structuredClone(v),previousDecision:s.coachViews[team]?.decision??null,decision:null};
      const plan=await (s.cancelled?ruleCoach('balanced')(v):c(v));
-     s.coachViews[team].decision=validatePlan(plan,v);return plan;
+     const validated=validatePlan(plan,v);s.coachViews[team].decision=validated;
+      const {pace,emphasis,playFocus,defense,doubleTarget,crash,handler,secondary,lineup,matchups,reason}=validated;
+      if(s.live?.coachPlans)s.live.coachPlans[i]={pace,emphasis,playFocus,defense,doubleTarget,crash,handler,secondary,lineup,matchups,reason};return plan;
     })});
     if(s.cancelled)return;
     const match={pair,result,teams:gameRosters.map(t=>t.map(p=>({id:p.n,n:p.n,cn:p.cn,fullName:p.fullName,canonicalId:p.canonicalId,coachPerk:p.coachPerk??null}))),initialEnergyByPlayer,teamStats:summarize(result),playedAt:new Date().toISOString(),historyId:null};match.mvp=gameMvp(match);
@@ -440,12 +443,14 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
     if(path==='/api/history'&&req.method==='GET'){
      const offset=Number(url.searchParams.get('offset')??0),limit=Number(url.searchParams.get('limit')??20);
      if(!Number.isSafeInteger(offset)||offset<0||offset>1e6||!Number.isInteger(limit)||limit<1||limit>100)throw err('历史分页参数无效');
-     if(!historyStore)return json(res,{enabled:false,error:historyError,items:[],total:0,offset,limit,skipped:0});
-     return json(res,{enabled:true,...historyStore.list({offset,limit})});
+     const merged=await combinedHistoryList(historyStore,expeditionStore,{offset,limit});
+     return json(res,{...merged,...(!merged.enabled?{error:historyError}:{}),...(!historyStore&&historyError&&expeditionStore?{sourceWarning:historyError}:{})});
     }
     if(path.startsWith('/api/history/')&&req.method==='GET'){
+     const id=decodeURIComponent(path.slice('/api/history/'.length)),exp=expeditionHistoryId(id);
+     if(exp){if(!expeditionStore)throw err('征途战绩不可用',409);return json(res,await expeditionStore.historyRecord(exp.runId,exp.index));}
      if(!historyStore)throw err(historyError??'历史战绩未启用',409);
-     const id=path.slice('/api/history/'.length);const record=historyStore.get(id);if(!record)throw err('没有该场可读历史战绩',404);
+     const record=historyStore.get(id);if(!record)throw err('没有该场可读历史战绩',404);
      return json(res,record);
     }
     if(path==='/api/custom-players'&&req.method==='GET')return json(res,{enabled:customEnabled(),error:customStoreError,players:Object.values(customPlayers).map(p=>publicCustomPlayer(p,{includeValueScore:true}))});

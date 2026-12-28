@@ -67,8 +67,8 @@ const profiles={
  Giannis:{size:3.8,styles:{0:1.6,1:1.35,8:.65}}, AD:{size:3.9,styles:{0:1.5,2:1.15}}, "Dwyane Wade":{size:1.7,styles:{1:1.45,2:1.15}}, "Dr J":{size:2.7,styles:{0:1.5,1:1.3}},
  Malone:{size:3.9,styles:{3:1.25,10:1.4}}, Love:{size:3.5,styles:{6:1.3,7:1.4}}, Harden:{size:1.8,styles:{8:1.4,2:1.2}}, Tatum:{size:2.6,styles:{7:1.2,8:1.1}}, Butler:{size:2.1,styles:{1:1.3,4:1.2}}, PG13:{size:2.6,styles:{7:1.2,8:1.1}}, Pippen:{size:2.7,styles:{1:1.2,3:1.1}}
 };
-function size(a){return profiles[a.n]?.size??Math.min(4,Math.max(...a.pos)*.9+.4)}
-function style(a,sub){return profiles[a.n]?.styles?.[sub]??1}
+function size(a){return profiles[a.signatureId??a.n]?.size??Math.min(4,Math.max(...a.pos)*.9+.4)}
+function style(a,sub){return profiles[a.signatureId??a.n]?.styles?.[sub]??1}
 function conversion(a,sub,contest,energy,mo,forced=false){
  const k=subTypes[sub];let learned=a.r[k];
  // Skill and signature type are retained across eras; contextual openness is not rewarded here a second time.

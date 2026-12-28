@@ -132,10 +132,12 @@ test('expedition resumes a spatial checkpoint, exposes only the current segment 
   let store=open(),run=store.create({seed:42,simulation:'spatial'});
   const step=async(type,extra={})=>run=await store.action(run.id,{revision:run.revision,type,...extra});
   await step('hireCoach',{id:run.coachOffer.find(c=>c.id!=='grandma').id});
-  for(let i=0;i<5;i++)await step('draft',{id:run.offer[0].id});
+  for(let i=0;i<12;i++)await step('draft',{id:run.offer[0].id});
+  assert.equal(run.roster.length,12);
   await step('liveStart');
   assert.equal(run.simulation,'spatial');
   assert.ok(run.live.frames.some(h=>h.spatial?.frames.length>0));
+  assert.ok(run.live.frames.find(h=>h.spatial).coachPlans.every(p=>p.lineup.length===5));
   assert.ok(!run.live.snapshot&&!run.live.match&&!run.live.result);
   for(const e of run.live.frames.flatMap(h=>h.events??[]))assert.ok(!Object.hasOwn(e,'roll'));
   store=open();
@@ -148,6 +150,11 @@ test('expedition resumes a spatial checkpoint, exposes only the current segment 
   assert.equal(run.matches.length,1);
   const archived=open(),match=archived.match(run.id,0);
   hasRecording(match.result);
+  const summary=archived.historyItems().items[0];
+  assert.equal(summary.simulation,'spatial');
+  assert.equal(summary.dateEstimated,false);
+  assert.equal(summary.warmup,true);
+  assert.deepEqual(archived.historyRecord(run.id,0).result,match.result);
   assert.deepEqual(match.result.score,run.matches[0].score);
   assert.equal(archived.list().runs[0].simulation,'spatial');
   assert.equal(archived.hall().summary.missingStatsGames,0);
@@ -160,6 +167,7 @@ test('expedition resumes a spatial checkpoint, exposes only the current segment 
   payload.history.find(h=>h.spatial).spatial.ids[0]='not-on-this-roster';
   writeFileSync(path,gzipSync(JSON.stringify(payload),{level:1}));
   assert.throws(()=>archived.match(run.id,0),{status:409});
+  assert.throws(()=>archived.historyRecord(run.id,0),{status:409});
   writeFileSync(path,'corrupt test recording');
   assert.throws(()=>archived.match(run.id,0),{status:409});
   assert.equal(archived.get(run.id).revision,run.revision);

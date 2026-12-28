@@ -1,7 +1,7 @@
 /** Read-only, local historical match viewer; independent of live-game state. */
 import {mountReplay,describeCourtEvent} from './spatial-court.js';
 const PAGE_SIZE=20;
-const MODE_NAMES={snake:'蛇形选秀',alternate:'顺序选秀',grouped:'分组选秀',budget:'预算选秀'};
+const MODE_NAMES={snake:'蛇形选秀',alternate:'顺序选秀',grouped:'分组选秀',budget:'预算选秀',historical:'历史对决',expedition:'传奇征途'};
 const TACTICS={
  pace:{'-1':'慢节奏',0:'常规',1:'快节奏'},
  emphasis:{balanced:'均衡',perimeter:'外线进攻',post:'低位进攻',rim:'攻击篮筐'},
@@ -41,7 +41,7 @@ function table(headers,rows,caption){
 }
 export function historyMode(mode,config={}){
  const m=MODE_NAMES[mode]??text(mode);
- const format=Number.isInteger(config.teamCount)&&Number.isInteger(config.rounds)?(config.teamCount===2&&config.rounds===1?'单场对抗':config.teamCount+' 队 · '+config.rounds+' 轮循环'):'';
+ const format=mode==='expedition'?'':Number.isInteger(config.teamCount)&&Number.isInteger(config.rounds)?(config.teamCount===2&&config.rounds===1?'单场对抗':config.teamCount+' 队 · '+config.rounds+' 轮循环'):'';
  return [format,m,config.conquest?'夺将':''].filter(Boolean).join(' · ');
 }
 export function historyRules(rules){
@@ -99,7 +99,7 @@ export function describeHistoryEvent(e,name=x=>x==null?'—':String(x)){
 }
 function summaryCard(item,choose){
  const b=button('','history-match-card');b.setAttribute('aria-label','查看 '+text(item.teams?.[0]?.name)+' 对 '+text(item.teams?.[1]?.name)+' 的历史比赛');
- const meta=el('div','history-card-meta');meta.append(el('span','',dateText(item.playedAt)),el('span','history-mode-tag',historyMode(item.mode,item)));
+ const meta=el('div','history-card-meta');meta.append(el('span','',dateText(item.playedAt)+(item.dateEstimated?'（存档时间）':'')),el('span','history-mode-tag',historyMode(item.mode,item)+(item.mode==='expedition'?' · '+(item.warmup?'热身':item.hidden?'隐藏赛':'第 '+item.round+' 关')+(item.seriesGame?' · G'+item.seriesGame:''):'')));
  const score=el('div','history-card-score');
  for(let i=0;i<2;i++){
   const team=el('div','history-card-team');if(item.winner===i)team.classList.add('is-winner');
@@ -192,7 +192,7 @@ function buildPossessionRecords(rows,teams,name){
 }
 function buildHistoryDetail(record){
  const out=el('div','history-detail'),r=record.result,name=nameResolver(record.teams),info=el('div','history-detail-meta');
- info.append(el('span','history-archive-label','历史档案 · 非实时比赛'),el('span','',dateText(record.playedAt)),el('span','',historyMode(record.config?.mode,record.config)),el('span','', '种子 '+text(r.seed)),el('span','', '引擎 '+text(r.version)));
+ info.append(el('span','history-archive-label','历史档案 · 非实时比赛'),el('span','',dateText(record.playedAt)+(record.dateEstimated?'（存档时间）':'')),el('span','',historyMode(record.config?.mode,record.config)),el('span','', '种子 '+text(r.seed)),el('span','', '引擎 '+text(r.version)));
  info.append(el('span','',historyRules(r.rules??record.config?.rules)));
  out.append(info,scoreHeader(record));if(record.mvp)out.append(el('p','history-mvp','MVP · '+record.mvp.name+' · '+record.mvp.points+'分 / '+record.mvp.rebounds+'篮板 / '+record.mvp.assists+'助攻'));
  if(r.history?.length){
@@ -258,7 +258,7 @@ export function initHistoryUI(){
    if(!Array.isArray(data.items)||!Number.isInteger(data.total)||data.total<0)throw Error('无法识别历史列表。');
    total=data.total;
    if(offset>=total&&offset>0){void showList(total?Math.floor((total-1)/PAGE_SIZE)*PAGE_SIZE:0);return;}
-   status.textContent='共 '+total+' 场本地已完成比赛，按结束时间从新到旧显示。'+(data.skipped?' 有 '+data.skipped+' 条损坏或无法读取的记录已跳过，原文件未删除。':'');
+   status.textContent='共 '+total+' 场本地已完成比赛（含传奇征途），从新到旧显示。'+(data.skipped?' 有 '+data.skipped+' 条损坏或无法读取的记录已跳过，原文件未删除。':'')+(data.sourceWarning?' '+data.sourceWarning:'');
    if(!data.items.length)body.append(el('p','history-empty','还没有可读取的历史战绩。完成一场比赛后会自动保存。'));
    else for(const item of data.items)body.append(summaryCard(item,showDetails));
    pageText.textContent=total?'第 '+(Math.floor(offset/PAGE_SIZE)+1)+' / '+Math.ceil(total/PAGE_SIZE)+' 页':'暂无记录';

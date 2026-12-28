@@ -420,3 +420,11 @@ dialog::backdrop{background:#070c0de0}
  #exp-tracking .tracking-call{height:1.6em;margin-block:0 4px;font-size:13px}
  #exp-tracking .tracking-floor{max-height:max(132px,calc(var(--visible-height,100dvh) - var(--inset-top,0px) - var(--inset-bottom,0px) - 143px))}
 }
+/* Visible candidate links and above-the-fold completion controls. */
+.pair-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;padding:5px 0;color:var(--text);overflow-wrap:anywhere}.pair-row span{color:#ffbd69}.pair-row strong{font-weight:600}.candidate-synergies>details{margin-top:6px}.reward-top,.review-actions{margin:8px 0 12px;flex-wrap:wrap}.reward-top button,.review-actions .primary{flex:1;min-width:0;white-space:normal}.reward-top strong{color:#a8d4ca}
+
+#tactic-read{min-height:2.4em;padding:6px 9px;color:#a8d4ca;font-size:.88rem;line-height:1.35;overflow-wrap:anywhere}#tactic-read:empty{display:none}.exp-head-tools .sfx-toggle{min-width:32px!important}.match-mvp{flex-wrap:wrap}.match-mvp span{white-space:normal;line-height:1.5}
+
+.spatial-live .spatial-plan{margin:0;padding:0 10px;border:0}
+.spatial-live .spatial-plan>summary{font-size:13px;color:var(--blue)}
+@media(min-width:601px) and (max-height:480px){.spatial-live #exp-tracking .tracking-floor{max-height:max(120px,calc(var(--visible-height,100dvh) - var(--inset-top,0px) - var(--inset-bottom,0px) - 188px))}}

@@ -24,6 +24,7 @@ try{
   const closed=async loc=>assert.equal(await loc.evaluate(e=>e.open),false);
   try{
    await page.goto(base+'/');
+   const mute=page.locator('[data-sound-toggle]');await mute.click();assert.equal(await mute.getAttribute('aria-pressed'),'false');
    await page.locator('#arena-help').click();
    assert.match(await page.locator('#scout-dialog-body').innerText(),/三种玩法|经理与教练/);
    await page.locator('#scout-dialog button').click();
@@ -43,8 +44,17 @@ try{
    assert.match(await page.locator('#matchup-note').innerText(),/73胜/);
    await page.locator('#historical-b').selectOption('cavaliers-2016');
    assert.match(await page.locator('#historical-preview').innerText(),/不同阵容/);await fit();
+   await page.locator('#historical-a').selectOption('celtics-1986');
+   await page.locator('#historical-b').selectOption('top-ten');
+   await page.locator('#historical-create').click();
+   await page.locator('#rosters .roster').first().waitFor();
+   assert.equal(await page.locator('#rosters .roster').count(),2);
+   assert.match(await page.locator('#rosters').innerText(),/凯尔特人/);
+   assert.match(await page.locator('#rosters').innerText(),/历史十杰/);
+   await fit();
    // View campaign help and walk into a real game.
    await page.goto(base+(mobile?'/expedition.html':'/expedition'));
+   assert.equal(await page.locator('[data-sound-toggle]').getAttribute('aria-pressed'),'false');
    await page.locator('.exp-head [data-act=help]').click();
    assert.match(await page.locator('#exp-detail').innerText(),/三心与系列赛|奖励与夺将/);
    await page.locator('#exp-dialog [data-act=close]').click();
@@ -58,14 +68,26 @@ try{
    await page.locator('details').filter({has:page.locator('#exp-seed')}).locator('summary').click();
    await page.locator('#exp-seed').fill('42');
    await page.locator('#exp-new').click();
-   await page.locator('[data-act=hireCoach]').first().click();
-   for(let i=0;i<5;i++){await page.locator('[data-act=draft]').first().click();await page.waitForTimeout(170)}
+   await page.locator('[data-act=hireCoach]:not([data-id=grandma])').first().click();
+   let pairsSeen=0;
+   for(let i=0;i<12;i++){
+    await page.locator('[data-act=draft]').first().waitFor();
+    pairsSeen+=await page.locator('.exp-pick .candidate-synergies .pair-row:visible').count();
+    await page.locator('[data-act=draft]').first().click();await page.waitForTimeout(200);
+   }
+   assert.ok(pairsSeen>0,'candidate partner names not visible');
    await page.locator('[data-act=play]').waitFor();
+   assert.match(await page.locator('#exp-sub').innerText(),/热身赛/);
+   assert.match(await page.locator('#exp-decision').innerText(),/阵容 12\/12 人/);
    const scout=page.locator('.scout-panel').first();
    if(await scout.count()){await closed(scout);await scout.locator('summary').click();assert.ok(await scout.locator('.insight').count()>0);await scout.locator('summary').click();}
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('系列内疲劳；对手结束后'));
    await fit();
    const play=page.locator('[data-act=play]');await play.click();
+   await page.waitForFunction(()=>!!document.querySelector('#tactic-read')?.textContent.match(/推进|战术执行|防守回应|机会选择|出手/));
+   await page.locator('#coach-current .coach-current-plan').first().waitFor();
+   assert.equal(await page.locator('#coach-current .coach-current-plan').count(),2);
+   assert.match(await page.locator('#coach-current').innerText(),/进攻.*防守/s);
    for(let i=0;i<45;i++){
     const review=page.locator('[data-act=reviewContinue]');
     if(await review.isVisible())break;
@@ -74,11 +96,30 @@ try{
     await page.waitForTimeout(350);
    }
    await page.locator('[data-act=reviewContinue]').waitFor();
+   assert.match(await page.locator('[data-act=reviewContinue]').innerText(),/结束本轮/);
+   assert.ok(await page.locator('[data-act=reviewContinue]').evaluate(e=>e.getBoundingClientRect().top<document.querySelector('.box-score').getBoundingClientRect().top));
+   assert.equal(await page.locator('.heart-icons').getAttribute('aria-label'),'3 / 3 颗心');
+   assert.match(await page.locator('.match-mvp').innerText(),/抢断.*盖帽.*投篮.*三分.*罚球.*时间/s);
    const rec=page.locator('.review-insights').first();await closed(rec);await rec.locator('summary').click();
    assert.ok(await rec.locator('.insight').count()>0);await fit();
    await page.locator('[data-act=reviewContinue]').click();await page.locator('[data-act=postCard]').waitFor();
    assert.equal(await page.locator('[data-act=postPick]').count(),2);
+   assert.ok(await page.locator('.reward-top [data-act=postSkip]').isVisible());
+   assert.match(await page.locator('.reward-top').innerText(),/随机换人 [01] 次/);
+   const redraw=page.locator('[data-act=refreshOne]').first();
+   if(await redraw.isEnabled()){
+    const id=await redraw.getAttribute('data-id');await redraw.click();
+    await page.waitForFunction(old=>document.querySelector('[data-act=refreshOne]')?.dataset.id!==old,id);
+    assert.match(await page.locator('.reward-top').innerText(),/随机换人 0 次/);
+   }
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('球员和技能卡只可领取一项'));
+   await fit();
+   await page.goto(base+'/');await page.locator('#history-open').click();
+   await page.locator('.history-match-card').first().waitFor();
+   assert.match(await page.locator('.history-status').innerText(),/共 1 场/);
+   assert.match(await page.locator('.history-match-card').first().innerText(),/传奇征途.*热身/s);
+   await page.locator('.history-match-card').first().click();
+   await page.locator('.history-detail').waitFor();assert.match(await page.locator('.history-detail').innerText(),/球队与球员技术统计/);
    await fit();assert.equal(errors.length,0,errors.join(';'));
    console.log(mobile?'mobile '+width:'desktop '+width,'help, collapsed setup and scout/review, draft, actual match, mixed-reward and viewport PASS');
   }finally{await page.close();await new Promise(r=>app.close(r));rmSync(dir,{recursive:true,force:true})}

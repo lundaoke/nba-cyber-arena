@@ -1,3 +1,4 @@
+import {combinedHistoryList,expeditionHistoryId} from '../../src/expedition-history.mjs';
 import {database} from '../../src/data.mjs';
 import {synergyCatalog} from '../../src/traits.mjs';
 import {historicalCatalog,historicalMatchups} from '../../src/expedition.mjs';
@@ -90,10 +91,10 @@ const initial=openStorage().then(async db=>{
       if(method==='GET'&&!exp[2])return db.expedition.get(exp[1]);
     }
     if(path==='/api/history'&&method==='GET')
-      return {enabled:true,...await db.history.list({offset:Number(url.searchParams.get('offset')??0),
-        limit:Number(url.searchParams.get('limit')??20)})};
+      return combinedHistoryList(db.history,db.expedition,{offset:Number(url.searchParams.get('offset')??0),limit:Number(url.searchParams.get('limit')??20)});
     if(path.startsWith('/api/history/')&&method==='GET'){
-      const item=await db.history.get(decodeURIComponent(path.slice('/api/history/'.length)));
+      const id=decodeURIComponent(path.slice('/api/history/'.length)),exp=expeditionHistoryId(id);
+      const item=exp?await db.expedition.historyRecord(exp.runId,exp.index):await db.history.get(id);
       if(!item)throw Object.assign(Error('本机没有该场记录'),{status:404});
       return item;
     }

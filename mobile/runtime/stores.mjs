@@ -1,3 +1,4 @@
+import {expeditionHistorySummaries,expeditionHistoryRecord} from '../../src/expedition-history.mjs';
 import { randomUUID } from 'node:crypto';
 import {aggregateExpeditionHall,lineupHallCandidate} from '../../src/expedition-hall.mjs';
 import {expeditionChallengeCatalog,expeditionChallengeProgress} from '../../src/expedition-challenges.mjs';
@@ -72,11 +73,31 @@ function expeditions(db){
     checkId(id);
     return readRun(await db.get('runs',id),id);
   }
+  async function readMatch(id,index,fallback){
+    checkId(id);
+    if(!Number.isSafeInteger(index)||index<0)throw error('比赛不存在',404);
+    const match=await db.get('replays',[id,index])??fallback;
+    if(!match)throw error('比赛不存在',404);
+    if(match.result?.simulation==='spatial'){
+      try{return spatialMatchReplay(match)}
+      catch{throw error('空间回放损坏或不可读，征途进度已保留')}
+    }
+    return match;
+  }
   return {
     async list(){
       const rows=await db.list('runList');
       const runs=rows.filter(row=>runId.test(row?.id)&&typeof row.updatedAt==='string').sort(latest('updatedAt'));
       return {runs,unreadable:rows.length-runs.length,templates:expeditionTemplates(),poolOptions:expeditionPoolOptions(),challenges:expeditionChallengeCatalog()};
+    },
+    async historyItems(){
+      const items=[];let skipped=0;
+      for(const saved of await db.list('runs'))try{const row=readRun(saved,saved?.id),data=expeditionHistorySummaries(row);items.push(...data.items);skipped+=data.skipped}catch{skipped++}
+      return {items,skipped};
+    },
+    async historyRecord(id,index){
+      const row=await read(id),m=await readMatch(id,index,row.state.matches[index]);
+      return expeditionHistoryRecord(row,m,index);
     },
     async hall(){
       const raw=await db.list('runs'),rows=[];let unreadableRuns=0;
@@ -100,7 +121,7 @@ function expeditions(db){
     async create(input={}){
       const id=randomUUID(),stamp=now();
       const seed=input.seed??(crypto.getRandomValues(new Uint32Array(1))[0]||1);
-      const state=createExpedition({seed,difficulty:input.difficulty,rules:input.rules,simulation:input.simulation,template:input.template,poolPreset:input.poolPreset,challenge:input.challenge,opponentBoostEnabled:input.opponentBoostEnabled,heartMode:true,seriesFormat:input.seriesFormat??'auto',conquestEnabled:input.conquestEnabled??false});
+      const state=createExpedition({seed,difficulty:input.difficulty,rules:input.rules,simulation:input.simulation,template:input.template,poolPreset:input.poolPreset,challenge:input.challenge,opponentBoostEnabled:input.opponentBoostEnabled,heartMode:true,fullDraft:true,seriesFormat:input.seriesFormat??'auto',conquestEnabled:input.conquestEnabled??false});
       const row={id,createdAt:stamp,updatedAt:stamp,state},result=view(row);
       await db.update(['runs','runList'],id,(_,tx)=>{
         tx.add('runs',id,row);
@@ -109,17 +130,7 @@ function expeditions(db){
       return result;
     },
     async get(id){return view(await read(id))},
-    async match(id,index){
-      checkId(id);
-      if(!Number.isSafeInteger(index)||index<0)throw error('比赛不存在',404);
-      const match=await db.get('replays',[id,index]);
-      if(!match)throw error('比赛不存在',404);
-      if(match.result?.simulation==='spatial'){
-        try{return spatialMatchReplay(match)}
-        catch{throw error('空间回放损坏或不可读，征途进度已保留')}
-      }
-      return match;
-    },
+    match(id,index){return readMatch(id,index)},
     async action(id,input){
       checkId(id);
       if(busy.has(id))throw error('该征途正在处理另一项操作，请稍后刷新');
@@ -128,8 +139,9 @@ function expeditions(db){
         // Simulate outside the transaction. Another worker may commit first.
         const prev=await read(id);
         const state=await expeditionAction(prev.state,input);
-        const row={...prev,state,updatedAt:now()},result=view(row);
-        const index=prev.state.matches.length,match=state.matches[index];
+        const stamp=now(),matchTimes=[...(prev.matchTimes??[])];
+        const index=prev.state.matches.length,match=state.matches[index];if(match)matchTimes[index]=stamp;
+        const row={...prev,state,updatedAt:stamp,matchTimes},result=view(row);
         if(match){
           // Keep box scores for campaign awards and fatigue. The immutable
           // replay lives separately so each subsequent move need not copy it.

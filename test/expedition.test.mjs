@@ -146,11 +146,12 @@ test('actual same engine game and HTTP persistence, stale revision and page rout
   let url=await start();let res=await fetch(url+'/expedition');assert.equal(res.status,200);assert.match(await res.text(),/传奇征途/);
   async function post(path,data,expected=200){const r=await fetch(url+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});assert.equal(r.status,expected);return r.json()}
   let s=await post('/api/expeditions',{seed:41},201),path='/api/expeditions/'+s.id;assert.equal(s.phase,'coach');s=await post(path+'/action',{revision:s.revision,type:'hireCoach',id:s.coachOffer.find(c=>c.id!=='grandma').id});
-  for(let i=0;i<5;i++)s=await post(path+'/action',{revision:s.revision,type:'draft',id:s.offer[0].id});
+  while(s.phase==='draft')s=await post(path+'/action',{revision:s.revision,type:'draft',id:s.offer[0].id});
   assert.equal(s.phase,'ready');
   await post(path+'/action',{revision:s.revision-1,type:'play'},409);
   s=await post(path+'/action',{revision:s.revision,type:'play'});assert.equal(s.matches.length,1);
   const game=await (await fetch(url+path+'/matches/0')).json();assert.ok(game.result.history.length>0);assert.ok(game.result.score.every(Number.isFinite));
+  const archive=await (await fetch(url+'/api/history')).json();assert.equal(archive.total,1);assert.equal(archive.items[0].mode,'expedition');const history=await (await fetch(url+'/api/history/'+encodeURIComponent(archive.items[0].id))).json();assert.deepEqual(history.result.score,game.result.score);assert.ok(history.result.history.length>0);
   await stop();url=await start();
   const loaded=await (await fetch(url+path)).json();assert.deepEqual(loaded,s);assert.equal((await (await fetch(url+'/api/expeditions')).json()).runs.length,1);
  }finally{if(server?.listening)await stop();rmSync(dir,{recursive:true,force:true})}

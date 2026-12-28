@@ -68,11 +68,11 @@ def run_game():
     L('#exp-seed').fill(str(args.seed))
     L('#exp-new').click()
     L('[data-act=hireCoach]:not([data-id=grandma])').first.click()
-    for i in range(5):
+    for i in range(12):
         btn=L('[data-act=draft]').first
         btn.wait_for(timeout=15000)
         btn.click()
-        p.wait_for_function("""n=>n===4?!!document.querySelector('[data-act=play]'):document.querySelector('#exp-sub').textContent.includes('第 '+(n+2)+' 轮')""",arg=i)
+        p.wait_for_function("""n=>n===11?!!document.querySelector('[data-act=play]'):!document.querySelector('#exp-sub').textContent.includes('第 '+(n+1)+' 轮')""",arg=i)
     click('play')
     court()
     L('#speed').select_option('2')
