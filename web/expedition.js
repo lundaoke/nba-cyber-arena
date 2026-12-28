@@ -12,6 +12,7 @@ const dialog=$('exp-dialog');
 let templates=[],poolOptions=[];
 function corePreview(){
  const selected=templates.find(p=>p.id===$('core-template').value);
+ $('core-summary').textContent=selected?'建队核心 · '+selected.name:'建队核心 · 默认随机';
  for(const b of $('featured-cores').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.id===selected?.id));
  $('core-info').hidden=!selected;
  if(!selected)return;
@@ -28,7 +29,7 @@ function renderCores(cards){
   const p=cards.find(card=>card.id===id);
   return p?'<button type="button" data-act="core" data-id="'+id+'">'+avatar(p)+name+'</button>':'';
  }).join('');
- $('core-template').innerHTML='<option value="">随机开局 · 自选五人</option>'+cards.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+positions[p.slot]+'</option>').join('');
+ $('core-template').innerHTML='<option value="">随机传奇三选一 · 再选四个位置</option>'+cards.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+positions[p.slot]+'</option>').join('');
  if(cards.some(p=>p.id===prior))$('core-template').value=prior;
  corePreview();
 }
@@ -169,15 +170,16 @@ function render(){
  stopPlayback();dialog.close();
  $('exp-home').hidden=true;$('exp-run').hidden=false;
  const p=state.phase,draft=p==='draft',match=p==='live',interval=state.live?.intermission;
- $('exp-title').textContent=draft?(state.starRound?'TOP 15 巨星':positions[state.draftSlot])+' · 三选一':
+ $('exp-title').textContent=draft?(state.starRound?'传奇核心':positions[state.draftSlot])+' · 三选一':
   p==='reward'?(state.rewardKind==='skill'?'额外技能':'胜利奖励')+' · 三选一':
   interval?periodName(interval.at(-1).quarter)+'结束':p==='postgame'?'赛后选人 · 三选一':p==='ready'&&!deferred&&state.recruitOffer?'招募球员':phaseName(p);
  $('exp-sub').textContent=draft?'第 '+(state.draftRound+1)+' 轮 / 5':p==='coach'?difficulty[state.difficulty]+' · 新征途':'第 '+state.round+' 关 / '+state.route.length;
  if(state.template&&(p==='coach'||draft))$('exp-sub').textContent+=' · '+state.template.name;
+ else if(draft&&state.draftedStar)$('exp-sub').textContent+=' · 核心 '+(state.roster.find(p=>p.id===state.draftedStar)?.name??'');
  if(state.poolPreset)$('exp-sub').textContent+=' · '+state.poolPreset.label;
  $('exp-team').hidden=!state.coach;$('exp-records').hidden=!state.matches.length;
  $('exp-team').textContent=match&&!interval?'双方状态':'球队';
- $('exp-route').innerHTML=p==='coach'?'':(draft?positions:state.route).map((r,i)=>{
+ $('exp-route').innerHTML=p==='coach'?'':(draft?(state.draftPath??[0,1,2,3,4]).map(x=>x==='legend'?'传奇核心':x==null?'待核心确定':positions[x]):state.route).map((r,i)=>{
   const n=draft?state.draftRound:state.round-1;
   return '<i title="'+esc(draft?r:r.label)+'" class="'+(i<n?'done':i===n?'here':'')+(r.kind==='boss'?' boss':'')+'"></i>';
  }).join('');
@@ -415,6 +417,7 @@ async function action(type,extra={},segment=false){
 }
 async function home(){
  stopPlayback();dialog.close();deferred=false;state=null;error(null);$('exp-run').hidden=true;$('exp-home').hidden=false;
+ $('template-picker').open=false;$('core-template').value='';corePreview();
  try{
   const {runs,unreadable,templates,poolOptions}=await api('/api/expeditions');
   renderPools(poolOptions,templates);

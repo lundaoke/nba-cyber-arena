@@ -68,7 +68,7 @@ async function expeditionReference(interactive=false){
   while(run.phase==='draft'){
     if(interactive&&(run.draftRound===0||run.draftRound===4)){
       await swapFirst('offer');
-      if(run.draftRound===4){
+      if(run.draftRound===0){
         assert.ok(run.starRound);
         assert.ok(run.offer.every(p=>run.top15.includes(p.id)));
       }
@@ -84,7 +84,7 @@ async function expeditionReference(interactive=false){
     return {coach,picks,expedition:replay.result,expeditionActions:actions};
   }
   const star=run.draftedStar;
-  assert.equal(star,picks[4]);
+  assert.equal(star,picks[0]);
   await act({type:'directive',directive:'tempo'});
   await act({type:'liveStart'});
   const first=run.live.frames.at(-1);

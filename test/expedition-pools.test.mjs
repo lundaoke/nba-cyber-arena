@@ -14,7 +14,8 @@ async function draft(s,seed){
  while(s.phase==='draft'){
   const view=expeditionView(s);
   assert.ok(s.offer.every(id=>legal(s.pool[id],view.poolPreset)));
-  assert.ok(s.offer.slice(0,2).every(id=>s.pool[id].pos.includes(view.draftSlot)));
+  if(view.starRound){assert.equal(view.draftSlot,null);assert.ok(s.offer.every(id=>s.top15.includes(id)))}
+  else assert.ok(s.offer.slice(0,2).every(id=>s.pool[id].pos.includes(view.draftSlot)));
   if(s.refreshes&&s.draftRound===4){s=await act(s,'refresh');assert.ok(s.offer.every(id=>legal(s.pool[id],view.poolPreset)))}
   s=await act(s,'draft',{id:s.offer[seed%3]});
  }

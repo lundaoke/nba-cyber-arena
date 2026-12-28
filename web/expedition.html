@@ -19,12 +19,14 @@
   <label for="exp-player-pool">球员年代池</label>
   <select id="exp-player-pool"><option value="all">全历史球员</option></select>
   <p id="exp-pool-info" class="muted"></p>
-  <div id="template-picker">
-   <label for="core-template">建队核心</label>
+  <details id="template-picker">
+   <summary id="core-summary">建队核心 · 默认随机</summary>
+   <p class="muted">可选一名传奇作为初始核心，也可保持随机。</p>
+   <label for="core-template">选择核心</label>
    <div id="featured-cores"></div>
-   <select id="core-template"><option value="">随机开局 · 自选五人</option></select>
+   <select id="core-template"><option value="">随机传奇三选一 · 再选四个位置</option></select>
    <div id="core-info" hidden></div>
-  </div>
+  </details>
   <label>难度<select id="difficulty"><option value="easy">轻松</option><option value="normal" selected>标准</option><option value="hard">挑战</option></select></label>
   <details><summary>指定种子</summary><input aria-label="随机种子" id="exp-seed" type="number" min="1" max="4294967295" placeholder="留空随机"></details>
   <button class="primary" id="exp-new">选择教练 →</button>

@@ -108,13 +108,12 @@ test('offline draft keeps the other two candidates and the single redraw budget 
   const reopened=createStores(db).expedition;
   await assert.rejects(act(reopened,start,'refreshOne',{id:start.offer[0].id}),{status:409});
   assert.deepEqual(await reopened.get(run.id),run);
-  for(let i=0;i<4;i++)run=await act(reopened,run,'draft',{id:run.offer[0].id});
   assert.ok(run.starRound);
   run=await act(reopened,run,'refreshOne',{id:run.offer[0].id});
   assert.ok(run.offer.every(p=>run.top15.includes(p.id)));
   assert.equal(run.singleRefreshes,start.refreshes-2);
-  const finished=await draftFive(store,run);
-  assert.equal(finished.draftedStar,run.offer[0].id);
+  const core=run.offer[0].id;const finished=await draftFive(store,run);
+  assert.equal(finished.draftedStar,core);
 });
 
 test('offline live checkpoints survive restart, settle once and retain the entire replay after recruiting',async()=>{
@@ -171,11 +170,13 @@ test('offline live checkpoints survive restart, settle once and retain the entir
 
 test('legacy version-1 run resumes without redrafting and its old replay survives the next game',async()=>{
   const db=memory(),initial=createStores(db).expedition;
-  const draft=await startDraft(initial),{id}=draft;
-  // Prior mobile saves had no frozen TOP 15 list and stored replays separately.
+  const created=await initial.create({seed:42}),{id}=created;
+  // Prior mobile saves had no frozen TOP 15 list or legend-first draft.
+  const prior=db.get('runs',id);
+  delete prior.state.top15;delete prior.state.draftOrder;delete prior.state.coreSlot;
+  db.update(['runs'],id,(_,tx)=>tx.put('runs',id,prior));
+  const draft=await act(initial,created,'hireCoach',{id:created.coachOffer.find(c=>c.id!=='grandma').id});
   const old=db.get('runs',id);
-  delete old.state.top15;
-  db.update(['runs'],id,(_,tx)=>tx.put('runs',id,old));
   const store=createStores(db).expedition;
   const loaded=await store.get(id);
   assert.deepEqual(loaded.offer,draft.offer);

@@ -81,6 +81,9 @@ try{
   await click('signReplace');await page.locator('[data-act=postPick]').first().waitFor({state:'hidden'});
   await page.locator('#exp-home-btn').click();await click('resume');await click('history');await page.locator('dialog [data-act=replay]').waitFor();
   await click('close');await page.locator('#exp-home-btn').click();
+  assert.equal(await page.locator('#template-picker').evaluate(x=>x.open),false);
+  assert.equal(await page.locator('#core-template').inputValue(),'');
+  await page.locator('#core-summary').click();
   await page.locator('[data-act=core][data-id=Jordan]').click();
   await page.locator('#core-info').waitFor();await snap('core');
   assert.equal(await page.locator('#core-template option').count(),16);

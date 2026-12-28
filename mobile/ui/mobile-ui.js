@@ -7,30 +7,16 @@ function setupArena() {
   if (badge) badge.replaceChildren(document.createElement('i'), '本机模拟');
 
   const hint = seats.nextElementSibling;
-  if (hint?.matches('p.muted') && /models\.json|ChatGPT/.test(hint.textContent)) {
-    hint.textContent = '真人和内置教练均可离线比赛。每队可单独选择年代和球员池，国际队不限年代。';
-    const link = document.createElement('button');
-    link.type = 'button';
-    link.className = 'secondary mobile-model-link';
-    link.textContent = '联网模型设置（可选）';
-    link.setAttribute('aria-controls', 'mobile-model-panel');
-    link.addEventListener('click', () => {
-      const panel = document.getElementById('mobile-model-panel');
-      if (!panel) return;
-      const details = panel.closest('details') ?? panel.querySelector('details');
-      if (details) details.open = true;
-      panel.tabIndex = -1;
-      panel.focus({ preventScroll: true });
-      panel.scrollIntoView({ block: 'start' });
-    });
-    hint.append(document.createElement('br'), link);
+  if (hint?.matches('p.muted')) {
+    hint.textContent = '真人和内置教练均可离线比赛。可在独立模型设置中添加联网教练。';
   }
+
 }
 
 function watchStage() {
   // The shared UI swaps whole sections. A scroll offset from the end of a
   // long draft should not land midway through the next match's controls.
-  const stages = [...document.querySelectorAll('#lobby, #draft, #game, #exp-home, #exp-run')];
+  const stages = [...document.querySelectorAll('#home, #lobby, #model-view, #draft, #game, #exp-home, #exp-run')];
   const current = () => stages.find(section => !section.hidden);
   let previous = current();
   const observer = new MutationObserver(() => {
