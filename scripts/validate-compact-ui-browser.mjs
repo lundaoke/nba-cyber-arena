@@ -44,6 +44,14 @@ try{
    assert.match(await page.locator('#matchup-note').innerText(),/73胜/);
    await page.locator('#historical-b').selectOption('cavaliers-2016');
    assert.match(await page.locator('#historical-preview').innerText(),/不同阵容/);await fit();
+   await page.locator('#historical-a').selectOption('celtics-1986');
+   await page.locator('#historical-b').selectOption('top-ten');
+   await page.locator('#historical-create').click();
+   await page.locator('#rosters .roster').first().waitFor();
+   assert.equal(await page.locator('#rosters .roster').count(),2);
+   assert.match(await page.locator('#rosters').innerText(),/凯尔特人/);
+   assert.match(await page.locator('#rosters').innerText(),/历史十杰/);
+   await fit();
    // View campaign help and walk into a real game.
    await page.goto(base+(mobile?'/expedition.html':'/expedition'));
    assert.equal(await page.locator('[data-sound-toggle]').getAttribute('aria-pressed'),'false');

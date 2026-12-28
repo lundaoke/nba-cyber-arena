@@ -29,7 +29,13 @@ test('all quick duels resolve legal distinct rosters; age, era, nationalities an
  assert.ok(world.every(p=>p.nationalities.some(n=>n!=='USA')));
  assert.ok(world.some(p=>p.n==='joel_embiid'));
  assert.deepEqual(database.players,base);
- assert.throws(()=>historicalDuelRosters(['warriors-2016','warriors-2017']),/存在玩家已经拥有的球员/);
+ const overlap=historicalDuelRosters(['warriors-2016','warriors-2017']).teams;
+ const curry=overlap.map(t=>t.find(p=>identity(p)===identity(database.players.Curry)));
+ assert.ok(curry.every(Boolean));assert.notEqual(curry[0].n,curry[1].n);
+ assert.equal(curry[0].season,'2015–16');assert.equal(curry[1].season,'2016–17');
+ assert.equal(curry[1].signatureId,'Curry');assert.equal(curry[1].portraitId,'Curry');
+ assert.equal(new Set(overlap.flat().map(p=>p.n)).size,overlap.flat().length);
+ assert.throws(()=>historicalDuelRosters(['warriors-2016','warriors-2016']),/不同历史球队/);
  for(const seed of [1,2,3,101,202]){
   const s=createExpedition({seed});
   assert.ok(!s.pool.richard_jefferson);assert.ok(s.route.every(r=>!catalog.find(t=>t.id===r.bossId)?.duelOnly));
@@ -78,6 +84,20 @@ test('historical presets actually start and finish; named NPC tactics and series
   while(s.phase==='between'){await call(path+'/next',{},202);s=await awaitPhase(path,['between','finished'])}
   assert.equal(Math.max(...s.series.wins),Math.ceil(bestOf/2));assert.ok(s.matches.length<=bestOf&&s.series.mvp);
   await call(path+'/next',{},409);await call(path+'/cancel',{});
+ }
+ for(const ids of [['celtics-1986','top-ten'],['warriors-2016','warriors-2017']]){
+  const r=await call('/api/historical-sessions',{ids,seats:[{type:'npc'},{type:'npc'}],seriesBestOf:0},201);
+  const both=r.rosterCards,duplicates=both.filter((p,i)=>both.some((q,j)=>i!==j&&q.canonicalId===p.canonicalId));
+  assert.ok(duplicates.length>=2);assert.equal(new Set(both.map(p=>p.id)).size,both.length);
+  assert.ok(duplicates.every(p=>p.cn&&p.season));
+  const path='/api/sessions/'+r.id;
+  await call(path+'/start',{seed:731,manual:false},202);
+  const fin=await awaitPhase(path,['finished']),match=fin.matches[0];
+  assert.equal(match.mvp.side,match.result.winner);
+  const keys=match.result.stats.flat().map(p=>p.n);
+  assert.equal(new Set(keys).size,keys.length);
+  for(const p of duplicates)assert.ok(keys.includes(p.id)&&Object.hasOwn(match.result.secondsByPlayer,p.id));
+  await call(path+'/cancel',{});
  }
  await call('/api/historical-sessions',{ids:['cavaliers-2016','warriors-2016'],seats:[{type:'npc',coachId:'grandma'},{type:'npc'}]},400);
  await call('/api/sessions',{teamCount:2,rosterSize:5,seats:[{type:'npc',coachId:'lue'},{type:'npc'}]},400);

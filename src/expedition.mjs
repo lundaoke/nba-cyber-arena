@@ -1001,12 +1001,16 @@ export const historicalCatalog=({duels=false}={})=>historical.teams.filter(t=>du
 
 export const historicalMatchups=()=>clone(historical.matchups??[]);
 
-/** Standalone historical-team entry point. Standard duels never permit duplicate identities. */
+/** Historical duels retain season snapshots; match IDs are distinct even when the same person is on both teams. */
 export function historicalDuelRosters(ids,stock=database.players){
  insist(Array.isArray(ids)&&ids.length===2&&ids[0]!==ids[1],'请选择两支不同历史球队');
  const pool=makePool(stock,true),bosses=ids.map(id=>bossById[id]);
  insist(bosses.every(b=>b&&b.kind!=='easter'),'请选择历史球队或梦之队，隐藏彩蛋仅限征途');
  const teams=bosses.map(b=>b.members.map(id=>historicalCard(pool[id],b)));
- assertMatch(...teams);
+ // Preserve each side's actual season ratings, canonical identity and signature
+ // style. Only duplicate match-local IDs need aliases for stats/energy/lineups.
+ const firstIds=new Set(teams[0].map(p=>p.n));
+ teams[1]=teams[1].map(p=>firstIds.has(p.n)?{...p,n:'historical@1:'+p.n,canonicalId:identity(p),signatureId:p.n,portraitId:p.portraitId??p.n}:p);
+ assertMatch(...teams,false,true);
  return {teams,names:bosses.map(b=>b.name),ids:[...ids]};
 }
