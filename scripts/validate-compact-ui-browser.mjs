@@ -18,7 +18,7 @@ try{
    try{res.writeHead(200,{'Content-Type':mime[extname(file)]??'application/octet-stream'}).end(readFileSync(file))}catch{res.writeHead(404).end()}
   }):createArenaServer({models:{},historyDirectory:dir,expeditionDirectory:dir});
   await new Promise(r=>app.listen(0,'127.0.0.1',r));
-  const base='http://127.0.0.1:'+app.address().port,page=await browser.newPage({viewport:{width,height:900}}),errors=[];
+  const base='http://127.0.0.1:'+app.address().port,page=await browser.newPage({viewport:{width,height:mobile?(width===390?780:640):900}}),errors=[];
   page.setDefaultTimeout(45000);page.on('pageerror',e=>errors.push(e.message));
   const fit=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');
   const closed=async loc=>assert.equal(await loc.evaluate(e=>e.open),false);
@@ -77,6 +77,21 @@ try{
    let pairsSeen=0;
    for(let i=0;i<12;i++){
     await page.locator('[data-act=draft]').first().waitFor();
+    if(mobile){
+     // Verify the actual tappable choices, not merely that their DOM nodes exist.
+     await page.evaluate(()=>{scrollTo(0,0);document.documentElement.style.setProperty('--inset-top','22px');document.documentElement.style.setProperty('--inset-bottom','20px');});
+     const bounds=await page.evaluate(()=>{
+      const dock=document.querySelector('#exp-action-dock').getBoundingClientRect();
+      const chart=document.querySelector('.draft-charts').getBoundingClientRect();
+      const cards=[...document.querySelectorAll('.compact-candidates .draft-card')].map(c=>({left:c.getBoundingClientRect().left,top:c.getBoundingClientRect().top,bottom:c.getBoundingClientRect().bottom,buttons:[...c.querySelectorAll('[data-act=draft],[data-act=refreshOne]')].map(b=>({bottom:b.getBoundingClientRect().bottom,height:b.getBoundingClientRect().height}))}));
+      return {dock:dock.top,chart:chart.height,cards};
+     });
+     assert.equal(bounds.cards.length,3);
+     assert.ok(bounds.chart<=145,'阵容图过高 '+JSON.stringify(bounds));
+     assert.ok(bounds.cards.every(c=>c.bottom<=bounds.dock+1&&c.buttons.every(b=>b.bottom<=bounds.dock+1&&b.height>=39)),'候选或选择按钮未同屏 '+JSON.stringify(bounds));
+     assert.ok(bounds.cards.every(c=>Math.abs(c.top-bounds.cards[0].top)<2),'候选未并列');
+     await fit();
+    }
     if(i===0||i===1){
      const charts=page.locator('.draft-charts');assert.ok(await charts.isVisible());
      assert.match(await charts.innerText(),new RegExp(i+' 人'));
@@ -89,6 +104,18 @@ try{
       await page.locator('.portrait-detail').first().click();await page.locator('#exp-dialog').waitFor();
       assert.match(await page.locator('#exp-detail').innerText(),/球员简介/);
       await page.locator('#exp-dialog [data-act=close]').click();
+      if(mobile){
+       const first=page.locator('.draft-card [data-act=refreshOne]').first(),id=await first.getAttribute('data-id');
+       await first.click();await page.locator('.draft-card [data-act=refreshOne]').first().filter({hasText:'换此人'}).waitFor();
+       await page.locator('.draft-card.redrawn').waitFor();
+       assert.notEqual(await page.locator('.draft-card [data-act=refreshOne]').first().getAttribute('data-id'),id);
+       assert.equal(await page.locator('.draft-card .swap-details').count(),0);
+       await page.locator('.draft-card.redrawn .portrait-detail').click();
+       await page.locator('#exp-dialog [data-act=compareSwap]').click();
+       assert.match(await page.locator('#exp-dialog-title').innerText(),/刷新对比/);
+       await page.locator('#exp-dialog [data-act=close]').click();
+       assert.ok(await page.locator('.draft-card.redrawn').evaluate(c=>c.getBoundingClientRect().bottom<=document.querySelector('#exp-action-dock').getBoundingClientRect().top+1));
+      }
      }else {
       await charts.click();assert.match(await page.locator('#exp-detail').innerText(),/人员配比/);
       await page.locator('#exp-dialog [data-act=close]').click();
@@ -100,6 +127,7 @@ try{
     if(i<11)await page.locator('#exp-sub').filter({hasText:new RegExp('第 '+(i+2)+' 轮')}).waitFor();
     else await page.locator('[data-act=play]').first().waitFor();
    }
+   if(mobile)await page.evaluate(()=>{document.documentElement.style.removeProperty('--inset-top');document.documentElement.style.removeProperty('--inset-bottom');});
    assert.ok(pairsSeen>0,'candidate partner names not visible');
    await page.locator('[data-act=play]').waitFor();
    assert.ok(await page.locator('#exp-action-dock [data-act=play]').isVisible());

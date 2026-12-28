@@ -226,7 +226,21 @@ function player(p,mode='',hint=''){
   playerRadar(p)+'<div class="traits">'+(tag?'<em>'+esc(tag)+'</em>':'')+badges(p)+'<span>控球 '+esc(matchAbility(p.handle).label)+'</span></div>'+
   (['draft','postPick','recruit','conquestClaim'].includes(mode)?pairHint(p):'')+(swap?'<div class="pick-buttons">'+pick+swap+'</div>':pick)+'</article>';
 }
+function compactDraftCard(p,index){
+ const name=esc(p.name),star=(state.top15??[]).includes(p.id);
+ const combos=candidatePairings(p,state.roster,state.synergyCatalog??[]);
+ const links=combos.length?'<span class="candidate-synergies compact-pair" title="'+esc(combos.map(x=>x.label+'：'+x.partners.map(y=>y.name).join('、')).join('；'))+'"><span class="pair-row">羁绊 '+combos.length+' · '+esc(combos[0].partners.map(x=>x.name.split('·').at(-1)).join('、'))+'</span></span>':'<small class="compact-pair">暂无羁绊</small>';
+ const pos=p.positions.map(i=>['控','分','小','大','中'][i]).join('/');
+ const value=p.coreDraftValue??p.valueScore??'—';
+ return '<article class="exp-pick draft-card'+(star?' legend':'')+'"><button type="button" class="portrait-detail" data-act="playerChart" data-id="'+esc(p.id)+'" aria-label="查看 '+name+' 详情">'+avatar(p)+'</button><strong class="draft-name" title="'+name+'">'+name+'</strong><span class="draft-player-meta">'+esc(pos)+' · '+esc(p.season??'')+'</span><span class="draft-card-value" data-value="'+esc(value)+'">'+(p.coreDraftValue!=null?'核心':'身价')+' <b>'+esc(value)+'</b>'+(index===2?'<small>自由位</small>':'')+'</span>'+playerRadar(p)+links+'<div class="pick-buttons">'+button('选择','draft','data-id="'+esc(p.id)+'" class="primary" aria-label="选择 '+name+'"')+button('换此人','refreshOne','data-id="'+esc(p.id)+'" aria-label="换此人，随机替换'+name+'" '+(state.singleRefreshes?'':'disabled'))+'</div></article>';
+}
+function compactDraftBudget(b){
+ if(!b)return '';
+ const remain=b.remainingSlots??Math.max(0,5-b.selectedCount);
+ return '<div class="compact-budget" aria-label="初选五人身价规划"><span>首发身价 <b>'+esc(b.selectedValue??0)+'</b> / '+esc(b.min)+'–'+esc(b.max)+'</span><span>'+(b.complete?'已达目标':'余'+esc(remain)+'人 · '+esc(b.remainingMin)+'–'+esc(b.remainingMax))+'</span></div>';
+}
 function choices(players,action){
+ if(action==='draft')return '<div class="choices compact-candidates">'+players.map(compactDraftCard).join('')+'</div>';
  const hint=swappable(action)?(action==='draft'?'单人和整批共用':state.fullDraft&&action==='postPick'?'胜场累计换人':'单人免费换')+' · 剩 '+state.singleRefreshes+' 次　':'';
  return '<div class="choices">'+players.map((p,i)=>player(p,action,action==='draft'&&i===2?'自由位':'')).join('')+'</div>'+(hint?'<small class="note">'+hint+'</small>':'');
 }
@@ -265,7 +279,7 @@ function seriesCaption(m){
 function history(){
  show('征途战绩',state.matches.slice().reverse().map(m=>'<div class="summary-row"><div>第 '+m.round+' 关　'+esc(m.opponent)+'<small>'+esc(state.heartMode?seriesCaption(m):m.seatLoss?'减 '+m.seatLoss.count+' 席 · '+(m.eliminatedPlayers??[]).map(p=>p.name).join('、'):m.eliminated?'淘汰 '+m.eliminated.name:m.mvp?'MVP '+m.mvp.name:'')+'</small></div><b>'+m.score.join(' : ')+'</b>'+button('回放','replay','data-index="'+m.index+'"')+'</div>').join(''));
 }
-let transfer=null,lastSwap=null;
+let transfer=null,lastSwap=null,lastSwapRevision=null;
 function comparison(left,right,labels){
  const head=(p,i)=>'<div><small>'+labels[i]+'</small>'+avatar(p)+'<b title="'+esc(p.name)+'">'+esc(p.name)+'</b><small>'+esc(p.positions.map(j=>positions[j]).join('/')+' · '+p.season)+'</small>'+badges(p)+'</div>';
  function metric(name,a,b,qualitative=false){
@@ -378,6 +392,7 @@ function render(){
  const p=state.phase,draft=p==='draft',match=p==='live',interval=state.live?.intermission,decision=state.live?.decision;
  $('exp-run').classList.toggle('watching-tracking',match&&!interval&&!decision&&usesTracking());
  $('exp-run').classList.toggle('making-decision',!!decision);
+ $('exp-run').classList.toggle('compact-draft',draft);document.body.classList.toggle('compact-draft-page',draft);
  $('exp-title').textContent=draft?(state.starRound?state.challenge?.id==='no-superstar'?'非超巨核心':'传奇核心':(state.draftSlot==null?'轮换球员':(state.fullDraft&&state.draftRound>=5?'轮换 · ':'')+positions[state.draftSlot]))+' · 三选一':
   p==='reward'?(state.rewardKind==='skill'?'额外技能':'胜利奖励')+' · 三选一':
   decision?'随机决策':interval?periodName(interval.at(-1).quarter)+'结束':p==='postgame'?(state.heartMode?'赛后奖励 · 三选一':'赛后选人 · 三选一'):p==='ready'&&!deferred&&state.recruitOffer?'招募球员':phaseName(p);
@@ -388,7 +403,7 @@ function render(){
  if(match)$('exp-sub').textContent+=state.simulation==='spatial'?' · 空间追踪':' · 经典模拟';
  if(decision)$('exp-sub').textContent=(state.warmup?'热身赛':'第 '+state.round+' 关')+(state.heartMode?' · ♥ '+state.hearts+'/'+state.heartLimit:'');
  else if(draft&&state.heartMode)$('exp-sub').textContent+=' · ♥ '+state.hearts+'/'+state.heartLimit;
- $('exp-challenge-progress').hidden=!!decision||!state.challenge;$('exp-challenge-progress').innerHTML=challengeMarkup(state.challenge);
+ $('exp-challenge-progress').hidden=!!decision||draft||!state.challenge;$('exp-challenge-progress').innerHTML=challengeMarkup(state.challenge);
  $('exp-team').hidden=!state.coach;$('exp-records').hidden=!state.matches.length;
  $('exp-team').textContent=match&&!interval?'双方状态':'球队';
  $('exp-route').innerHTML=p==='coach'?'':(draft?(state.draftPath??[0,1,2,3,4]).map(x=>x==='legend'?(state.challenge?.id==='no-superstar'?'非超巨核心':'传奇核心'):x==='reserve'?'轮换选秀':x==null?'待核心确定':positions[x]):state.route).map((r,i)=>{
@@ -397,11 +412,11 @@ function render(){
  }).join('');
  const notice=state.lastNotice;
  $('exp-heart-series').hidden=!!decision||draft||p==='coach'||!state.heartMode; $('exp-heart-series').innerHTML=state.heartMode?heartMarkup():'';
- $('exp-notice').hidden=!!decision||!notice||p==='postgame'&&!state.heartMode&&!state.seatRules&&notice.startsWith('失利')&&!notice.includes('；');
+ $('exp-notice').hidden=!!decision||draft||!notice||p==='postgame'&&!state.heartMode&&!state.seatRules&&notice.startsWith('失利')&&!notice.includes('；');
  $('exp-notice').textContent=notice??'';
  let html='';
  if(p==='coach')html='<div class="choices">'+state.coachOffer.map(c=>'<article class="pick"><div class="kicker">'+esc(c.tag)+'</div><h3>'+esc(c.name)+'</h3><small>'+esc(c.rotation)+'</small>'+coachSkills(c)+button('签约','hireCoach','data-id="'+esc(c.id)+'" class="primary"')+'</article>').join('')+'</div>';
- else if(draft)html=rosterCharts(rosterChartData(state.roster))+(state.story&&state.draftRound===1?storyMarkup(state.story):'')+(state.fullDraft&&state.draftRound>=5?'':draftBudgetMarkup(state.draftBudget))+pairingMarkup(state.roster)+choices(state.offer,'draft')+'<div class="actions">'+button('换一批 · '+state.refreshes,'refresh',state.refreshes?'':'disabled')+'</div>';
+ else if(draft)html=rosterCharts(rosterChartData(state.roster))+(state.fullDraft&&state.draftRound>=5?'':compactDraftBudget(state.draftBudget))+choices(state.offer,'draft')+'<div class="actions">'+button('换一批 · '+state.refreshes,'refresh',state.refreshes?'':'disabled')+'</div>';
  else if(p==='ready')html=(state.recruitOffer&&!deferred?rosterCharts(rosterChartData(state.roster)):'')+(state.round===1?draftBudgetMarkup(state.draftBudget):'')+pairingMarkup(state.roster)+preparation();
  else if(decision)html=decisionChart(state.live.brief,decision,state.opponent?.name)+gmEventMarkup(decision)+'<details class="inline-help decision-coach"><summary>当前教练战术</summary>'+coachPlanMarkup(state.live.coachPlans,state.live.names,'当前教练战术')+'</details>';
  else if(interval)html=intermission(interval);
@@ -718,9 +733,9 @@ async function action(type,extra={},segment=false){
    if(swapping){
     const card=document.querySelectorAll('#exp-decision .exp-pick')[slot];
     if(card){
-     lastSwap=[previous,(state.postOffer??state.recruitOffer??state.offer)[slot]];
+     lastSwap=[previous,(state.postOffer??state.recruitOffer??state.offer)[slot]];lastSwapRevision=state.revision;
      card.classList.add('redrawn');card.tabIndex=-1;card.focus({preventScroll:true});
-     card.insertAdjacentHTML('beforeend',button('对比换前换后','compareSwap','class="quiet swap-details"'));
+     if(!card.classList.contains('draft-card'))card.insertAdjacentHTML('beforeend',button('对比换前换后','compareSwap','class="quiet swap-details"'));
     }
    }else window.scrollTo(0,0);
   }
@@ -731,7 +746,7 @@ async function action(type,extra={},segment=false){
  }finally{busy=false}
 }
 async function home({initial=false}={}){
- stopPlayback();if(!initial)dialog.close();deferred=false;state=null;error(null);$('exp-heart-series').hidden=true;$('exp-heart-series').replaceChildren();$('exp-run').hidden=true;$('exp-home').hidden=false;dockActions('home');
+ stopPlayback();document.body.classList.remove('compact-draft-page');if(!initial)dialog.close();deferred=false;state=null;error(null);$('exp-heart-series').hidden=true;$('exp-heart-series').replaceChildren();$('exp-run').hidden=true;$('exp-home').hidden=false;dockActions('home');
  $('template-picker').open=false;$('core-template').value='';corePreview();$('exp-saves').innerHTML='<small>正在读取存档…</small>';
  try{
   const {runs,unreadable,templates,poolOptions,challenges:availableChallenges}=await api('/api/expeditions');
@@ -762,10 +777,10 @@ document.addEventListener('click',async e=>{
  }
  if(a==='playerChart'){
   const p=[...(state.offer??[]),...(state.roster??[]),...(state.postOffer??[]),...(state.recruitOffer??[]),...(state.opponent?.players??[]),...(state.guest?[state.guest]:[]),...(state.conquestOffer?[state.conquestOffer]:[])].find(p=>p?.id===d.id);
-  if(p)return show(p.name+' · 球员详情','<div class="detail-player-head">'+avatar(p)+'<div><strong>'+esc(p.name)+'</strong><p>'+esc(p.positions.map(i=>positions[i]).join('/')+' · '+(p.season??''))+'</p>'+valueBadge(p)+'</div></div>'+playerBio(p)+'<div class="skills">'+playerSkills(p)+'</div><p>控球 '+esc(matchAbility(p.handle).label)+'</p><div class="traits">'+badges(p)+'</div>'+rosterChartDetails(rosterChartData([p]),true));
+  if(p)return show(p.name+' · 球员详情','<div class="detail-player-head">'+avatar(p)+'<div><strong>'+esc(p.name)+'</strong><p>'+esc(p.positions.map(i=>positions[i]).join('/')+' · '+(p.season??''))+'</p>'+valueBadge(p)+'</div></div>'+(lastSwapRevision===state.revision&&lastSwap?.[1]?.id===p.id?button('对比换前换后','compareSwap','class="quiet swap-details"'):'')+playerBio(p)+'<div class="skills">'+playerSkills(p)+'</div><p>控球 '+esc(matchAbility(p.handle).label)+'</p><div class="traits">'+badges(p)+'</div>'+rosterChartDetails(rosterChartData([p]),true)+pairHint(p));
   return;
  }
- if(a==='draftCharts')return show('阵容能力与位置配比',rosterChartDetails(rosterChartData(state.roster)));
+ if(a==='draftCharts')return show('阵容能力与位置配比',rosterChartDetails(rosterChartData(state.roster))+pairingMarkup(state.roster)+(state.challenge?challengeMarkup(state.challenge):'')+(state.story?storyMarkup(state.story):'')+(state.lastNotice?'<small>'+esc(state.lastNotice)+'</small>':''));
  if(a==='decisionCharts')return liveRoster();
  if(a==='status'||a==='team'&&(playback||state.live?.decision||state.live?.intermission))return liveRoster();
  if(a==='team')return team();

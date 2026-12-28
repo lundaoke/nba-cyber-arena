@@ -452,3 +452,81 @@ dialog::backdrop{background:#070c0de0}
 .expedition button.portrait-detail:hover{background:none;outline:1px solid var(--accent);outline-offset:2px;border-radius:10px}
 .detail-player-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}.detail-player-head p{margin:4px 0;font-size:13px;color:var(--muted)}
 .player-bio{padding:10px 12px;background:#1b2727;border:1px solid #405452;border-radius:10px;margin:8px 0 12px}.player-bio h4{color:#ffbd69;margin:0 0 5px}.player-bio p{font-size:13px;line-height:1.5;margin:4px 0}.bio-name{font-weight:700}.bio-name small{display:inline!important;font-weight:400}
+
+/* 0.4.2: all three draft choices and the team overview share one screen.
+   Details stay behind the portrait/radar/chart buttons. */
+.compact-draft-page .exp-head{padding-block:5px;gap:6px}
+.compact-draft-page .exp-head h1{font-size:17px;letter-spacing:0}
+.compact-draft-page .exp-head svg{width:26px;height:26px}
+.compact-draft-page .exp-head-tools button,.compact-draft-page .exp-head-tools a{min-height:34px;padding:4px 7px;font-size:12px}
+.compact-draft-page .expedition{margin-block:6px 8px}
+.compact-draft .exp-top{gap:4px;margin:0}
+.compact-draft .exp-top h2{font-size:17px;line-height:1.2;margin:1px 0 0}
+.compact-draft #exp-sub{font-size:11px;line-height:1.3;letter-spacing:0;overflow-wrap:normal}
+.compact-draft .tools{gap:4px}
+.compact-draft .tools button{min-height:40px;min-width:40px;padding:4px 7px;font-size:12px}
+.compact-draft #exp-route{margin:5px 0 8px;gap:3px}
+.compact-draft #exp-route i{height:3px}
+.expedition #exp-run.compact-draft .draft-charts{margin:4px 0 5px;padding:6px 9px;border-radius:9px}
+.compact-draft .chart-heading{gap:3px;line-height:1.15}
+.compact-draft .chart-heading strong{font-size:13px;white-space:nowrap}
+.compact-draft .chart-heading small{font-size:11px!important;white-space:nowrap}
+.compact-draft .draft-chart-grid{grid-template-columns:90px minmax(0,1fr);gap:5px;max-width:100%;margin:0}
+.compact-draft .draft-chart-grid>.roster-radar{width:90px;height:80px;max-height:80px}
+.compact-draft .position-chart{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;align-items:center;min-width:0}
+.compact-draft .position-chart>small{grid-column:1/-1;font-size:10px!important;text-align:center;line-height:1}
+.compact-draft .pos-bar{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:14px 18px 4px;gap:2px;text-align:center;align-items:center;min-width:0;line-height:1.05}
+.compact-draft .pos-bar>span{white-space:nowrap;font-size:11px;letter-spacing:0;overflow-wrap:normal}
+.compact-draft .pos-bar>strong{grid-row:2;font-size:15px;line-height:1.05}
+.compact-draft .pos-bar svg{grid-row:3;height:4px;width:100%}
+.compact-draft .chart-hint{font-size:10px!important;line-height:1.1;margin:1px 0 0;white-space:normal}
+.compact-budget{display:flex;justify-content:space-between;align-items:center;gap:4px;border:1px solid #81714e;background:#302a20;border-radius:7px;padding:5px 7px;margin:5px 0;color:#decba8;font-size:11px;line-height:1.2;white-space:nowrap}
+.compact-budget b{font-size:15px;color:#ffb35b}
+.expedition #exp-run.compact-draft .compact-candidates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 0;align-items:stretch}
+.expedition #exp-run.compact-draft .draft-card{display:flex;flex-direction:column;align-items:center;min-width:0;padding:5px 4px;gap:4px;border-radius:10px;text-align:center;overflow:hidden}
+.expedition #exp-run.compact-draft .draft-card>*{min-width:0;max-width:100%}
+.expedition #exp-run.compact-draft .draft-card .portrait-detail{min-height:44px;display:grid;place-items:center;align-self:center;margin:0}
+.compact-draft .draft-card .player-avatar{width:44px;height:44px;border-radius:8px}
+.compact-draft .draft-name{display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1.18;min-height:2.36em;min-width:0;word-break:normal;overflow-wrap:anywhere}
+.compact-draft .draft-player-meta{font-size:10px;line-height:1.15;white-space:normal;color:var(--muted);min-height:2.3em;display:flex;align-items:center;justify-content:center}
+.compact-draft .draft-card-value{display:flex;gap:2px;align-items:baseline;justify-content:center;flex-wrap:wrap;white-space:nowrap;font-size:10px;line-height:1.2;color:#ffbd69;min-height:19px}
+.compact-draft .draft-card-value b{font-size:15px}.compact-draft .draft-card-value small{font-size:9px!important;display:inline}
+.expedition #exp-run.compact-draft .draft-card .player-radar-button{display:block;min-height:0;width:100%;padding:0;border:0;background:transparent;margin:0}
+.compact-draft .draft-card .player-radar-button .roster-radar{width:100%;height:auto;max-height:90px;aspect-ratio:1.1}
+.compact-draft .draft-card .player-radar-labels{display:none}
+.compact-draft .compact-pair{font-size:10px!important;min-height:27px;width:100%;display:flex;align-items:center;justify-content:center;padding:2px 0!important;border:none;line-height:1.15;overflow-wrap:anywhere;color:#a8d4ca}
+.compact-draft .compact-pair .pair-row{display:block;padding:0;max-width:100%;white-space:normal;color:#a8d4ca}
+.expedition #exp-run.compact-draft .draft-card .pick-buttons{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:4px;margin-top:auto}
+.expedition #exp-run.compact-draft .draft-card .pick-buttons button{min-height:40px;width:100%;margin:0;padding:3px 2px;font-size:12px;line-height:1.15}
+.compact-draft-page .fixed-action-dock{padding:4px 6px}
+.compact-draft-page .fixed-action-dock button{min-height:40px;padding:4px 8px;font-size:13px}
+@media(min-width:761px){
+ .compact-draft .draft-chart-grid{grid-template-columns:125px minmax(0,1fr)}.compact-draft .draft-chart-grid>.roster-radar{width:125px;height:103px;max-height:103px}
+ .expedition #exp-run.compact-draft .draft-card{padding:12px;gap:6px}.compact-draft .draft-name{font-size:18px}.compact-draft .draft-card .player-avatar{width:62px;height:62px}.compact-draft .draft-card .player-radar-button .roster-radar{max-height:138px}.compact-draft .draft-player-meta{font-size:12px}.compact-draft .compact-pair{font-size:12px!important}.expedition #exp-run.compact-draft .draft-card .pick-buttons{grid-template-columns:1fr 1fr}
+}
+@media(max-height:720px) and (max-width:600px){
+ .compact-draft .draft-chart-grid{grid-template-columns:76px minmax(0,1fr)}.compact-draft .draft-chart-grid>.roster-radar{width:76px;height:68px;max-height:68px}
+ .compact-draft .draft-card .player-radar-button .roster-radar{max-height:76px}.compact-draft .draft-name{font-size:11px}
+}
+/* Limit a long partner list to the summary row; the complete names are in detail. */
+.compact-draft .compact-pair .pair-row{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-height:720px) and (max-width:600px){
+ .compact-draft-page .exp-head{padding-block:1px}
+ .compact-draft-page .expedition{margin-block:3px 5px}
+ .compact-draft .exp-top h2{font-size:15px}
+ .compact-draft #exp-route{margin:3px 0 4px}
+ .expedition #exp-run.compact-draft .draft-charts{padding:4px 6px;margin:3px 0}
+ .compact-draft .draft-chart-grid{grid-template-columns:68px minmax(0,1fr)}
+ .compact-draft .draft-chart-grid>.roster-radar{width:68px;height:60px;max-height:60px}
+ .compact-draft .chart-hint{display:none}
+ .compact-budget{padding:3px 6px;margin:3px 0}
+ .expedition #exp-run.compact-draft .draft-card{padding:4px 3px;gap:2px}
+ .expedition #exp-run.compact-draft .draft-card .portrait-detail{min-height:40px}
+ .compact-draft .draft-card .player-avatar{width:38px;height:38px}
+ .compact-draft .draft-name{min-height:1.18em}
+ .compact-draft .draft-player-meta{min-height:1.15em}
+ .compact-draft .compact-pair{min-height:20px;max-height:24px}
+ .compact-draft .draft-card .player-radar-button .roster-radar{max-height:68px}
+}
+.compact-draft .draft-card.redrawn .portrait-detail{position:relative}
+.compact-draft .draft-card.redrawn .portrait-detail::after{content:'新';position:absolute;right:-3px;top:0;font-size:10px;border-radius:4px;background:#ffb35b;color:#241b12;line-height:1.2;padding:2px}
