@@ -49,6 +49,7 @@ try{
    await page.locator('#historical-create').click();
    await page.locator('#rosters .roster').first().waitFor();
    assert.equal(await page.locator('#rosters .roster').count(),2);
+   assert.ok(await page.locator('#arena-action-dock #start').isVisible());
    assert.match(await page.locator('#rosters').innerText(),/凯尔特人/);
    assert.match(await page.locator('#rosters').innerText(),/历史十杰/);
    await fit();
@@ -77,6 +78,7 @@ try{
    }
    assert.ok(pairsSeen>0,'candidate partner names not visible');
    await page.locator('[data-act=play]').waitFor();
+   assert.ok(await page.locator('#exp-action-dock [data-act=play]').isVisible());
    assert.match(await page.locator('#exp-sub').innerText(),/热身赛/);
    assert.match(await page.locator('#exp-decision').innerText(),/阵容 12\/12 人/);
    const scout=page.locator('.scout-panel').first();
@@ -100,14 +102,14 @@ try{
    await page.locator('[data-act=reviewContinue]').waitFor();
    assert.equal(decisions,7,'four mid-quarter and three intermission decisions');
    assert.match(await page.locator('[data-act=reviewContinue]').innerText(),/结束本轮/);
-   assert.ok(await page.locator('[data-act=reviewContinue]').evaluate(e=>e.getBoundingClientRect().top<document.querySelector('.box-score').getBoundingClientRect().top));
+   assert.ok(await page.locator('[data-act=reviewContinue]').evaluate(e=>{const d=e.closest('#exp-action-dock');return d&&getComputedStyle(d).position==='fixed'&&e.getBoundingClientRect().bottom<=innerHeight+1}));
    assert.equal(await page.locator('.heart-icons').getAttribute('aria-label'),'3 / 3 颗心');
    assert.match(await page.locator('.match-mvp').innerText(),/抢断.*盖帽.*投篮.*三分.*罚球.*时间/s);
    const rec=page.locator('.review-insights').first();await closed(rec);await rec.locator('summary').click();
    assert.ok(await rec.locator('.insight').count()>0);await fit();
    await page.locator('[data-act=reviewContinue]').click();await page.locator('[data-act=postCard]').waitFor();
    assert.equal(await page.locator('[data-act=postPick]').count(),2);
-   assert.ok(await page.locator('.reward-top [data-act=postSkip]').isVisible());
+   assert.ok(await page.locator('#exp-action-dock [data-act=postSkip]').isVisible());
    assert.match(await page.locator('.reward-top').innerText(),/随机换人 [01] 次/);
    const redraw=page.locator('[data-act=refreshOne]').first();
    if(await redraw.isEnabled()){

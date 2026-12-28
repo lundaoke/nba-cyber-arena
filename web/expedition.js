@@ -15,6 +15,31 @@ const phaseName=p=>({coach:'签约教练',draft:'开局选秀',ready:'赛前调�
 const difficulty={easy:'轻松',normal:'标准',hard:'挑战'};
 let celebrationKey='',revealKey='',revealCards=false,deferred=false,state=null,busy=false,catalog=new Map(),byCanonical=new Map();
 const dialog=$('exp-dialog');initSound();
+const expDock=$('exp-action-dock'),expMain=document.querySelector('main.expedition');
+const dockMeasure=()=>expMain.style.setProperty('--action-dock-height',expDock.hidden?'0px':expDock.getBoundingClientRect().height+'px');
+if(window.ResizeObserver)new ResizeObserver(dockMeasure).observe(expDock);
+window.addEventListener('resize',dockMeasure);
+function dockActions(phase){
+ const homeButton=$('exp-new');if(homeButton?.parentElement===expDock)document.querySelector('#exp-home .start').append(homeButton);
+ expDock.replaceChildren();
+ const section=$('exp-decision'),find=act=>section.querySelector('[data-act="'+act+'"]');
+ const move=act=>{const b=find(act);if(b){const parent=b.parentElement;expDock.append(b);if(parent?.classList.contains('actions')&&!parent.children.length)parent.hidden=true;}};
+ if(phase==='home'){expDock.append(homeButton);}
+ else if(phase==='draft'){move('refresh');}
+ else if(phase==='ready'){
+  if(state?.recruitOffer&&!deferred){move('recruitRefresh');move('defer');}
+  else {const b=find('play');if(b){const group=b.closest('.actions');if(group)expDock.append(group);else expDock.append(b);}}
+ }else if(phase==='live'){
+  if(state.live?.decision){for(const b of section.querySelectorAll('.gm-event .actions button'))expDock.append(b);}
+  else if(state.live?.intermission){const b=find('nextPeriod');if(b){expDock.append(b.closest('.actions')??b);}}
+  else {const control=section.querySelector('.controls');if(control)expDock.append(control);}
+ }else if(phase==='review'){move('replay');move('reviewContinue');}
+ else if(phase==='postgame'){move('postSkip');}
+ else if(phase==='conquest'){move('conquestSkip');}
+ else if(phase==='won'||phase==='lost'){move('hall');move('endExpedition');}
+ expDock.hidden=!expDock.children.length;expMain.classList.toggle('has-action-dock',!expDock.hidden);dockMeasure();
+}
+
 let templates=[],poolOptions=[],challenges=[];
 
 function challengeDescription(c){
@@ -307,7 +332,7 @@ function preparation(){
 function storyMarkup(story,interactive=false){
  if(!story)return '';
  const text=story.text||story.theme,reply=story.reply;
- return '<section class="legend-story"><span class="kicker">虚构传奇篇章 · '+esc(story.stage)+'</span><h3>'+esc(story.title)+' · '+esc(story.core)+'</h3><p>'+esc(story.theme)+'</p><p>'+esc(text)+'</p>'+
+ return '<section class="legend-story"><span class="kicker">虚构传奇篇章 · '+esc(story.stage)+'</span><h3>'+esc(story.title)+' · '+esc(story.core)+'</h3><p>'+esc(text)+'</p>'+(story.theme!==text?'<details class="inline-help"><summary>人物背景</summary><p>'+esc(story.theme)+'</p></details>':'')+
   (interactive&&!reply?'<div class="story-options">'+story.options.map(o=>button(o.label,'storyReply','data-key="'+esc(story.key)+'" data-choice="'+esc(o.id)+'"')).join('')+button('跳过对话','storyReply','data-key="'+esc(story.key)+'" data-choice="skip" class="quiet"')+'</div>':reply?'<small>回应 · '+esc(reply.line)+'</small>':'')+'</section>';
 }
 function gmEventMarkup(event){
@@ -339,8 +364,8 @@ function render(){
   decision?'随机决策':interval?periodName(interval.at(-1).quarter)+'结束':p==='postgame'?(state.heartMode?'赛后奖励 · 三选一':'赛后选人 · 三选一'):p==='ready'&&!deferred&&state.recruitOffer?'招募球员':phaseName(p);
  $('exp-sub').textContent=draft?'第 '+(state.draftRound+1)+' 轮 / '+(state.draftTarget??5)+(state.fullDraft?' · 已选 '+state.roster.length+'/12':''):p==='coach'?difficulty[state.difficulty]+' · 新征途':(state.warmup?'热身赛':'第 '+state.round+' 关')+' / '+state.route.length;
  if(state.template&&(p==='coach'||draft))$('exp-sub').textContent+=' · '+state.template.name;
- else if(draft&&state.draftedStar)$('exp-sub').textContent+=' · 核心 '+(state.roster.find(p=>p.id===state.draftedStar)?.name??'');
- if(state.poolPreset)$('exp-sub').textContent+=' · '+state.poolPreset.label;
+ else if(draft&&state.draftedStar&&!state.legendStories)$('exp-sub').textContent+=' · 核心 '+(state.roster.find(p=>p.id===state.draftedStar)?.name??'');
+ if(state.poolPreset&&(!draft||!state.legendStories))$('exp-sub').textContent+=' · '+state.poolPreset.label;
  $('exp-challenge-progress').hidden=!state.challenge;$('exp-challenge-progress').innerHTML=challengeMarkup(state.challenge);
  $('exp-team').hidden=!state.coach;$('exp-records').hidden=!state.matches.length;
  $('exp-team').textContent=match&&!interval?'双方状态':'球队';
@@ -372,6 +397,7 @@ function render(){
  if(p==='lost'&&!state.heartMode&&state.seatRules&&(state.roster.length<8||state.rosterLimit<8))html+='<p class="danger">阵容不足8人或8席，征途结束。剩余 '+state.roster.length+' 人 / '+state.rosterLimit+' 席。</p>';
  if(p==='won'||p==='lost')html='<div class="actions review-actions">'+button('结束征途 · 返回首页 →','endExpedition','class="primary"')+button('历史荣誉','hall')+'</div>'+html;
  $('exp-decision').innerHTML=celebrationMarkup()+html;
+ dockActions(p);
  if(match&&!interval&&!decision)startPlayback();
 }
 
@@ -628,7 +654,7 @@ async function action(type,extra={},segment=false){
  }finally{busy=false}
 }
 async function home(){
- stopPlayback();dialog.close();deferred=false;state=null;error(null);$('exp-heart-series').hidden=true;$('exp-heart-series').replaceChildren();$('exp-run').hidden=true;$('exp-home').hidden=false;
+ stopPlayback();dialog.close();deferred=false;state=null;error(null);$('exp-heart-series').hidden=true;$('exp-heart-series').replaceChildren();$('exp-run').hidden=true;$('exp-home').hidden=false;dockActions('home');
  $('template-picker').open=false;$('core-template').value='';corePreview();$('exp-saves').innerHTML='<small>正在读取存档…</small>';
  try{
   const {runs,unreadable,templates,poolOptions,challenges:availableChallenges}=await api('/api/expeditions');
