@@ -37,15 +37,17 @@ jobs:
           [[ "$version" == "$(jq -er '.version | strings' package.json)" ]]
           [[ "$version" =~ ^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]{0,2})(-r[1-9][0-9]?)?$ ]]
           tag="v$version"
-          endpoint="repos/$GITHUB_REPOSITORY/git/ref/tags/$tag"
-          existing="$(gh api "$endpoint" --jq '.object.sha' 2>/dev/null || true)"
+          tag_ref="refs/tags/$tag"
+          existing="$(git ls-remote --tags origin "$tag_ref" | awk '{print $1}')"
+          echo "Existing exact tag: ${existing:-none}"
           if [[ -z "$existing" ]]; then
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
+            gh auth setup-git
+            git push origin "$GITHUB_SHA:$tag_ref"
           elif [[ "$existing" != "$GITHUB_SHA" ]]; then
             echo 'Refusing to move an existing release tag'
             exit 1
           fi
-          [[ "$(gh api "$endpoint" --jq '.object.sha')" == "$GITHUB_SHA" ]]
+          [[ "$(git ls-remote --tags origin "$tag_ref" | awk '{print $1}')" == "$GITHUB_SHA" ]]
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'Release already exists'
             exit 0
