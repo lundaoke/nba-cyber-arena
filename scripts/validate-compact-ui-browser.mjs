@@ -60,7 +60,7 @@ try{
    await page.locator('details').filter({has:page.locator('#exp-seed')}).locator('summary').click();
    await page.locator('#exp-seed').fill('42');
    await page.locator('#exp-new').click();
-   await page.locator('[data-act=hireCoach]').first().click();
+   await page.locator('[data-act=hireCoach]:not([data-id=grandma])').first().click();
    let pairsSeen=0;
    for(let i=0;i<12;i++){
     await page.locator('[data-act=draft]').first().waitFor();

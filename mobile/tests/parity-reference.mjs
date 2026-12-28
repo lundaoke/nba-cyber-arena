@@ -63,7 +63,7 @@ async function expeditionReference(interactive=false){
     assert.deepEqual(after.slice(1),before.slice(1));
     assert.equal(run.singleRefreshes,remaining-1);
   }
-  const coach=run.coachOffer[0].id,picks=[];
+  const coach=run.coachOffer.find(c=>c.id!=='grandma').id,picks=[];
   await act({type:'hireCoach',id:coach});
   while(run.phase==='draft'){
     if(interactive&&(run.draftRound===0||run.draftRound===4)){

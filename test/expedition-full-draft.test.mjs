@@ -51,19 +51,21 @@ test('full draft across era pools/difficulties, each of 12 roster entries select
   assert.equal(expeditionView(s).warmup,true);assert.equal(initial.roster.length,0);
  }
 });
-test('preset core and grandma count toward exactly 12, restore draft state and retain refresh budget',async()=>{
+test('preset core counts toward 12; grandma extra joins last; restore draft and refresh',async()=>{
  let s=createExpedition({seed:42,heartMode:true,fullDraft:true,template:'Jordan'});
  s=await act(s,'hireCoach',{id:s.coachOffer.find(x=>x!=='grandma')});assert.equal(s.roster.length,1);
  for(let i=0;i<11;i++)s=await act(s,'draft',{id:s.offer[0]});
  assert.equal(s.roster.length,12);assert.equal(s.draftedStar,'Jordan');
  let g;for(let seed=1;seed<100;seed++){const x=createExpedition({seed,heartMode:true,fullDraft:true});if(x.coachOffer.includes('grandma')){g=x;break;}}
- assert.ok(g);g=await act(g,'hireCoach',{id:'grandma'});assert.equal(g.roster.length,1);assert.equal(expeditionView(g).draftTarget,11);
- for(let k=0;k<11;k++){
+ assert.ok(g);g=await act(g,'hireCoach',{id:'grandma'});assert.equal(g.roster.length,0);assert.equal(expeditionView(g).draftTarget,12);assert.equal(g.rosterLimit,13);
+ for(let k=0;k<12;k++){
+  assert.ok(g.offer.every(id=>id!=='Shaq'));assert.ok(!g.roster.includes('Shaq'));
   if(k===5){const old=g, offer=g.offer.slice();g=JSON.parse(JSON.stringify(g));g=await act(g,'refreshOne',{id:offer[0]});assert.notEqual(g.offer[0],offer[0]);assert.deepEqual(g.offer.slice(1),offer.slice(1));assert.equal(g.refreshes,old.refreshes-1);await assert.rejects(act(g,'draft',{id:offer[0]}));}
   g=await act(g,'draft',{id:g.offer[0]});
  }
- assert.equal(g.phase,'ready');assert.equal(g.roster.length,12);assert.equal(g.roster.filter(id=>id==='Shaq').length,1);
- assert.equal(g.autoBench.length,0);
+ assert.equal(g.phase,'ready');assert.equal(g.roster.length,13);assert.equal(g.roster.at(-1),'Shaq');assert.equal(g.roster.filter(id=>id==='Shaq').length,1);
+ assert.equal(g.autoBench.length,0);const game=await act(g,'play');assert.equal(game.matches[0].teams[0].length,13);assert.equal(game.hearts,3);
+ if(game.phase==='postgame')await assert.rejects(act(game,'postPick',{id:game.postOffer[0],release:'Shaq'}),/绑定赠送/);
 });
 test('warmup wins/losses retain three hearts and earn exactly one win reroll, old saves unchanged',async()=>{
  for(const winner of [0,1]){
