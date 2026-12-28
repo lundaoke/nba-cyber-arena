@@ -8,9 +8,11 @@ import { readProfile, lookWeight, deliveryWindow, windowRisk, gatherChance,
   primaryBlock, rotationChance, blockOutcomes, recoverOutlet, closeoutContest } from './execution.mjs';
 import { synergyLedger, hasTrait } from './traits.mjs';
 import { ENERGY_RATES, energyPercent, exert, liveEffort, openingEnergy, recover, recoveryOf, readiness } from './energy.mjs';
+import { spatialMode } from './spatial.mjs';
 export const MODEL_VERSION='0.3.11';
 export function eligibleIndices(stats){const normal=stats.map((x,i)=>({x,i})).filter(({x})=>x.pf<6&&!x.ejected).map(({i})=>i);if(normal.length>=5)return normal;const restored=stats.map((x,i)=>({x,i})).filter(({x})=>x.pf>=6&&!x.ejected).sort((a,b)=>(b.x.disqOrder??0)-(a.x.disqOrder??0)).slice(0,5-normal.length).map(({i})=>i);return normal.concat(restored)}
-export function createEngine(players,settings,{synergies=true}={}){
+export function createEngine(players,settings,{synergies=true,simulation='classic',halfCourt=false}={}){
+if(!['classic','spatial'].includes(simulation))throw Error('Unknown simulation mode');
 const rules=normalizeRules(settings);
 if(!Array.isArray(players)||players.length!==2||players.some(t=>!Array.isArray(t)||t.length<5))throw Error('Require two rosters with at least 5 players each');
 const recovery=players.map(team=>team.map(recoveryOf));
@@ -33,10 +35,12 @@ function lineup(s,plans){
 function matchups(active,t,plans){let o=1-t,used=new Set(),m=[];const custom=plans[o].matchups||{};for(let k=0;k<5;k++){const name=players[t][active[t][k]].n;const j=active[o].findIndex(i=>players[o][i].n===custom[name]);if(j>=0&&!used.has(j)){m[k]=j;used.add(j)}}for(let k=0;k<5;k++)if(m[k]==null){const j=!used.has(k)?k:[0,1,2,3,4].find(i=>!used.has(i));m[k]=j;used.add(j)}return m}
 function tick(s,sec,act){
  sec=Math.min(s.clock,Math.max(0,sec));s.clock-=sec;
+ if(simulation==='spatial')s.clock=Math.round(s.clock*10)/10;
  for(let t=0;t<2;t++)for(let i=0;i<players[t].length;i++){
   const current=s.energy[t][i],minutes=sec/60;
   if(act[t].includes(i)){
    s.seconds[t][i]+=sec;
+   if(simulation==='spatial')s.seconds[t][i]=Math.round(s.seconds[t][i]*10)/10;
    s.energy[t][i]=exert(current,minutes*ENERGY_RATES.courtPerMinute,players[t][i].stam);
   }else s.energy[t][i]=recover(current,sec,recovery[t][i]);
  }
@@ -187,16 +191,8 @@ function possessionForm(s){
  const stream={seed:(s.initialSeed^Math.imul(s.poss[0]+s.poss[1]+1,0x9e3779b9))>>>0||1};
  return s.energy.map(row=>row.map(percent=>readiness(percent,rand(stream))));
 }
-function decide(s,act,t,hi,map,plans,forced,trans,reb,entry=null,edge=0,form=possessionForm(s),links=null){
- const o=1-t,roster=players[t],opp=players[o],p=plans[t],d=plans[o],h=roster[hi],hs=act[t].indexOf(hi);
- const vision=h.pass*.60+h.handle*.40-(100-form[t][hi])*.10;
- const space=act[t].reduce((v,i)=>v+(roster[i].r[2]>=88&&roster[i].w[2]>=15?1:0),0);
- const ball=entry?entry.i:hi,passer=roster[ball];
- const trap=d.defense==='double'&&d.doubleTarget===passer.n?
-   doubleTeam(roster,opp,act[t],act[o],map,ball):null;
- const readSkill=passer.pass*.70+passer.handle*.30-(100-form[t][ball])*.10;
- const profile=readProfile(readSkill,forced);
- const context={vision:entry?readSkill:vision,space,forced,trans,edge,mo:s.momentum[t]-s.momentum[o],trap,afterCatch:!!entry};
+function chooseSet(s,act,t,hi,map,plans,forced,trans,reb,entry,form,trap){
+ const o=1-t,roster=players[t],opp=players[o],p=plans[t],d=plans[o],h=roster[hi];
  const actions=["roll","pop","handoff","offball","post","isolation"],available=act[t].filter(i=>i!==hi);
  const w=actions.map((a,k)=>{
   let base=[1.6,0.8,1.0,1.1,.95,1.05][k];
@@ -222,6 +218,19 @@ function decide(s,act,t,hi,map,plans,forced,trans,reb,entry=null,edge=0,form=pos
      action==='pop'&&role==='spacer'||action==='offball'&&role==='cutter')partners[index]*=1.6;
  }
  const partner=entry?entry.partnerIndex:call?.partner??available[pick(s,partners)],ps=act[t].indexOf(partner);
+ return {action,partner,ps,call};
+}
+function decide(s,act,t,hi,map,plans,forced,trans,reb,entry=null,edge=0,form=possessionForm(s),links=null){
+ const o=1-t,roster=players[t],opp=players[o],p=plans[t],d=plans[o],h=roster[hi],hs=act[t].indexOf(hi);
+ const vision=h.pass*.60+h.handle*.40-(100-form[t][hi])*.10;
+ const space=act[t].reduce((v,i)=>v+(roster[i].r[2]>=88&&roster[i].w[2]>=15?1:0),0);
+ const ball=entry?entry.i:hi,passer=roster[ball];
+ const trap=d.defense==='double'&&d.doubleTarget===passer.n?
+   doubleTeam(roster,opp,act[t],act[o],map,ball):null;
+ const readSkill=passer.pass*.70+passer.handle*.30-(100-form[t][ball])*.10;
+ const profile=readProfile(readSkill,forced);
+ const context={vision:entry?readSkill:vision,space,forced,trans,edge,mo:s.momentum[t]-s.momentum[o],trap,afterCatch:!!entry};
+ const {action,partner,ps,call}=chooseSet(s,act,t,hi,map,plans,forced,trans,reb,entry,form,trap);
  const swap=switchPair(act,t,hi,partner,action,d.defense);
  const screenSlot=action==='offball'?switchPair(act,t,hi,partner,action,'switchAll')[0]:hs;
  const b=opp[act[o][map[screenSlot]]],bPartner=opp[act[o][map[ps]]];
@@ -411,6 +420,11 @@ function finishRead(s,act,t,q,forced,edge,charge,form,links=null){
  q.secondary=helper;
 }
 
+function pickHandler(s,act,t,p,form){
+ const roster=players[t];
+ const weights=act[t].map((i,slot)=>{const a=roster[i];return Math.pow((a.pass*.48+a.handle*.52)/80,6)*(slot===0?2.2:slot===1?1.1:.72)*(p.handler===a.n?1.6:p.secondary===a.n?1.24:1)*(p.playerTactics?.[a.n]?.role==="organize"?1.35:1)*(.5+form[t][i]/200)});
+ return pick(s,weights);
+}
 function play(s,plans,keep=true){
  if(s.clock<=0)return null;
  const form=possessionForm(s);
@@ -459,8 +473,7 @@ function play(s,plans,keep=true){
  };
  const bad=(i,name,teamOnly=false)=>{if(teamOnly)s.teamTo[t]++;else s.stats[t][i].to++;events.push({event:"violation",team:t,p:teamOnly?"全队":roster[i].n,reason:name});s.prev="dead";s.dead=true;done=true};
  while(!done&&s.clock>0&&tries++<12){s.dead=false;
-   const handlers=act[t].map((i,slot)=>{const a=roster[i];return Math.pow((a.pass*.48+a.handle*.52)/80,6)*(slot===0?2.2:slot===1?1.1:.72)*(p.handler===a.n?1.6:p.secondary===a.n?1.24:1)*(p.playerTactics?.[a.n]?.role==="organize"?1.35:1)*(.5+form[t][i]/200)});
-   const hs=pick(s,handlers),hi=act[t][hs],handler=roster[hi],hj=act[o][map[hs]],hd=opp[hj];
+   const hs=pickHandler(s,act,t,p,form),hi=act[t][hs],handler=roster[hi],hj=act[o][map[hs]],hd=opp[hj];
    const trapped=d.defense==='double'&&d.doubleTarget===handler.n;
    const resistance=trans||afterBoard?0:handPressure(rules,handler,hd);
    const fullCourt=press&&tries===1;
@@ -592,7 +605,10 @@ function play(s,plans,keep=true){
 function advance(s){if(s.clock!==0)throw Error("quarter not over");if(s.q>=4&&s.score[0]!==s.score[1])return false;s.q++;s.clock=s.q<=4?720:300;s.qf=[0,0];s.lateF=[0,0];s.otTimeouts=[0,0];s.lastMiss=null;s.prev="dead";s.dead=true;s.ball=s.q===2||s.q===3?1-s.first:s.q===4?s.first:rand(s)<.5?0:1;s.momentum=s.momentum.map(x=>x*.55);s.run=[0,0];restAll(s,s.q===3?ENERGY_RATES.half:ENERGY_RATES.period);return true}
 function validate(s){for(let t=0;t<2;t++){if(s.energy[t].some(x=>!Number.isFinite(x)||x!==energyPercent(x)))throw Error("invalid player energy");
  if(s.stats[t].reduce((a,p)=>a+p.blk,0)!==s.stats[1-t].reduce((a,p)=>a+p.blocked,0))throw Error("block attribution mismatch");
- if(s.stats[t].reduce((a,p)=>a+p.pts,0)!==s.score[t])throw Error("score mismatch");for(const p of s.stats[t])if(p.fgm>p.fga||p.tpm>p.tpa||p.ftm>p.fta||p.pts!==2*p.fgm+p.tpm+p.ftm||p.tpm>p.fgm||p.open+p.light+p.heavy!==p.fga||p.blocked>p.fga-p.fgm)throw Error("invalid box "+p.n);if(s.seconds[t].reduce((a,b)=>a+b,0)!==5*((Math.min(s.q-1,4)*720+Math.max(0,s.q-5)*300)+(s.q<=4?720:300)-s.clock))throw Error("playing time mismatch");if(s.stats[t].reduce((v,p)=>v+p.pm,0)!==5*(s.score[t]-s.score[1-t]))throw Error("plus minus mismatch")}return true}
+ if(s.stats[t].reduce((a,p)=>a+p.pts,0)!==s.score[t])throw Error("score mismatch");for(const p of s.stats[t])if(p.fgm>p.fga||p.tpm>p.tpa||p.ftm>p.fta||p.pts!==2*p.fgm+p.tpm+p.ftm||p.tpm>p.fgm||p.open+p.light+p.heavy!==p.fga||p.blocked>p.fga-p.fgm)throw Error("invalid box "+p.n);if(Math.abs(s.seconds[t].reduce((a,b)=>a+b,0)-5*((Math.min(s.q-1,4)*720+Math.max(0,s.q-5)*300)+(s.q<=4?720:300)-s.clock))>1e-7)throw Error("playing time mismatch");if(s.stats[t].reduce((v,p)=>v+p.pm,0)!==5*(s.score[t]-s.score[1-t]))throw Error("plus minus mismatch")}return true}
+if(simulation==='spatial')return spatialMode({players,rules,synergies,halfCourt,make,start,rand,pick,
+ lineup,matchups,tick,ascore,personal,bonus,defenseFoul,eligibleIndices,timeout,advance,validate,
+ possessionForm,chooseSet,pickHandler,size,formWeights,conversion,blockChance,subNames,subTypes,shotNames});
 // Public probability probes accept percentages. Replay diagnostics may pass a recorded form.
 return{rules,make,start,play,advance,validate,timeout,lineup,matchups,
  conversion:(a,sub,c,energy,mo,forced,draw)=>conversion(a,sub,c,readiness(energy,draw),mo,forced),

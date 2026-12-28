@@ -1,0 +1,84 @@
+import {courtBrain} from './playbook.mjs';
+import {passLoss,passRoute} from './passing.mjs';
+import {windowRisk,readProfile} from './execution.mjs';
+import {threePointWeight} from './shot-profile.mjs';
+import {measure,lane,distance,rim,clamp,progress} from './spatial-geometry.mjs';
+
+export function passingWindow(w,cards,receiver,size){
+ const {handler:i,team:t,players:p}=w;
+ const path=lane(w,p[i],p[receiver]),target=measure(w,receiver,cards,size);
+ const length=distance(p[i],p[receiver]),tight=path.clearance<.70;
+ const window=tight?'tight':path.clearance>1.5&&target.gap>1.4?'clear':'normal';
+ const role=w.plans[t].playerTactics?.[p[receiver].id]?.role;
+ const route=passRoute(target.k,w.action,receiver===w.partner,role,w.helper>=0);
+ const baseline=passLoss(route,cards[i],cards[path.defender<0?target.j:path.defender],{
+   contest:target.contest,response:w.defense,space:clamp(target.spacing,0,5),energy:w.form[i],
+   forced:w.shotClock<2,escape:w.helper>=0,released:target.gap>2
+ });
+ const risk=clamp(windowRisk(baseline,window)+Math.max(0,length-5)*.006+
+   Math.max(0,1.05-path.clearance)*.19,.003,.55);
+ return {...path,window,route,risk,length};
+}
+
+// Read what is visible now. The same handler can keep the ball, drive,
+// reverse it or finish. No candidate contains a future shot roll.
+export function readCourt(w,cards,K,roll){
+ const {handler:h,players:p,team:t}=w,player=cards[h],plan=w.plans[t];
+ const skill=player.pass*.7+player.handle*.3-(100-w.form[h])*.1;
+ const profile=readProfile(skill,w.shotClock<3),brain=courtBrain(player).maxPlays;
+ const on=measure(w,h,cards,K.size);
+ const urgency=Math.min(w.shotClock,w.clock);
+ const self=plan.playerTactics?.[player.n];
+ const forced=urgency<=1.3;
+ if(forced)return {kind:'shoot',reads:1};
+ const lanes=lane(w,p[h],rim(w.dir));
+ const options=[];
+ function quality(i,m){
+  const a=cards[i],k=m.k;
+  const pref=plan.playerTactics?.[a.n];
+  const favored=(plan.emphasis==='rim'&&k===0)||(plan.emphasis==='perimeter'&&k===2)||
+    (plan.emphasis==='post'&&k===3);
+  const role=(pref?.role==='spacer'&&k===2)||(pref?.role==='post'&&k===3)||
+    (['roller','cutter'].includes(pref?.role)&&k===0);
+  return (a.r[k]-80)*.011+Math.min(m.gap,3)*.145+.025*Math.min(m.spacing,4)
+   +m.mismatch*.031+(favored?.13:0)+(role?.13:0)+(pref?.usage==='high'?.09:pref?.usage==='low'?-.08:0)
+   +Math.min(1,a.w[k]*(k===2?threePointWeight(a):1)/45)*.18
+   -Math.max(0,m.range-7.8)*.32-(100-w.form[i])*.002;
+ }
+ const direct=quality(h,on);
+ const catchReady=w.lastPass&&w.lastPass.to===h;
+ const double=p.slice(5*(1-t),5*(1-t)+5).filter(d=>distance(d,p[h])<1.65).length>1;
+ const finish=on.range<2.05||on.k===3||w.drove||w.passes>=3;
+ const shooting=direct+(finish?.33:0)+(catchReady?.14:0)+(w.action==='isolation'?.13:0)
+   +(urgency<5?.35:0)-(double?.23:0);
+ if(on.range<10.8||urgency<3)options.push({kind:'shoot',value:shooting});
+ if(!w.drove&&on.range>1.7&&urgency>1.8){
+  const drive=(player.handle+player.r[0]-160)*.009+.25+Math.min(lanes.clearance,1.6)*.22
+    +(plan.emphasis==='rim'?.16:0)+(on.k===2&&player.w[2]<10?.23:0)
+    +(w.action==='transition'?.28:0)-(double?.18:0)-(100-w.form[h])*.002;
+  options.push({kind:'drive',value:drive});
+ }
+ const targets=[];
+ if(w.passes<3&&urgency>2.1)for(let i=t*5;i<t*5+5;i++){
+  if(i===h||progress(p[i],w.dir)<14.4||distance(p[h],p[i])<.55)continue;
+  const m=measure(w,i,cards,K.size);
+  const path=passingWindow(w,cards,i,K.size);
+  let bonus=i===w.partner&&w.passes===0?
+    ({roll:.28,pop:.35,handoff:.48,offball:.39,post:.39,transition:.1}[w.action]??0):0;
+  if(w.action==='handoff'&&i===w.partner&&path.length>2.1)bonus=0;
+  if(w.lastPass?.from===i)bonus-=.24;
+  const value=quality(i,m)+bonus-path.risk*1.7+(double?.22:0)-(self?.role==='organize'?0:.055)
+    +(self?.attackTarget===cards[m.j].n?.1:0);
+  targets.push({kind:'pass',i,path,value,visible:Math.min(m.gap,4)+bonus*4-path.risk*4});
+ }
+ targets.sort((a,b)=>b.visible-a.visible);
+ const reads=Math.min(targets.length,1+(brain>=2?1:0)+(roll()<profile.third?1:0)+(brain>=4?1:0));
+ options.push(...targets.slice(0,reads));
+ if(!w.reset&&w.passes<2&&urgency>6&&on.gap<1.25&&!finish)options.push({kind:'reset',value:.42});
+ if(!options.length)return {kind:'shoot',reads};
+ const best=Math.max(...options.map(x=>x.value));
+ const weights=options.map(x=>Math.exp((x.value-best)*(profile.selectivity+brain*.17+1.9)));
+ let n=roll()*weights.reduce((sum,x)=>sum+x,0);
+ const winner=options.find((_,i)=>(n-=weights[i])<0)??options.at(-1);
+ return {...winner,reads:reads+1};
+}

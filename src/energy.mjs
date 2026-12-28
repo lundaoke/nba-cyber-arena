@@ -57,13 +57,12 @@ const activity={
   crash:['glass',.38],pursue:['glass',.25],boxOut:['glass',.20],freeThrow:['glass',.10]
 };
 
-export function liveEffort(teams,energy){
-  const paid=[new Map(),new Map()];
+export function liveEffort(teams,energy,paid=[{},{}]){
   return function charge(team,i,action,scale=1){
     const [phase,units]=activity[action];
-    const key=i+'/'+phase,amount=units*scale,previous=paid[team].get(key)??0;
+    const key=i+'/'+phase,amount=units*scale,previous=paid[team][key]??0;
     if(amount<=previous)return;
-    paid[team].set(key,amount);
+    paid[team][key]=amount;
     energy[team][i]=exert(energy[team][i],amount-previous,teams[team][i].stam);
   };
 }

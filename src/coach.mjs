@@ -20,7 +20,7 @@ export function publicView(state, teams, side, reason) {
     ownStats:state.stats[side], opponentStats:state.stats[1-side],
     ownEnergy:state.energy[side], opponentEnergy:state.energy[1-side],
     ownSeconds:state.seconds[side], opponentSeconds:state.seconds[1-side],
-    lineups:state.lastLineups, recent:state.history.slice(-8)
+    lineups:state.lastLineups, recent:state.history.slice(-8).map(({spatial,...record})=>record)
   });
 }
 export function validatePlan(plan, view) {
