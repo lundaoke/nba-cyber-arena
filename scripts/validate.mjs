@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createEngine } from '../src/engine.mjs';
 import { loadRosters,seeds } from '../src/data.mjs';
+import { checkResolution,checkBlocks } from './check-decision.mjs';
 const args=process.argv.slice(2),i=args.indexOf('--games'),total=i<0?72:Number(args[i+1]);if(!Number.isInteger(total)||total<3||total%3)throw Error('--games must be positive multiple of 3');
 const R=loadRosters('example-league'),pairs=[[0,1],[1,2],[2,0]],report={games:0,totalPts:0,totalPoss:0,subtypes:{},actions:{},shotTypes:{},passTurnovers:0,passRoutes:{},passCoverage:{inside:0,outside:0},traceErrors:0};
 
@@ -8,7 +9,6 @@ function checkDefense(e,plan,offense,defense) {
  const switching=e.response==='switch'||e.response==='switchAll';
  const fallback=e.response==='stay'&&['switch','switchAll','double'].includes(plan.defense);
  assert.ok(e.response===plan.defense||fallback,'Defense response conflicts with plan');
- assert.ok(defense.has(e.def),'Defender missing from roster');
  if(switching){
   assert.ok(defense.has(e.switchFrom)&&defense.has(e.switchTo)&&e.switchFrom!==e.switchTo,'Invalid switch pair');
  }else{
@@ -31,17 +31,19 @@ function recordAttempt(name,risk) {
  return route;
 }
 
-function observeDecision(e,next,P,rosters) {
+function observeDecision(e,next,P,rosters,blockers) {
  const lost=e.reason==='传球路线被破坏';
+ const offensive=e.event==='offfoul'&&e.initiation==='offensive';
  const hasEntry=e.entryHandler!=null||e.entryRoute!=null||e.entryRisk!=null;
  const hasPass=hasEntry||e.passRoute!=null||e.passRisk!=null||e.receiver!=null;
- if(!lost&&e.event!=='shot'){
+ if(!lost&&!offensive&&e.event!=='shot'){
   assert.ok(!hasPass,'Pass metadata without a shot or a recorded pass turnover');
   return;
  }
  const offense=rosters[e.team],handler=lost?e.p:e.handler;
  assert.ok(offense.has(handler),'Unknown ball handler');
  checkDefense(e,P[1-e.team],offense,rosters[1-e.team]);
+ checkResolution(e,rosters[1-e.team],blockers);
  assert.ok(Number.isFinite(e.expectedReturn)&&e.expectedReturn>=0&&e.expectedReturn<=4,'Invalid direct scoring expectation');
  if(lost){
   assert.equal(e.event,'to');
@@ -49,7 +51,7 @@ function observeDecision(e,next,P,rosters) {
   assert.ok(e.roll>=0&&e.roll<e.passRisk&&e.prob===e.passRisk,'Inconsistent pass turnover draw');
   report.passTurnovers++;
  }else if(handler===e.p){
-  assert.ok(!hasPass&&!e.subtype.includes('接球'),'Ball handler credited with receiving own pass');
+  assert.ok(!hasPass&&!e.subtype?.includes('接球'),'Ball handler credited with receiving own pass');
   return;
  }else{
   assert.equal(e.receiver,e.p,'Receiver must be the shooter');
@@ -66,6 +68,7 @@ function observeDecision(e,next,P,rosters) {
  route.expectedReturn+=e.expectedReturn;
  if(lost){route.turnovers++;return}
  route.completed++;
+ if(offensive)return; // Pass completed before a zero-point offensive foul.
  route.directPoints+=e.points;
  // Count only this shot's free throws. A putback is a separate decision.
  if(e.foul){
@@ -76,11 +79,11 @@ function observeDecision(e,next,P,rosters) {
 
 for(const pair of pairs){const teams=pair.map(i=>R[i]),G=createEngine(teams);for(let n=0;n<total/3;n++){
  const s=G.start(G.make((Math.imul(n+1,Number(seeds.validation.stepMultiplicative))+seeds.validation.base+pair[0]*97665)>>>0||1));
- const rosters=teams.map(team=>new Set(team.map(p=>p.n))),turnovers=new Map();
+ const rosters=teams.map(team=>new Set(team.map(p=>p.n))),turnovers=new Map(),blockers=new Map();
  do{while(s.clock>0){const half=s.clock>360,P=teams.map((t,i)=>({lineup:t.slice(half?0:5,half?5:10).map(p=>p.n),pace:0,emphasis:['balanced','perimeter','post','rim'][n%4],defense:['stay','help','switch','drop'][(n+i)%4],crash:'balanced'}));
  const r=G.play(s,P,false);
  for(const [index,e] of r.events.entries()){
-  observeDecision(e,r.events[index+1],P,rosters);
+  observeDecision(e,r.events[index+1],P,rosters,blockers);
   if(e.event==='to'||(e.event==='violation'&&e.p!=='全队'))turnovers.set(e.p,(turnovers.get(e.p)||0)+1);
   if(e.event==='shot'){report.subtypes[e.subtype]=(report.subtypes[e.subtype]||0)+1;report.actions[e.tactic]=(report.actions[e.tactic]||0)+1;
    const z=report.shotTypes[e.type]??={release:0,attempt:0,made:0,expectedPoints:0,points:0};z.release++;z.attempt+=e.made||!e.foul?1:0;z.made+=e.made?1:0;z.expectedPoints+=e.prob*(e.foul?1:1-e.blockP)*(e.type==='三分'?3:2);z.points+=e.points;
@@ -88,6 +91,7 @@ for(const pair of pairs){const teams=pair.map(i=>R[i]),G=createEngine(teams);for
   }
  }
  }G.validate(s)}while(G.advance(s));report.games++;report.totalPts+=s.score[0]+s.score[1];report.totalPoss+=s.poss[0]+s.poss[1];
+ checkBlocks(s.stats.flat(),blockers);
  for(const p of s.stats.flat())assert.equal(p.to,turnovers.get(p.n)??0,'Turnover event and box score disagree for '+p.n);
 }}
 report.pointsPer100=100*report.totalPts/report.totalPoss;

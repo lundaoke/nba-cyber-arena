@@ -52,9 +52,12 @@ function projectEvent(e){
  const out=scalarFields(e,['event','team','p','def','victim','reason','bonus','retain','pf','qf','handler','contest','type','subtype',
   'tactic','response','expectedOpportunity','actualMatchup','reads','prob','blockP','roll','made','foul','trans','block','points','assist','steal',
   'passRoute','passRisk','receiver','entryHandler','entryRoute','entryRisk','helper','leftOpen','doubleTarget','expectedReturn','switchFrom','switchTo',
-  'playCaller','playReason','screener']);
+  'playCaller','playReason','screener','screenWon','passWindow','reception','entryWindow','entryReception',
+  'trapDef','nominalDef','rotationAttempt','recovery','rotator','blocker','crash','lastFT','three']);
  if(e.initiation==='noCall'||e.initiation==='offensive')out.initiation=e.initiation;
  if(strings(e.trace))out.trace=strings(e.trace);
+ if(Array.isArray(e.onCourt)&&e.onCourt.length===2&&e.onCourt.every(r=>strings(r)&&r.length===5))
+  out.onCourt=e.onCourt.map(strings);
  if(Array.isArray(e.rolls))out.rolls=e.rolls.map(r=>scalarFields(r,['roll','made']));
  if(!out.event)throw Error('Invalid historical event type');
  return out;

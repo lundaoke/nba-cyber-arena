@@ -27,6 +27,10 @@
 
 恢复工作时先读取 README、docs/MODEL、docs/RULES、data/players、（仅在运行示例时读取 data/rosters），然后加载相应 agents 模板，确认 seed/version，并运行 npm test。不要使用旧对话隐含规则替代仓库。
 
+## 引擎 0.3.8 执行反馈
+
+计划格式不变。个人战术本授权与普通持球人的阅读能力独立。传球窗口和接球状态由引擎结算，不能写进教练指令。选择 `crash` 提高前板概率，也增加丢板后对方反击机会。`retreat` 相反。回放字段见[历史记录](HISTORY.md)。
+
 ## v0.3.7 计划扩展
 
 `view.rules` 表示已锁定的裁判设置。`view.playmakers` 列出己方有自主选战术能力的球员 ID。两项均只读，不能写入计划。
