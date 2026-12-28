@@ -1,3 +1,4 @@
+import {expeditionHistorySummaries,expeditionHistoryRecord} from './expedition-history.mjs';
 /** Server-owned local Expedition saves. Atomic, revision-checked replacements. */
 import {randomUUID} from 'node:crypto';
 import {mkdirSync,readFileSync,readdirSync,writeFileSync,renameSync,unlinkSync,lstatSync,openSync,fsyncSync,closeSync} from 'node:fs';
@@ -44,6 +45,12 @@ export function createExpeditionStore({directory=null,stock}={}){
    for(const id of ids)try{const x=read(id),s=x.state;rows.push({id,updatedAt:x.updatedAt,phase:s.phase,...(s.heartMode?{heartMode:true,hearts:s.hearts,heartLimit:s.heartLimit}:{}),round:s.round+1,seed:s.seed,played:s.matches.length,roster:s.roster.length,poolPreset:s.poolPreset??'all',challenge:s.challenge?.id??null,challengeStatus:expeditionChallengeProgress(s)?.status??null})}catch{errors.push(id)}
    return {runs:rows.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),unreadable:errors.length,templates:expeditionTemplates(stock),poolOptions:expeditionPoolOptions(stock),challenges:expeditionChallengeCatalog()};
   },
+  historyItems(){
+   const items=[];let skipped=0;
+   for(const id of storedIds())try{const result=expeditionHistorySummaries(read(id));items.push(...result.items);skipped+=result.skipped}catch{skipped++}
+   return {items,skipped};
+  },
+  historyRecord(id,index){const row=read(id),m=row.state.matches[index];if(!m)throw err('比赛不存在',404);return expeditionHistoryRecord(row,m,index)},
   hall(){
    const rows=[];let unreadableRuns=0;
    for(const id of storedIds())try{
@@ -72,7 +79,9 @@ export function createExpeditionStore({directory=null,stock}={}){
    try{
     const x=read(id),next=await expeditionAction(x.state,input);
     if(read(id).state.revision!==x.state.revision)throw err('另一窗口已保存，请刷新后重试');
-    const updated={...x,state:next,updatedAt:new Date().toISOString()};commit(updated);return view(updated);
+    const stamp=new Date().toISOString(),matchTimes=[...(x.matchTimes??[])];
+    if(next.matches.length>x.state.matches.length)matchTimes[x.state.matches.length]=stamp;
+    const updated={...x,state:next,updatedAt:stamp,matchTimes};commit(updated);return view(updated);
    }finally{busy.delete(id)}
   }
  }

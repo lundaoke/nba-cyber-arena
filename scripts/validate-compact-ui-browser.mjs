@@ -110,6 +110,13 @@ try{
     assert.match(await page.locator('.reward-top').innerText(),/随机换人 0 次/);
    }
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('球员和技能卡只可领取一项'));
+   await fit();
+   await page.goto(base+'/');await page.locator('#history-open').click();
+   await page.locator('.history-match-card').first().waitFor();
+   assert.match(await page.locator('.history-status').innerText(),/共 1 场/);
+   assert.match(await page.locator('.history-match-card').first().innerText(),/传奇征途.*热身/s);
+   await page.locator('.history-match-card').first().click();
+   await page.locator('.history-detail').waitFor();assert.match(await page.locator('.history-detail').innerText(),/球队与球员技术统计/);
    await fit();assert.equal(errors.length,0,errors.join(';'));
    console.log(mobile?'mobile '+width:'desktop '+width,'help, collapsed setup and scout/review, draft, actual match, mixed-reward and viewport PASS');
   }finally{await page.close();await new Promise(r=>app.close(r));rmSync(dir,{recursive:true,force:true})}

@@ -1,3 +1,4 @@
+import {combinedHistoryList,expeditionHistoryId} from '../src/expedition-history.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm,writeFile,readFile} from 'node:fs/promises';
@@ -79,6 +80,8 @@ test('desktop actual save and restart: hall is deterministic and does not alter 
  assert.equal(h.summary.main.games,1);assert.equal(h.summary.unreadableRuns,1);assert.equal(h.summary.missingStatsGames,0);
  assert.ok(h.records.main.bestLineup?.possessions>=10);assert.deepEqual(reopened.hall(),h);assert.deepEqual(await readFile(path),raw);
  assert.equal((await readFile(join(dir,ids[0]+'.json'),'utf8')),'corrupt');
+ const archive=await combinedHistoryList(null,reopened);assert.equal(archive.total,1);assert.equal(archive.items[0].mode,'expedition');assert.equal(archive.items[0].dateEstimated,false);
+ const key=expeditionHistoryId(archive.items[0].id),record=reopened.historyRecord(key.runId,key.index);assert.deepEqual(record.result.score,r.matches[0].score);assert.ok(record.result.history.length>0);assert.equal(record.teams[0].players.length,12);assert.deepEqual(await readFile(path),raw);
  assert.equal(reopened.list().runs[0].challenge,'underdog');assert.equal(reopened.list().challenges.length,4);
 });
 test('mobile actual store commits compact candidate and legacy replay lookup is read-only',async()=>{
@@ -93,6 +96,8 @@ test('mobile actual store commits compact candidate and legacy replay lookup is 
  db.update(['runs'],r.id,(_,tx)=>{const copy=structuredClone(before);delete copy.state.matches[0].hallLineup;tx.put('runs',r.id,copy)});
  const legacy=db.get('runs',r.id);
  assert.deepEqual(await store.hall(),h);assert.deepEqual(db.get('runs',r.id),legacy);
+ const union=await combinedHistoryList(null,store);assert.equal(union.total,1);assert.equal(union.items[0].dateEstimated,false);
+ const key=expeditionHistoryId(union.items[0].id),replay=await store.historyRecord(key.runId,key.index);assert.ok(replay.result.history.length>0);assert.deepEqual(replay.result.score,r.matches[0].score);assert.deepEqual(db.get('runs',r.id),legacy);
  assert.equal((await store.list()).runs[0].challenge,'underdog');
 });
 

@@ -1,3 +1,4 @@
+import {combinedHistoryList,expeditionHistoryId} from './src/expedition-history.mjs';
 import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { randomUUID, randomBytes } from 'node:crypto';
@@ -435,12 +436,14 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
     if(path==='/api/history'&&req.method==='GET'){
      const offset=Number(url.searchParams.get('offset')??0),limit=Number(url.searchParams.get('limit')??20);
      if(!Number.isSafeInteger(offset)||offset<0||offset>1e6||!Number.isInteger(limit)||limit<1||limit>100)throw err('历史分页参数无效');
-     if(!historyStore)return json(res,{enabled:false,error:historyError,items:[],total:0,offset,limit,skipped:0});
-     return json(res,{enabled:true,...historyStore.list({offset,limit})});
+     const merged=await combinedHistoryList(historyStore,expeditionStore,{offset,limit});
+     return json(res,{...merged,...(!merged.enabled?{error:historyError}:{}),...(!historyStore&&historyError&&expeditionStore?{sourceWarning:historyError}:{})});
     }
     if(path.startsWith('/api/history/')&&req.method==='GET'){
+     const id=decodeURIComponent(path.slice('/api/history/'.length)),exp=expeditionHistoryId(id);
+     if(exp){if(!expeditionStore)throw err('征途战绩不可用',409);return json(res,await expeditionStore.historyRecord(exp.runId,exp.index));}
      if(!historyStore)throw err(historyError??'历史战绩未启用',409);
-     const id=path.slice('/api/history/'.length);const record=historyStore.get(id);if(!record)throw err('没有该场可读历史战绩',404);
+     const record=historyStore.get(id);if(!record)throw err('没有该场可读历史战绩',404);
      return json(res,record);
     }
     if(path==='/api/custom-players'&&req.method==='GET')return json(res,{enabled:customEnabled(),error:customStoreError,players:Object.values(customPlayers).map(p=>publicCustomPlayer(p,{includeValueScore:true}))});

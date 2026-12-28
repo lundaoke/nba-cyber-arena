@@ -1,3 +1,4 @@
+import {expeditionHistorySummaries,expeditionHistoryRecord} from '../../src/expedition-history.mjs';
 import { randomUUID } from 'node:crypto';
 import {aggregateExpeditionHall,lineupHallCandidate} from '../../src/expedition-hall.mjs';
 import {expeditionChallengeCatalog,expeditionChallengeProgress} from '../../src/expedition-challenges.mjs';
@@ -78,6 +79,12 @@ function expeditions(db){
       const runs=rows.filter(row=>runId.test(row?.id)&&typeof row.updatedAt==='string').sort(latest('updatedAt'));
       return {runs,unreadable:rows.length-runs.length,templates:expeditionTemplates(),poolOptions:expeditionPoolOptions(),challenges:expeditionChallengeCatalog()};
     },
+    async historyItems(){
+      const items=[];let skipped=0;
+      for(const saved of await db.list('runs'))try{const row=readRun(saved,saved?.id),data=expeditionHistorySummaries(row);items.push(...data.items);skipped+=data.skipped}catch{skipped++}
+      return {items,skipped};
+    },
+    async historyRecord(id,index){const row=await read(id);const m=await db.get('replays',[id,index])??row.state.matches[index];if(!m)throw error('比赛不存在',404);return expeditionHistoryRecord(row,m,index)},
     async hall(){
       const raw=await db.list('runs'),rows=[];let unreadableRuns=0;
       for(const saved of raw)try{
@@ -124,8 +131,9 @@ function expeditions(db){
         // Simulate outside the transaction. Another worker may commit first.
         const prev=await read(id);
         const state=await expeditionAction(prev.state,input);
-        const row={...prev,state,updatedAt:now()},result=view(row);
-        const index=prev.state.matches.length,match=state.matches[index];
+        const stamp=now(),matchTimes=[...(prev.matchTimes??[])];
+        const index=prev.state.matches.length,match=state.matches[index];if(match)matchTimes[index]=stamp;
+        const row={...prev,state,updatedAt:stamp,matchTimes},result=view(row);
         if(match){
           // Keep box scores for campaign awards and fatigue. The immutable
           // replay lives separately so each subsequent move need not copy it.

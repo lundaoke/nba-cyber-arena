@@ -22,13 +22,15 @@ test('best-of-three series pauses and ends at exactly two wins; MVP persisted in
  assert.ok(s.matches.length===2||s.matches.length===3);assert.equal(Math.max(...s.series.wins),2);assert.ok(s.series.mvp);
  assert.ok(s.matches.every(m=>m.mvp&&m.initialEnergyByPlayer));await post(path+'/next',{},409);
 }));
-test('historical roster duel preserves season data, real game, duplicate identity rejection',async()=>local(async({get,post,poll})=>{
+test('historical roster duel preserves season data, real game, independent IDs for opposing duplicates',async()=>local(async({get,post,poll})=>{
  const bosses=await get('/api/expedition-bosses');assert.ok(bosses.length>=7);
  let s=await post('/api/historical-sessions',{ids:['celtics-1986','bulls-1996'],seats:[seat(0),seat(1)],seriesBestOf:0},201);
  assert.equal(s.phase,'ready');assert.equal(s.config.mode,'historical');assert.equal(s.draft.complete,true);assert.equal(s.config.seats[0].name,'1985–86 凯尔特人');
  assert.ok(s.rosterCards.every(p=>!Object.hasOwn(p,'r')));
  await post('/api/sessions/'+s.id+'/start',{seed:7},202);s=await poll(s.id,v=>v.phase==='finished');assert.ok(s.matches[0].mvp);
- await post('/api/historical-sessions',{ids:['gods','top-ten'],seats:[seat(0),seat(1)]},409);
+ const mirror=await post('/api/historical-sessions',{ids:['gods','top-ten'],seats:[seat(0),seat(1)]},201);
+ assert.equal(new Set(mirror.draft.teams.flat()).size,mirror.draft.teams.flat().length);
+ assert.ok(mirror.rosterCards.some(p=>p.id.startsWith('historical@1:')));
 }));
 test('auction 3 NPC teams complete and play, paid totals and no duplicate identity; invalid country constraints',async()=>local(async({post,poll})=>{
  let s=await post('/api/sessions',{teamCount:3,rosterSize:5,mode:'auction',budget:15,seats:[seat(0),seat(1),seat(2)]},201);
