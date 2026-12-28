@@ -17,7 +17,7 @@ const ctx=(game,teams,stage,quarter,clock)=>{
  const cold=available.find(x=>num(x.p.fga)>=5&&num(x.p.fgm)/x.p.fga<.30);
  const bench=available.filter(x=>!active.includes(x.i)&&num(x.p.pts)>=7).sort((a,b)=>num(b.p.pts)-num(a.p.pts))[0];
  const lead=num(game.score?.[0])-num(game.score?.[1]),opp3=score(opp,'tpm'),own3=score(own,'tpm'),oppAst=score(opp,'ast'),ownAst=score(own,'ast');
- return {own,opp,roster,best,leader,tired,foul,cold,bench,lead,stage,quarter,clock,opp3,own3,oppAst,ownAst,ownTo:score(own,'to'),oppTo:score(opp,'to'),ownReb:score(own,'orb')+score(own,'drb'),oppReb:score(opp,'orb')+score(opp,'drb'),run:game.run??[0,0],has:id=>roster.some(p=>p.n===id||p.canonicalId===id)};
+ return {own,opp,roster,best,leader,tired,foul,cold,bench,lead,stage,quarter,clock,opp3,own3,oppAst,ownAst,ownTo:score(own,'to')+num(game.teamTo?.[0]),oppTo:score(opp,'to')+num(game.teamTo?.[1]),ownReb:score(own,'orb')+score(own,'drb'),oppReb:score(opp,'orb')+score(opp,'drb'),run:game.run??[0,0],has:id=>available.some(({i})=>roster[i]?.n===id||roster[i]?.canonicalId===id)};
 };
 const CATALOG=[
  row('chase','追分时刻',c=>c.lead<=-8,c=>'目前落后 '+Math.abs(c.lead)+' 分，球队需要选择追分方式。',[option('打快一点','tempo','增加转换机会，也提高回防压力'),option('交给核心','star','强化巨星使用，其他人机会可能减少'),keep],3),
@@ -34,7 +34,7 @@ const CATALOG=[
  row('assist','团队篮球',c=>c.ownAst>=c.oppAst+3,c=>'本队助攻领先 '+(c.ownAst-c.oppAst)+' 次，团队配合初见成效。',[option('延续团队配合','teamwork','让更多球员参与'),option('关键球适度交给核心','star','提高核心使用，但减少平均分配'),keep],2),
  row('clutch','最后下半节',c=>c.quarter===4&&c.stage==='mid',c=>'第四节已过半，当前'+(c.lead===0?'战平':c.lead>0?'领先 '+c.lead+' 分':'落后 '+Math.abs(c.lead)+' 分')+'。',[option('全力争胜','win','优先当前最强可用阵容'),option('稳住执行','control','尽量减少低质量进攻'),option('相信领袖','star','让核心担任更重要角色')],4),
  row('brain','球场大脑请示',c=>c.has('magic_johnson')||c.has('john_stockton')||c.has('Chris Paul')||c.has('chris_paul')||c.has('lebron_james')||c.has('nikola_jokic'),c=>'队内组织者希望在接下来多参与临场战术选择。',[option('鼓励组织与传切','teamwork','让教练更重视团队发起'),option('临场灵活调整','adaptive','让教练更重视即时局势'),keep],1.7,true),
- row('mamba','曼巴时刻',c=>c.has('kobe_bryant')&&c.lead<=3,c=>'科比主动承担责任，球队来到一个关键选择。',[option('让曼巴攻坚','star','主攻核心但可能使球权集中'),option('维持整体进攻','teamwork','坚持团队配合'),keep],1.5,true),
+ row('mamba','曼巴时刻',c=>c.has('kobe_bryant')&&c.lead<=3,c=>'科比主动承担责任，球队来到一个关键选择。',[option('加强核心攻坚','star','由教练选择可用核心，可能使球权集中'),option('维持整体进攻','teamwork','坚持团队配合'),keep],1.5,true),
  row('stone','石佛的定力',c=>c.has('tim_duncan')&&Math.abs(c.lead)<=12,c=>'邓肯在暂停时提醒全队保持耐心。',[option('重视秩序与节奏','control','降低冒险进攻'),option('让内线成为支点','paint','强化低位与篮下配合'),keep],1.5,true),
  row('splash','射手的邀请',c=>c.has('stephen_curry')&&c.own3>=2,c=>'库里的外线威胁让球场空间正在改变。',[option('继续创造外线机会','three','增加射手和外弹'),option('利用空间冲击篮筐','paint','将注意力转向攻击禁区'),keep],1.5,true),
  row('captain','领袖发声',c=>c.has('lebron_james')&&c.lead<=6,c=>'詹姆斯希望全队在关键段保持同一方向。',[option('核心发起','star','提升教练核心使用'),option('稳定士气','morale','更注重气势和暂停'),keep],1.5,true),
@@ -60,6 +60,35 @@ function random01(seed,key){let h=seed>>>0;for(const c of key)h=Math.imul(h^c.ch
 // advanced state's reset scoring run or recovered stamina.
 export function gameAtDecision(snapshot,checkpoint){
  return checkpoint.stage==='end'&&snapshot.periodEnd?{...snapshot.s,...snapshot.periodEnd}:snapshot.s;
+}
+// Match facts only, derived from the same persisted safe checkpoint used
+// by the story. No random rolls or future game results are exposed.
+export function decisionBrief(snapshot,checkpoint){
+ if(!snapshot?.s||!checkpoint)return null;
+ const game=gameAtDecision(snapshot,checkpoint);
+ const teams=[0,1].map(t=>{
+  const stats=game.stats?.[t]??[],active=new Set(game.lastLineups?.[t]??[]);
+  const avg=xs=>xs.length?Math.round(xs.reduce((a,b)=>a+b,0)/xs.length):null;
+  const valid=(p,i)=>!p.ejected&&(num(p.pf)<6||active.has(p.n));
+  const field=stats.map((p,i)=>({p,i})).filter(({p,i})=>valid(p,i)&&active.has(p.n));
+  const bench=stats.map((p,i)=>({p,i})).filter(({p,i})=>valid(p,i)&&!active.has(p.n));
+  const energy=rows=>avg(rows.map(({i})=>game.energy?.[t]?.[i]).filter(Number.isFinite));
+  return {poss:num(game.poss?.[t]),points:num(game.score?.[t]),fgm:score(stats,'fgm'),fga:score(stats,'fga'),tpm:score(stats,'tpm'),tpa:score(stats,'tpa'),ftm:score(stats,'ftm'),fta:score(stats,'fta'),
+   reb:score(stats,'orb')+score(stats,'drb'),orb:score(stats,'orb'),ast:score(stats,'ast'),
+   to:score(stats,'to')+num(game.teamTo?.[t]),energy:energy(field),benchEnergy:energy(bench),
+   benchPts:score(bench.map(x=>x.p),'pts'),foulRisk:stats.filter((p,i)=>valid(p,i)&&num(p.pf)>=(checkpoint.quarter<=2?3:4)).length,
+   qf:num(game.qf?.[t]),run:num(game.run?.[t])};
+ });
+ const elapsed=(q,c)=>Math.max(0,(q-1)*720+720-c);
+ const stop=elapsed(checkpoint.quarter,checkpoint.clock);
+ const records=(game.history??[]).filter(r=>Number.isInteger(r.q)&&r.q<=checkpoint.quarter&&Number.isFinite(r.clock)&&elapsed(r.q,r.clock)<=stop&&Array.isArray(r.score)&&r.score.length===2);
+ const trend=[{elapsed:0,score:[0,0]}];
+ // bounded, deterministic sampling, preserve both endpoints
+ for(let i=0;i<records.length;i+=Math.max(1,Math.ceil(records.length/24))){
+  const r=records[i];trend.push({elapsed:elapsed(r.q,r.clock),score:[...r.score]});
+ }
+ trend.push({elapsed:stop,score:[...game.score]});
+ return {stage:checkpoint.stage,teams,trend,elapsed:stop};
 }
 export function drawGMEvent({seed,checkpoint,game,teams,used=[]}){
  const {key,quarter,clock,stage}=checkpoint,c=ctx(game,teams,stage,quarter,clock);

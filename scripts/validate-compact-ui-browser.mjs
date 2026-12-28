@@ -77,6 +77,24 @@ try{
    let pairsSeen=0;
    for(let i=0;i<12;i++){
     await page.locator('[data-act=draft]').first().waitFor();
+    if(i===0||i===1){
+     const charts=page.locator('.draft-charts');assert.ok(await charts.isVisible());
+     assert.match(await charts.innerText(),new RegExp(i+' 人'));
+     assert.equal(await page.locator('.player-radar-button').count(),3);
+     if(i===0){
+      await page.locator('.player-radar-button').first().click();await page.locator('#exp-dialog').waitFor();
+      assert.match(await page.locator('#exp-detail').innerText(),/球员简介/);
+      assert.match(await page.locator('#exp-detail').innerText(),/打法特点|游戏定位/);
+      await page.locator('#exp-dialog [data-act=close]').click();
+      await page.locator('.portrait-detail').first().click();await page.locator('#exp-dialog').waitFor();
+      assert.match(await page.locator('#exp-detail').innerText(),/球员简介/);
+      await page.locator('#exp-dialog [data-act=close]').click();
+     }else {
+      await charts.click();assert.match(await page.locator('#exp-detail').innerText(),/人员配比/);
+      await page.locator('#exp-dialog [data-act=close]').click();
+     }
+     await fit();
+    }
     pairsSeen+=await page.locator('.exp-pick .candidate-synergies .pair-row:visible').count();
     await page.locator('[data-act=draft]').first().click();
     if(i<11)await page.locator('#exp-sub').filter({hasText:new RegExp('第 '+(i+2)+' 轮')}).waitFor();
@@ -107,7 +125,20 @@ try{
     const review=page.locator('[data-act=reviewContinue]');
     if(await review.isVisible())break;
     const finish=page.locator('[data-act=finish]'),next=page.locator('[data-act=nextPeriod]'),event=page.locator('.gm-event');
-    if(await event.isVisible()){assert.equal(await event.locator('.gm-event-options button').count(),3);decisions++;const key=await event.locator('.gm-event-options button').first().getAttribute('data-key');await event.locator('.gm-event-options button').first().click();await page.locator('.gm-event-options button[data-key="'+key+'"]').first().waitFor({state:'detached'});}else if(await finish.isVisible()){
+    if(await event.isVisible()){
+     assert.equal(await event.locator('.gm-event-options button').count(),3);
+     assert.equal(await page.locator('#exp-heart-series').isVisible(),false);
+     assert.equal(await page.locator('#exp-route').isVisible(),false);
+     assert.match(await page.locator('#exp-sub').innerText(),/♥ 3\/3/);
+     assert.equal(await page.locator('.decision-chart .compare-row').count(),3);
+     if(decisions===0){
+      await page.locator('.decision-chart').click();
+      await page.locator('#exp-dialog').waitFor();
+      assert.match(await page.locator('#exp-detail').innerText(),/双方累计数据/);
+      assert.match(await page.locator('#exp-detail').innerText(),/场上五人/);
+      await page.locator('#exp-dialog [data-act=close]').click();
+     }
+     decisions++;const key=await event.locator('.gm-event-options button').first().getAttribute('data-key');await event.locator('.gm-event-options button').first().click();await page.locator('.gm-event-options button[data-key="'+key+'"]').first().waitFor({state:'detached'});}else if(await finish.isVisible()){
      // Natural playback may reach a decision between locating and clicking.
      try{await finish.click({timeout:1500})}catch(e){if(!await event.isVisible()&&!await next.isVisible()&&!await review.isVisible())throw e}
     }else if(await next.isVisible())await next.click();

@@ -18,7 +18,7 @@ import {createDraftBudget,draftBudgetCandidates,recordDraftBudgetPick,draftBudge
 import {TRAINING_CARDS,applyTrainingCard,trainedRoster} from './expedition-training.mjs';
 import {HEART_LIMIT,heartMode,seriesStatus,seriesGames,regularGameNumber} from './expedition-series.mjs';
 import {selectChampions,prepareChampionOpponent} from './expedition-champions.mjs';
-import {decisionCheckpoint,drawGMEvent,gameAtDecision} from './expedition-gm-events.mjs';
+import {decisionCheckpoint,drawGMEvent,gameAtDecision,decisionBrief} from './expedition-gm-events.mjs';
 import {LEGEND_CORE_COST,starterTier,legendChapter,formerTeammates} from './expedition-legend-story.mjs';
 const read=name=>JSON.parse(readFileSync(new URL('../data/'+name,import.meta.url),'utf8'));
 const historical=read('historical-teams.json'), cohorts=read('award-cohorts.json').cohorts;
@@ -73,7 +73,7 @@ function seatYear(season){const match=String(season).match(/^([0-9]{4})/);return
 function year(p){return p.yearEnd||seatYear(p.season)}
 function publicCard(p){
  const skills=p.r&&p.d?{rim:p.r[0],mid:p.r[1],three:p.r[2],post:p.r[3],pass:p.pass,reb:p.reb,perimeter:p.d[0],rimDefense:p.d[2]}:null;
- return {id:p.n,canonicalId:identity(p),name:p.cn||p.fullName||p.n,fullName:p.fullName||p.n,season:p.season,positions:p.pos,role:p.profile?.role||p.role||'',ageAtEvent:p.ageAtEvent??null,valueScore:p.valueScore??.5,skills,handle:p.handle,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,mirrorRole:p.mirrorRole??null,portraitId:p.portraitId??null,coachPerk:p.coachPerk??null}
+ return {id:p.n,canonicalId:identity(p),name:p.cn||p.fullName||p.n,fullName:p.fullName||p.n,season:p.season,positions:p.pos,role:p.profile?.role||p.role||'',ageAtEvent:p.ageAtEvent??null,valueScore:p.valueScore??.5,skills,handle:p.handle,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,profile:p.profile?{...p.profile}:null,nickname:p.nickname?{...p.nickname}:null,nba75:p.nba75===true,awardHonors:(p.awardHonors??[]).map(h=>({season:h.season,kind:h.kind})),nationalities:[...(p.nationalities??[])],mirrorRole:p.mirrorRole??null,portraitId:p.portraitId??null,coachPerk:p.coachPerk??null}
 }
 function validatePlayers(array,easter=false,extra=false){
  const guest=array.filter(p=>p.n==='favor-lebron-michael-curry').length;
@@ -781,7 +781,7 @@ function prepareMatch(s){
 function playerStatus(s){
  return s.stats.map((team,t)=>team.map((p,i)=>({
   id:p.n,seconds:s.seconds[t][i],energy:Math.round(s.energy[t][i]),pf:p.pf,ejected:p.ejected,
-  pts:p.pts,reb:p.orb+p.drb,ast:p.ast,stl:p.stl,blk:p.blk,to:p.to,fgm:p.fgm,fga:p.fga
+  pts:p.pts,reb:p.orb+p.drb,orb:p.orb,drb:p.drb,ast:p.ast,stl:p.stl,blk:p.blk,to:p.to,fgm:p.fgm,fga:p.fga,tpm:p.tpm,tpa:p.tpa,ftm:p.ftm,fta:p.fta
  })));
 }
 function coachPlanView(plans){return (plans??[]).map(p=>p?Object.fromEntries(Object.entries({pace:p.pace,emphasis:p.emphasis,playFocus:p.playFocus??'auto',defense:p.defense,doubleTarget:p.doubleTarget,crash:p.crash,handler:p.handler,secondary:p.secondary,lineup:p.lineup,matchups:p.matchups,reason:p.reason}).filter(([,value])=>value!==undefined)):null);}
@@ -799,7 +799,7 @@ function liveView(live,simulation,gmDecision=null){
  const names=Object.fromEntries(live.match.teams.flat().map(p=>[p.n,p.cn||p.n]));
  const playmakers=live.match.teams.flat().filter(canCallPlays).map(p=>p.n);
  const courtBrains=Object.fromEntries(live.match.teams.flat().map(p=>[p.n,courtBrain(p)]));
- if(gmDecision)return {decision:gmDecision,intermission:live.intermission?live.snapshot.quarters:null,finished:false,frames:[],names,playmakers,courtBrains,coachPlans:coachPlanView(live.snapshot.plans),lineup:live.snapshot.s.lastLineups,status:playerStatus(live.snapshot.s)};
+ if(gmDecision)return {decision:gmDecision,brief:decisionBrief(live.snapshot,gmDecision),intermission:live.intermission?live.snapshot.quarters:null,finished:false,frames:[],names,playmakers,courtBrains,coachPlans:coachPlanView(live.snapshot.plans),lineup:live.snapshot.s.lastLineups,status:playerStatus(gameAtDecision(live.snapshot,gmDecision))};
  if(live.intermission)return {intermission:live.snapshot.quarters,finished:false,frames:[],names,
   playmakers,courtBrains,coachPlans:coachPlanView(live.snapshot.plans),lineup:live.snapshot.s.lastLineups,status:live.timeline?.at(-1)??playerStatus(live.snapshot.s)};
  const history=live.snapshot?.s.history??live.result.history,decisions=live.snapshot?.actions??live.result?.decisions??[];
