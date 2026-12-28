@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { createArenaServer } from '../server.mjs';
 import { database } from '../src/data.mjs';
 import { ruleCoach } from '../src/coach.mjs';
-async function withServer(run,models={local:{label:'Test model',model:'x',apiKeyEnv:'SECRET_KEY'}}) {
+async function withServer(run,models={local:{label:'Test model',model:'x',apiKeyEnv:'SECRET_KEY'}},extra={}) {
   // Synthetic value assignments cover budget UI/API even on old catalog fixtures.
   const pool=Object.fromEntries(Object.entries(database.players).map(([id,p])=>[id,{...p,valueScore:p.valueScore??2}]));
-  const server=createArenaServer({pool,models});
+  const server=createArenaServer({pool,models,...extra});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const base='http://127.0.0.1:'+server.address().port;
   const request=async(path,data,origin)=>{
@@ -178,4 +178,41 @@ test('expansion 3→4 and mode constraints',async()=>{
   let b=(await request('/api/sessions',{teamCount:2,rosterSize:5,mode:'budget',budget:50,seats:seats.slice(0,2)})).data;
   b=await until(request,b.id,x=>x.phase==='ready'||x.error);assert.equal((await request('/api/sessions/'+b.id+'/expand',{seat:{type:'npc'}})).status,400);
  });
+});
+test('ChatGPT plan web authorization, model discovery and pinned coach profile with real league',async()=>{
+ let active=null,allowed=false,revoked=false,begin=null,callback=null,calls=[],redirect=null;
+ const runtime={
+  getSession:async()=>({id:active,connected:!!active,sharing:allowed,email:active?'test@example.invalid':null,accessToken:'never expose this bearer'}),
+  listProfiles:async()=>active?[{id:active,active:true,label:'mock',email:'test@example.invalid',connected:true,sharing:allowed,accessToken:'never expose this bearer'}]:[],
+  beginSignIn:async opts=>{begin=opts;return {authorizationUrl:'https://auth.openai.com/api/accounts/authorize?state=fake',expiresAt:Date.now()+600000}},
+  completeSignIn:async url=>{callback=url;assert.ok(url.startsWith(redirect+'?'));if(!url.includes('state=fake'))throw Object.assign(Error('invalid state'),{code:'invalid_state'});active='profile-A';allowed=true},
+  listModels:async({profileId})=>{assert.equal(profileId,'profile-A');return [{slug:'test-model',display_name:'演示模型'}]},
+  selectProfile:async id=>{active=id},
+  signOut:async()=>{active=null;allowed=false;revoked=true;return {remoteRevocationConfirmed:true}},
+  streamResponse:async({model,profileId,input,instructions})=>{
+   assert.equal(model,'test-model');assert.equal(profileId,'profile-A');
+   const v=JSON.parse(input);calls.push(v.task);assert.ok(instructions.includes('Return exactly one JSON object'));
+   assert.ok(!input.includes('never expose this bearer'));
+   const obj=v.task==='draft'?{playerId:v.view.available[0].n}:v.task==='coach'?await ruleCoach('balanced')(v.view):{answer:'赛事记录支持该阵容。'};
+   return {text:JSON.stringify(obj)};
+  }
+ };
+ await withServer(async(request,base)=>{
+  assert.equal((await request('/api/chatgpt/models',{})).status,403);
+  const start=await request('/api/chatgpt/signin',{});assert.equal(start.status,200);assert.ok(start.data.authorizationUrl.includes('auth.openai.com'));assert.ok(begin);
+  const invalid=await fetch(base+'/auth/callback?state=wrong&code=secret',{redirect:'manual'});assert.equal(invalid.status,303);
+  const cb=await fetch(base+'/auth/callback?state=fake&code=secret',{redirect:'manual'});assert.equal(cb.status,303);assert.ok(callback.includes('state=fake'));
+  const state=await request('/api/chatgpt/status');assert.equal(state.data.sharing,true);assert.ok(!JSON.stringify(state.data).includes('bearer'));
+  const profiles=await request('/api/chatgpt/profiles',{});assert.ok(!JSON.stringify(profiles.data).includes('bearer'));
+  assert.equal((await request('/api/chatgpt/models',{})).data.models[0].usingPlan,true);
+  const catalog=await request('/api/catalog');assert.ok(catalog.data.models.some(x=>x.id==='chatgpt-plan:test-model'));assert.ok(!JSON.stringify(catalog.data).includes('bearer'));
+  const created=await request('/api/sessions',{teamCount:2,rosterSize:5,seats:[{type:'llm',model:'chatgpt-plan:test-model'},{type:'npc'}]});
+  let s=await until(request,created.data.id,x=>x.phase==='ready'||x.error);assert.equal(s.phase,'ready',s.error);
+  assert.equal((await request('/api/chatgpt/signout',{})).status,409);assert.equal((await request('/api/chatgpt/select',{profileId:'other'})).status,409);
+  await request('/api/sessions/'+s.id+'/start',{seed:111});s=await until(request,s.id,x=>x.phase==='finished'||x.error);assert.equal(s.phase,'finished',s.error);
+  assert.equal((await request('/api/sessions/'+s.id+'/interview',{team:0,question:'这场比赛战术是什么？'})).status,200);
+  assert.ok(calls.includes('draft')&&calls.includes('coach')&&calls.includes('coach-interview'));
+  const signout=await request('/api/chatgpt/signout',{});assert.equal(signout.status,200);assert.equal(signout.data.connected,false);assert.ok(revoked);
+  assert.ok(!(await request('/api/catalog')).data.models.some(x=>x.usingPlan));
+ },{}, {planFactory:opts=>{redirect=opts.redirectUri;return runtime}});
 });

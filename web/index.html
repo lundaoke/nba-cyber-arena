@@ -18,8 +18,12 @@
       <label id="budget-wrap" hidden>每队价值分上限<input id="budget" type="number" min="2.5" max="120" step=".5" value="40"></label>
       <label class="check"><input id="conquest-mode" type="checkbox"> 夺将赛制</label><p class="muted">每场胜方可夺取败方一名球员并释放一人，败方从自由球员补齐阵容（跨时代转会允许）。</p><label>全局选秀年代<select id="decade"><option value="">所有时代</option></select></label>
       <p class="muted" id="mode-desc">每轮反转球队顺序，降低签位优势。</p>
-      </section><section class="panel"><div class="panel-title"><div><div class="eyebrow">TEAM COACHES</div><h3>安排教练</h3></div><span class="tag">真人 / AI</span></div><div id="seat-list"></div><p class="muted">外部模型请先在本机配置 config/models.json；没有配置时可使用内置规则教练。每队可独立设定时代。</p></section></div>
-      <div class="action-bar"><p id="database-notice" class="muted"></p><button id="create" class="primary">开始选秀 →</button></div>
+      </section><section class="panel"><div class="panel-title"><div><div class="eyebrow">TEAM COACHES</div><h3>安排教练</h3></div><span class="tag">真人 / AI</span></div><div id="seat-list"></div><p class="muted">API 或本地模型请先配置 config/models.json；ChatGPT 订阅可通过下方授权接入。每支球队可使用独立模型或内置 NPC，并可设置不同年代。</p></section></div>
+      <section class="panel" id="chatgpt-plan-panel"><div class="panel-title"><div><div class="eyebrow">MODEL CONNECTION</div><h3>ChatGPT 订阅授权</h3></div><span class="tag" id="plan-status">检查连接中</span></div>
+      <p>符合条件的 ChatGPT Plus / Pro 账户可使用订阅额度或积分进行选人、战术决策与采访。无需 API Key，授权通过 OpenAI 官方页面完成，默认可继续使用内置 NPC。</p>
+      <p id="plan-account" class="muted" aria-live="polite"></p><p id="plan-notice" role="status"></p>
+      <div class="inline"><button id="plan-signin" type="button" class="secondary">Continue with ChatGPT</button><button id="plan-models" type="button" class="secondary" hidden>刷新可用模型</button><button id="plan-signout" type="button" class="secondary" hidden>退出授权</button><a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">管理 ChatGPT 用量 ↗</a></div><label id="plan-profile-wrap" hidden>已授权账户<select id="plan-profile"></select></label>
+      </section><div class="action-bar"><p id="database-notice" class="muted"></p><button id="create" class="primary">开始选秀 →</button></div>
     </section>
     <section id="draft" hidden>
       <div class="section-head"><div><div class="eyebrow">DRAFT ROOM</div><h2>球员选秀室</h2><p id="draft-status" class="muted"></p></div><button class="secondary" id="new-draft">新建赛事</button></div>

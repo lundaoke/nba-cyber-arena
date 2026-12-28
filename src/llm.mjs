@@ -69,9 +69,11 @@ export function readModelConfig(path) {
 export function createLLMAgent(config) {
  if(!plainObject(config))throw configError('Model config must be an object');
  const provider=config.provider??'openai-compatible';
- if(!['openai-compatible','ollama'].includes(provider))throw configError('Unsupported model provider');
+ if(!['openai-compatible','ollama','chatgpt-plan'].includes(provider))throw configError('Unsupported model provider');
  const model=string(config.model,'model');
- const url=endpointFor(config,provider);
+ const plan=provider==='chatgpt-plan';
+ if(plan&&typeof config.planClient?.streamResponse!=='function')throw configError('ChatGPT plan connection unavailable');
+ const url=plan?null:endpointFor(config,provider);
  const timeoutMs=config.timeoutMs??30000, retries=config.retries??1;
  if(!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>300000)throw configError('timeoutMs must be between 1 and 300000');
  if(!Number.isInteger(retries)||retries<0||retries>5)throw configError('retries must be between 0 and 5');
@@ -92,15 +94,30 @@ export function createLLMAgent(config) {
  }
  // Remote plaintext can be useful for a local inference server only without
  // credentials. Refuse to transmit credentials across non-loopback HTTP.
- if(url.protocol==='http:'&&Object.keys(headers).length>2&&!['localhost','127.0.0.1','[::1]'].includes(url.hostname))throw configError('Credentials require HTTPS or loopback HTTP');
+ if(url?.protocol==='http:'&&Object.keys(headers).length>2&&!['localhost','127.0.0.1','[::1]'].includes(url.hostname))throw configError('Credentials require HTTPS or loopback HTTP');
  async function request(messages) {
+   if(config.signal?.aborted)throw new LLMError('Model request cancelled','request_aborted');
    const controller=new AbortController();
+   let cancel;
+   const cancellation=new Promise((_,reject)=>{
+    cancel=()=>{reject(new LLMError('Model request cancelled','request_aborted'));controller.abort()};
+    config.signal?.addEventListener('abort',cancel,{once:true});
+   });
    let timer;
    const deadline=new Promise((_,reject)=>{
      timer=setTimeout(()=>{reject(new LLMError('Model response timed out','timeout'));controller.abort()},timeoutMs);
    });
    try {
-     return await Promise.race([deadline,(async()=>{
+     return await Promise.race([deadline,cancellation,(async()=>{
+       if(plan){
+         // The trusted, server-side OAuth runtime handles credentials and model requests.
+         // No ChatGPT tokens reach this adapter, browser or coach input.
+         const instructions=messages.filter(m=>m.role==='system').map(m=>m.content).join('\n');
+         const input=messages.filter(m=>m.role!=='system').map(m=>m.content).join('\n');
+         const completed=await config.planClient.streamResponse({model,input,instructions,signal:controller.signal});
+         if(typeof completed?.text!=='string'||completed.text.length>MAX_RESPONSE)throw new LLMError('Invalid ChatGPT plan response','provider-response');
+         return completed.text;
+       }
        let response;
        const body=provider==='ollama'?{model,messages,stream:false,format:'json'}:
          {model,messages,stream:false,...(config.jsonMode===false?{}:{response_format:{type:'json_object'}})};
@@ -123,7 +140,7 @@ export function createLLMAgent(config) {
          return content;
        }catch{throw new LLMError('Invalid provider response','provider-response')}
      })()]);
-   }finally{clearTimeout(timer);}
+   }finally{clearTimeout(timer);config.signal?.removeEventListener('abort',cancel);}
  }
  return async function agent(taskOrPayload,view){
    const payload=typeof taskOrPayload==='string'?{task:taskOrPayload,view}:taskOrPayload;

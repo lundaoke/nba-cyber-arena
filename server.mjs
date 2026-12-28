@@ -12,6 +12,21 @@ const mime = {'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8',
 const difficulties = new Set(['easy','normal','hard']);
 const MAX_SESSIONS=32, MAX_BODY=128*1024;
 const err=(message,status=400)=>Object.assign(new Error(message),{status});
+const explainError=e=>({
+ ENOENT:'本地授权存储不可用，请检查用户目录权限。',
+ EACCES:'本地授权存储无权限，请检查用户目录权限。',
+ EPERM:'本地授权存储无权限，请检查用户目录权限。',
+ subscription_sharing_usage_limit_exceeded:'ChatGPT 订阅使用额度已达上限，请在 ChatGPT 设置 → Usage 检查额度。',
+ subscription_sharing_user_not_eligible:'当前账号不具备订阅授权资格，请检查 Plus / Pro 权限。',
+ subscription_sharing_usage_unavailable:'ChatGPT 订阅暂不可用，请稍后重试。',
+ reauthorization_required:'ChatGPT 登录已过期，请重新授权。',
+ consent_required:'未允许使用 ChatGPT 订阅额度，请重新授权。',
+ not_connected:'ChatGPT 订阅尚未连接。',
+ request_aborted:'模型请求已取消。',
+ access_denied:'未授予 ChatGPT 权限，仍可使用 NPC。',
+ invalid_state:'授权回调校验失败，请重新发起授权。',
+ expired_attempt:'授权已经超时，请重新登录。'
+}[e.code]??e.message??'服务器错误');
 function modelConfig() {
  const location = new URL('./config/models.json', import.meta.url);
  if(!existsSync(location)) return {};
@@ -41,9 +56,42 @@ function normalizeConfig(input, models) {
  });
  return {teamCount,rosterSize,rounds,mode,budget:mode==='budget'?budget:undefined,decades,groupCounts,seats,conquest:input.conquest===true};
 }
-export function createArenaServer({pool=database.players,models=modelConfig()}={}) {
+export function createArenaServer({pool=database.players,models=modelConfig(),planFactory}={}) {
+ models={...models};
+ let planRuntime,planInit,authNotice=null,authPending=false,authExpires=0;
  const sessions=new Map();
  const items=Object.values(pool).map(catalogItem);
+ const planModelIds=new Set();
+ const resetPlanModels=()=>{for(const id of planModelIds)delete models[id];planModelIds.clear()};
+ const modelFor=(s,i)=>({...s.modelConfigs[s.config.seats[i].model],profile:'team-'+(i+1),signal:s.abort.signal});
+ const setPlanModels=async runtime=>{
+  const profileId=(await runtime.getSession())?.id;
+  const entries=await runtime.listModels({profileId});if(!Array.isArray(entries))throw err('无法读取订阅可用模型');
+  resetPlanModels();
+  for(const m of entries){const slug=typeof m==='string'?m:m.slug??m.id;if(!slug||typeof slug!=='string')continue;
+   const id='chatgpt-plan:'+slug;
+   const label=typeof m==='string'?m:m.display_name??m.displayName??m.name??m.label??slug;
+   models[id]={provider:'chatgpt-plan',model:slug,label:'ChatGPT 订阅 · '+label,planClient:{streamResponse:args=>runtime.streamResponse({...args,profileId})},timeoutMs:120000,retries:1};planModelIds.add(id);
+  }
+ };
+ const activePlanGames=()=>[...sessions.values()].some(s=>!s.cancelled&&s.phase!=='finished'&&s.phase!=='error'&&(s.config.seats.some(x=>s.modelConfigs[x.model]?.provider==='chatgpt-plan')||s.expansion?.seats?.some(x=>models[x.model]?.provider==='chatgpt-plan')));
+ const requireNoPlanGame=()=>{if(activePlanGames())throw err('请先结束正在使用 ChatGPT 订阅的赛事',409)};
+ async function getPlan(req){
+  if(planRuntime)return planRuntime;
+  if(!planInit)planInit=(async()=>{
+   const port=server.address()?.port;if(!port)throw err('服务未启动');
+   const factory=planFactory??(await import('./src/chatgpt-plan.mjs')).createChatGPTPlan;
+   planRuntime=await factory({redirectUri:'http://127.0.0.1:'+port+'/auth/callback',...(process.env.NBA_CHATGPT_STORAGE_DIR?{storageDir:process.env.NBA_CHATGPT_STORAGE_DIR}:{})});
+   return planRuntime;
+  })().finally(()=>{planInit=null});
+  return planInit;
+ }
+ const publicSession=async runtime=>{
+   if(authPending&&authExpires<=Date.now())authPending=false;
+   const x=await runtime.getSession();
+   return {connected:x?.connected===true,sharing:x?.sharing===true,email:x?.email??x?.identity?.email??null,profileId:x?.profileId??x?.id??null,notice:authNotice,pending:authPending};
+ };
+
  function draftView(s) {
   return s.expandedTeams?{...getDraftView(s.draft),teams:s.expandedTeams,remainingBudgets:s.expandedTeams.map(()=>null),available:[],complete:true,currentTeam:null}:getDraftView(s.draft);
  }
@@ -67,7 +115,7 @@ export function createArenaServer({pool=database.players,models=modelConfig()}={
     if(seat.type==='human')break;
     if(seat.type==='llm'){
       const {createLLMDraftAgent}=await import('./src/llm.mjs');
-      const agent=createLLMDraftAgent(models[seat.model]);
+      const agent=createLLMDraftAgent(modelFor(s,dv.currentTeam));
       const id=await agent(dv);
       pickPlayer(s.draft,typeof id==='string'?id:id.playerId);
     } else {
@@ -77,13 +125,13 @@ export function createArenaServer({pool=database.players,models=modelConfig()}={
     await new Promise(resolve=>setImmediate(resolve));
    }
    if(getDraftView(s.draft).complete)s.phase='ready';
-  }catch(e){s.error='选秀未完成：'+e.message;}finally{s.botBusy=false;}
+  }catch(e){s.error='选秀未完成：'+explainError(e);}finally{s.botBusy=false;}
  }
  async function coachFor(s,team,manual){
   const seat=s.config.seats[team];
   if(seat.type==='llm'){
    const {createLLMCoach}=await import('./src/llm.mjs');
-   return createLLMCoach(models[seat.model]);
+   return createLLMCoach(modelFor(s,team));
   }
   if(seat.type==='npc')return npcCoach(seat.difficulty);
   const fallback=ruleCoach(seat.style);
@@ -118,7 +166,7 @@ export function createArenaServer({pool=database.players,models=modelConfig()}={
   });
   const aiChoose=async(team,task,publicView,validate)=>{
    const {createLLMAgent}=await import('./src/llm.mjs');
-   const agent=createLLMAgent(models[s.config.seats[team].model]);
+   const agent=createLLMAgent(modelFor(s,team));
    return agent({task,view:publicView,system:task==='conquest-winner'?'Choose a legal {stealId,releaseId} pair, or {skip:true}. Consider tactical fit. Return JSON only.':'Choose exactly one legal {refillId}. Return JSON only.',validate});
   };
   let chosen=options[0];
@@ -171,7 +219,7 @@ export function createArenaServer({pool=database.players,models=modelConfig()}={
     }
     if(seats[team].type==='llm'){
       const {createLLMAgent}=await import('./src/llm.mjs');
-      const agent=createLLMAgent(models[seats[team].model]);s.expansion={...p,thinking:true};
+      const agent=createLLMAgent({...models[seats[team].model],profile:"team-"+(team+1),signal:s.abort.signal});s.expansion={...p,thinking:true};
       try{return await agent({task:'expansion-'+stage,system:'Choose exactly '+count+' legal player IDs in {playerIds:[...]}. Consider fit and value. Return JSON only.',view:{stage,team,from,ownRoster:working[team].map(id=>pool[id]),protectedByTeam,options:options.map(id=>pool[id])},validate});}
       finally{s.expansion=null;}
     }
@@ -194,9 +242,10 @@ export function createArenaServer({pool=database.players,models=modelConfig()}={
    if(s.cancelled)return;
    const {resolveExpansion}=await import('./src/conquest.mjs');
    const result=resolveExpansion({teams:initial,pool,protectedByTeam,freePicks,steals,refills,rosterSize:target});
+   if(seat.type==='llm')s.modelConfigs[seat.model]=models[seat.model];
    s.expandedTeams=result.teams;s.config={...s.config,seats,teamCount:seats.length,rosterSize:target};
    (s.expansionHistory??=[]).push({protectedByTeam,freePicks,steals,refills,refillOrder:result.refillOrder});
-  }catch(e){if(!s.cancelled)s.error='扩军未完成，原阵容未改变：'+e.message;}
+  }catch(e){if(!s.cancelled)s.error='扩军未完成，原阵容未改变：'+explainError(e);}
   finally{s.expansion=null;s.phase='ready';}
  }
  async function runLeague(s,seed,manual){
@@ -222,7 +271,7 @@ export function createArenaServer({pool=database.players,models=modelConfig()}={
     if(s.config.conquest){s.live=null;await processConquest(s,pair,result.winner);}
    }
    s.live=null;s.phase='finished';
-  }catch(e){s.conquest=null;s.error='比赛中断：'+e.message;s.phase='error';}
+  }catch(e){s.conquest=null;s.error='比赛中断：'+explainError(e);s.phase='error';}
  }
  async function body(req){
   let length=0,chunks=[];
@@ -230,7 +279,7 @@ export function createArenaServer({pool=database.players,models=modelConfig()}={
   try{return JSON.parse(Buffer.concat(chunks).toString()||'{}')}catch{throw err('无效 JSON')}
  }
  const json=(res,data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data))};
- return http.createServer(async(req,res)=>{
+ const server=http.createServer(async(req,res)=>{
   try{
     if(!/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/.test(req.headers.host??''))throw err('不允许非本机主机名',403);
     const url=new URL(req.url,'http://localhost'), path=url.pathname;
@@ -244,12 +293,51 @@ export function createArenaServer({pool=database.players,models=modelConfig()}={
       const content=readFileSync(new URL('./web/'+name,import.meta.url));
       res.writeHead(200,{'Content-Type':mime[name.split('.').at(-1)],'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"});res.end(content);return;
     }
-    if(path==='/api/catalog'&&req.method==='GET')return json(res,{players:items,decades:[...new Set(items.map(p=>p.decade).filter(Number.isFinite))].sort(),models:Object.keys(models).map(id=>({id,label:models[id].label??id})),databaseNotice:database.notice});
+    if(path==='/auth/callback'&&req.method==='GET'){
+      const runtime=await getPlan(req);
+      try{
+        if(!authPending)throw err('当前没有待处理的授权');
+        await runtime.completeSignIn('http://127.0.0.1:'+server.address().port+req.url);
+        authNotice='已返回授权，请确认订阅权限并选择模型。';resetPlanModels();authPending=false;
+      }catch(e){authNotice='授权未完成：'+explainError(e);if(e.code!=='invalid_state')authPending=false;}
+      res.writeHead(303,{Location:'/', 'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});return res.end();
+    }
+    if(path.startsWith('/api/chatgpt/')){
+      const runtime=await getPlan(req),action=path.slice('/api/chatgpt/'.length);
+      if(action==='status'&&req.method==='GET')return json(res,await publicSession(runtime));
+      if(req.method!=='POST')throw err('方法不支持',405);
+      const data=await body(req);
+      if(action==='signin'){
+        requireNoPlanGame();
+        const result=await runtime.beginSignIn({profileId:typeof data.profileId==='string'?data.profileId:undefined,reconsent:data.reconsent===true,newProfile:data.newProfile===true});
+        authPending=true;authExpires=result.expiresAt;authNotice=null;return json(res,{authorizationUrl:result.authorizationUrl,expiresAt:result.expiresAt});
+      }
+      if(action==='models'){
+        if(authPending)throw err('请先完成授权',409);
+        if(!(await runtime.getSession())?.sharing)throw err('尚未授予 ChatGPT 订阅使用权限',403);
+        if(!activePlanGames())await setPlanModels(runtime);
+        return json(res,{models:[...planModelIds].map(id=>({id,label:models[id].label,usingPlan:true}))});
+      }
+      if(action==='signout'){
+        requireNoPlanGame();authPending=false;const result=await runtime.signOut();resetPlanModels();
+        authNotice=result?.remoteRevocationConfirmed===true?'已退出并撤销授权':'已清除本地登录。远程撤销状态请在 ChatGPT 设置确认。';
+        return json(res,await publicSession(runtime));
+      }
+      if(action==='profiles')return json(res,{profiles:(await runtime.listProfiles()).map(x=>({id:x.id,label:x.label,email:x.email,connected:x.connected,sharing:x.sharing,active:x.active}))});
+      if(action==='select'){
+        requireNoPlanGame();if(authPending)throw err('请先完成授权',409);
+        if(typeof data.profileId!=='string')throw err('未知登录账户');
+        await runtime.selectProfile(data.profileId);resetPlanModels();return json(res,await publicSession(runtime));
+      }
+      throw err('页面不存在',404);
+    }
+    if(path==='/api/catalog'&&req.method==='GET')return json(res,{players:items,decades:[...new Set(items.map(p=>p.decade).filter(Number.isFinite))].sort(),models:Object.keys(models).map(id=>({id,label:models[id].label??id,usingPlan:planModelIds.has(id)})),databaseNotice:database.notice});
     if(path==='/api/sessions'&&req.method==='POST'){
      if(sessions.size>=MAX_SESSIONS)throw err('本机已达到会话上限，请重启服务',409);
      const config=normalizeConfig(await body(req),models);
+     if(authPending&&config.seats.some(x=>planModelIds.has(x.model)))throw err('请先完成订阅授权',409);
      const draft=createDraft({pool,teamCount:config.teamCount,rosterSize:config.rosterSize,mode:config.mode,budget:config.budget,decades:config.seats.some(x=>x.era)?Object.fromEntries(config.seats.map((x,i)=>[i,x.era?[x.era]:config.decades.length?config.decades:null])):config.decades.length?{all:config.decades}:null,groupCounts:config.groupCounts});
-     const s={id:randomUUID(),config,draft,phase:'draft',matches:[],requests:new Map(),transfers:[],coachViews:{},botBusy:false};
+     const s={id:randomUUID(),config,draft,abort:new AbortController(),modelConfigs:Object.fromEntries(config.seats.filter(x=>x.type==='llm').map(x=>[x.model,models[x.model]])),phase:'draft',matches:[],requests:new Map(),transfers:[],coachViews:{},botBusy:false};
      sessions.set(s.id,s);void runDraft(s);return json(res,view(s),201);
     }
     const match=path.match(/^\/api\/sessions\/([a-f0-9-]+)(?:\/(pick|start|coach|retry|cancel|conquest|interview|expand|expansion-pick))?$/);
@@ -259,7 +347,7 @@ export function createArenaServer({pool=database.players,models=modelConfig()}={
      if(!action&&req.method==='GET')return json(res,view(s));
      if(req.method!=='POST')throw err('方法不支持',405);
      const data=await body(req);
-     if(action==='cancel'){s.cancelled=true;for(const p of s.requests.values())p.resolve(p.defaultPlan);s.requests.clear();s.conquest?.resolve(null);s.expansion?.resolve(null);s.conquest=null;s.expansion=null;sessions.delete(s.id);return json(res,{cancelled:true});}
+     if(action==='cancel'){s.cancelled=true;s.abort.abort();for(const p of s.requests.values())p.resolve(p.defaultPlan);s.requests.clear();s.conquest?.resolve(null);s.expansion?.resolve(null);s.conquest=null;s.expansion=null;sessions.delete(s.id);return json(res,{cancelled:true});}
      if(action==='pick'){
       if(s.phase!=='draft'||s.botBusy)throw err('当前无法选人',409);
       if(s.config.seats[getDraftView(s.draft).currentTeam]?.type!=='human')throw err('尚未轮到真人',409);
@@ -308,7 +396,7 @@ export function createArenaServer({pool=database.players,models=modelConfig()}={
       const context={team:seat.name,phase:s.phase,draft:{mode:s.config.mode,ownRoster:draftRoster.map(id=>pool[id]),remainingBudget:dv.remainingBudgets[team],complete:dv.complete},latestCheckpoint:latest?{pair:latest.pair.map(i=>s.config.seats[i].name),view:latest.view,decision:latest.decision,previousDecision:latest.previousDecision}:null};
       if(recentGame){const {pair,result,teamStats}=recentGame,side=pair.indexOf(team);context.latestCompletedGame={pair:pair.map(i=>s.config.seats[i].name),score:result.score,winner:pair[result.winner]===team,quarters:result.quarters,ownTeamStats:teamStats[side],ownPlayerStats:result.stats[side],ownDecisions:result.decisions.map(d=>({reason:d.reason,quarter:d.quarter,clock:d.clock,score:d.score,plan:d.plans[side]}))};}
       const {createLLMInterview}=await import('./src/llm.mjs');
-      const interview=createLLMInterview(models[seat.model]);
+      const interview=createLLMInterview(modelFor(s,team));
       const response=await interview({question:question.trim(),context});
       return json(res,{team,answer:response.answer});
      }
@@ -319,8 +407,9 @@ export function createArenaServer({pool=database.players,models=modelConfig()}={
      }
     }
     throw err('页面不存在',404);
-  }catch(e){json(res,{error:e.status?e.message:(e.message||'服务器错误')},e.status??400)}
+  }catch(e){json(res,{error:explainError(e)},e.status??400)}
  });
+ return server;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const port=Number(process.env.PORT||3000);

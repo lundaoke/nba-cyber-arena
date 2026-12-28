@@ -13,9 +13,9 @@ async function api(path,body){const res=await fetch(path,body===undefined?{}:{me
 function show(p){page=p;if(p==='lobby')$('interview-panel').hidden=true;for(const id of ['lobby','draft','game']){$(id).hidden=id!==p;$('step-'+id).classList.toggle('active',id===p);} $('step-draft').disabled=!session;$('step-game').disabled=!session||!['playing','finished','error'].includes(session.phase);}
 function renderSeats(){const old=[...$('seat-list').querySelectorAll('.seat')].map(row=>[...row.querySelectorAll('input,select')].map(x=>x.value));$('seat-list').replaceChildren();
  for(let i=0;i<Number($('team-count').value);i++){const row=$('seat-template').content.cloneNode(true);row.querySelector('.seat-number').textContent=String(i+1).padStart(2,'0');const n=row.querySelector('.seat-name'),t=row.querySelector('.seat-type'),e=row.querySelector('.seat-era'),s=row.querySelector('.seat-style');
-  for(const m of catalog?.models??[])t.add(new Option('LLM · '+m.label,'llm:'+m.id));
+  for(const m of catalog?.models??[])t.add(new Option((m.usingPlan?'':'LLM · ')+m.label,'llm:'+m.id));
   for(const d of catalog?.decades??[])e.add(new Option(d+' 年代',d));
-  [n,t,e,s].forEach((x,j)=>x.value=old[i]?.[j]??['第'+(i+1)+'队',i===0?'human':'npc-normal','','balanced'][j]);$('seat-list').append(row);
+  [n,t,e,s].forEach((x,j)=>{const fallback=['第'+(i+1)+'队',i===0?'human':'npc-normal','','balanced'][j];x.value=old[i]?.[j]??fallback;if(x.tagName==='SELECT'&&x.selectedIndex===-1)x.value=fallback;});$('seat-list').append(row);
  }
 }
 function updateMode(){const m=$('draft-mode').value;$('budget-wrap').hidden=m!=='budget';$('mode-desc').textContent={snake:'每轮反转球队顺序，降低签位优势。',alternate:'各队每轮按固定顺序挑选一人。',grouped:'两队每五人按 1-2-1-1-2-2-1 的批次数选秀；多人采用交替批次。',budget:'所有队伍在相同价值分上限内选人，系统保证剩余阵容仍可完成。'}[m];}
@@ -137,4 +137,32 @@ $('interview-form').addEventListener('submit',async e=>{e.preventDefault();if(!s
  try{const result=await api('/api/sessions/'+id+'/interview',{team:Number($('interview-team').value),question:$('interview-question').value});if(session?.id===id)$('interview-answer').textContent=session.config.seats[result.team].name+'：'+result.answer}
  catch(e){if(session?.id===id)$('interview-answer').textContent='采访失败：'+e.message}finally{$('interview-send').disabled=false}
 });
-try{catalog=await api('/api/catalog');players=new Map(catalog.players.map(p=>[p.id,p]));$('pool-count').textContent=players.size;$('database-notice').textContent=catalog.databaseNotice??'';for(const d of catalog.decades)$('decade').add(new Option(d+' 年代',d));renderSeats();updateMode();poll=setInterval(refresh,450);}catch(e){notice('未能加载球员库：'+e.message);$('create').disabled=true}
+let planBusy=false,planState=null;
+async function refreshPlan({models=false}={}){
+ if(planBusy)return;planBusy=true;
+ const set=(msg)=>$('plan-notice').textContent=msg??'';
+ try{
+  planState=await api('/api/chatgpt/status');
+  $('plan-status').textContent=planState.sharing?'使用 ChatGPT 订阅':planState.connected?'已登录 · 未授权额度':'未连接';
+  $('plan-account').textContent=planState.email??'可选功能，不影响离线 NPC 游戏。';
+  set(planState.notice);
+  $('plan-signin').textContent=planState.connected?(planState.sharing?'添加 ChatGPT 账户':'重新授权 ChatGPT 账户'):'Continue with ChatGPT';
+  $('plan-models').hidden=!planState.sharing;$('plan-signout').hidden=!planState.connected;
+  const profiles=(await api('/api/chatgpt/profiles',{})).profiles;
+  $('plan-profile-wrap').hidden=profiles.length<2;
+  $('plan-profile').replaceChildren(...profiles.map(p=>new Option((p.email??p.label??'账户')+(p.sharing?' · 订阅已授权':''),p.id)));
+  if(planState.profileId)$('plan-profile').value=planState.profileId;
+  if(models&&planState.sharing){const result=await api('/api/chatgpt/models',{});set(result.models.length?'已加载 '+result.models.length+' 个订阅可用模型。':'未取得可用模型，请检查账户权限。')}
+  catalog=await api('/api/catalog');renderSeats();
+ }catch(e){set('订阅连接：'+e.message);$('plan-status').textContent='连接待检查';}
+ finally{planBusy=false}
+}
+$('plan-signin').addEventListener('click',async()=>{
+ if(planBusy||session)return;planBusy=true;$('plan-signin').disabled=true;
+ try{const r=await api('/api/chatgpt/signin',{...(planState?.connected&&!planState?.sharing?{profileId:planState.profileId,reconsent:true}:planState?.sharing?{newProfile:true}:planState?.profileId?{profileId:planState.profileId}:{})});location.assign(r.authorizationUrl)}
+ catch(e){$('plan-notice').textContent=e.message;$('plan-signin').disabled=false;planBusy=false}
+});
+$('plan-models').addEventListener('click',()=>{if(!session)void refreshPlan({models:true})});
+$('plan-signout').addEventListener('click',async()=>{if(planBusy||session)return;planBusy=true;try{await api('/api/chatgpt/signout',{});}catch(e){$('plan-notice').textContent=e.message;return;}finally{planBusy=false}await refreshPlan()});
+$('plan-profile').addEventListener('change',async()=>{if(planBusy||session)return;planBusy=true;try{await api('/api/chatgpt/select',{profileId:$('plan-profile').value})}catch(e){$('plan-notice').textContent=e.message;return;}finally{planBusy=false}await refreshPlan({models:true})});
+try{catalog=await api('/api/catalog');players=new Map(catalog.players.map(p=>[p.id,p]));$('pool-count').textContent=players.size;$('database-notice').textContent=catalog.databaseNotice??'';for(const d of catalog.decades)$('decade').add(new Option(d+' 年代',d));renderSeats();updateMode();poll=setInterval(refresh,450);void refreshPlan({models:true});}catch(e){notice('未能加载球员库：'+e.message);$('create').disabled=true}

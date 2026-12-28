@@ -1,6 +1,6 @@
 # NBA Cyber Arena | NBA 赛博斗蛐蛐
 
-Node.js 18+，零第三方依赖、跨时代历史阵容选秀/独立教练模拟。**v0.3.1实验版**，不是NBA或2K官方产品。
+Node.js 18+，零第三方依赖、跨时代历史阵容选秀/独立教练模拟。**v0.3.2实验版**，不是NBA或2K官方产品。
 
 ```bash
 npm start
@@ -18,6 +18,7 @@ npm run validate -- --games 72
 - 真实回合引擎、暂停节点真人战术选择、个人战术参数与独立防守映射、比赛技术统计和采访。
 - 夺将模式已接通；扩军保护、自由选秀、抢人及轮流补员已接通网页。
 - 模型接口OpenAI-compatible（包括兼容的豆包接入）、本地Ollama，配置 `config/models.example.json` 复制到忽略提交的 `config/models.json`；密钥以环境变量提供。也可使用外部进程桥。默认无需任何模型即可运行。
+- ChatGPT Plus/Pro 订阅：在赛事设置点击 Continue with ChatGPT，授权后刷新模型并为各队选择。额度取决于账号及 OpenAI 实际权限；无 API Key、不会自动使用其他计费路径。个人本地授权和安全说明见 [ChatGPT 订阅](docs/CHATGPT_PLAN.md)；模拟授权与推理集成通过，真实账号仍待首次授权验收。
 - 明确冻结版本/名单/种子；官方旧比赛结果不收入仓库。能力、价值分是估计，非NBA75官方排名。
 
 详细：[球员库](docs/PLAYER_DATABASE.md) · [玩法](docs/GAME_MODES.md) · [规则](docs/RULES.md) · [模型](docs/MODEL.md) · [教练接口](docs/COACH_PROTOCOL.md) · [验证](docs/VALIDATION.md)。
