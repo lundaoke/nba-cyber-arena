@@ -107,7 +107,7 @@ function expeditions(db){
     async create(input={}){
       const id=randomUUID(),stamp=now();
       const seed=input.seed??(crypto.getRandomValues(new Uint32Array(1))[0]||1);
-      const state=createExpedition({seed,difficulty:input.difficulty,rules:input.rules,template:input.template,poolPreset:input.poolPreset,challenge:input.challenge,opponentBoostEnabled:input.opponentBoostEnabled,heartMode:true,fullDraft:true,seriesFormat:input.seriesFormat??'auto',conquestEnabled:input.conquestEnabled??false});
+      const state=createExpedition({seed,difficulty:input.difficulty,rules:input.rules,template:input.template,poolPreset:input.poolPreset,challenge:input.challenge,opponentBoostEnabled:input.opponentBoostEnabled,heartMode:true,fullDraft:true,legendStories:input.legendStories??false,gmDecisionMode:input.gmDecisionMode??'off',seriesFormat:input.seriesFormat??'auto',conquestEnabled:input.conquestEnabled??false});
       const row={id,createdAt:stamp,updatedAt:stamp,state},result=view(row);
       await db.update(['runs','runList'],id,(_,tx)=>{
         tx.add('runs',id,row);

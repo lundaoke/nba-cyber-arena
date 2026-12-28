@@ -83,19 +83,22 @@ try{
    if(await scout.count()){await closed(scout);await scout.locator('summary').click();assert.ok(await scout.locator('.insight').count()>0);await scout.locator('summary').click();}
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('系列内疲劳；对手结束后'));
    await fit();
+   const story=page.locator('.legend-story');await story.first().waitFor();assert.match(await story.innerText(),/虚构传奇篇章/);await page.locator('[data-act=storyReply]').first().click();
    const play=page.locator('[data-act=play]');await play.click();
    await page.waitForFunction(()=>!!document.querySelector('#tactic-read')?.textContent.match(/推进|战术执行|防守回应|机会选择|出手/));
    await page.locator('#coach-current .coach-current-plan').first().waitFor();
    assert.equal(await page.locator('#coach-current .coach-current-plan').count(),2);
    assert.match(await page.locator('#coach-current').innerText(),/进攻.*防守/s);
-   for(let i=0;i<45;i++){
+   let decisions=0;
+   for(let i=0;i<65;i++){
     const review=page.locator('[data-act=reviewContinue]');
     if(await review.isVisible())break;
-    const finish=page.locator('[data-act=finish]'),next=page.locator('[data-act=nextPeriod]');
-    if(await finish.isVisible())await finish.click();else if(await next.isVisible())await next.click();
+    const finish=page.locator('[data-act=finish]'),next=page.locator('[data-act=nextPeriod]'),event=page.locator('.gm-event');
+    if(await event.isVisible()){assert.equal(await event.locator('.gm-event-options button').count(),3);decisions++;await event.locator('.gm-event-options button').first().click();}else if(await finish.isVisible())await finish.click();else if(await next.isVisible())await next.click();
     await page.waitForTimeout(350);
    }
    await page.locator('[data-act=reviewContinue]').waitFor();
+   assert.equal(decisions,7,'four mid-quarter and three intermission decisions');
    assert.match(await page.locator('[data-act=reviewContinue]').innerText(),/结束本轮/);
    assert.ok(await page.locator('[data-act=reviewContinue]').evaluate(e=>e.getBoundingClientRect().top<document.querySelector('.box-score').getBoundingClientRect().top));
    assert.equal(await page.locator('.heart-icons').getAttribute('aria-label'),'3 / 3 颗心');
