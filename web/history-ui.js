@@ -105,7 +105,7 @@ function summaryCard(item,choose){
   if(item.winner===i)team.append(el('span','history-win-label','胜'));
   score.append(team);if(i===0)score.append(el('span','history-card-vs','VS'));
  }
- b.append(meta,score,el('span','history-card-link','比赛详情 →'));b.addEventListener('click',()=>choose(item.id));return b;
+ b.append(meta,score);if(item.mvp)b.append(el('span','muted','MVP · '+item.mvp.name));b.append(el('span','history-card-link','比赛详情 →'));b.addEventListener('click',()=>choose(item.id));return b;
 }
 function scoreHeader(record){
  const r=record.result,head=el('div','history-detail-score');
@@ -191,7 +191,7 @@ function buildHistoryDetail(record){
  const out=el('div','history-detail'),r=record.result,name=nameResolver(record.teams),info=el('div','history-detail-meta');
  info.append(el('span','history-archive-label','历史档案 · 非实时比赛'),el('span','',dateText(record.playedAt)),el('span','',historyMode(record.config?.mode,record.config)),el('span','', '种子 '+text(r.seed)),el('span','', '引擎 '+text(r.version)));
  info.append(el('span','',historyRules(r.rules??record.config?.rules)));
- out.append(info,scoreHeader(record));
+ out.append(info,scoreHeader(record));if(record.mvp)out.append(el('p','history-mvp','MVP · '+record.mvp.name+' · '+record.mvp.points+'分 / '+record.mvp.rebounds+'篮板 / '+record.mvp.assists+'助攻'));
  const quarters=section('各节比分');
  quarters.append(table(['节次',record.teams[0].name+' 单节',record.teams[1].name+' 单节','累计比分'],(r.quarters??[]).map(q=>[period(q.quarter),q.points[0],q.points[1],q.score.join(' : ')]),'各节比分'));
  out.append(quarters,buildStatistics(record,name));

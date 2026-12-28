@@ -1,0 +1,59 @@
+/** Server-owned local Expedition saves. Atomic, revision-checked replacements. */
+import {randomUUID} from 'node:crypto';
+import {mkdirSync,readFileSync,readdirSync,writeFileSync,renameSync,unlinkSync,lstatSync,openSync,fsyncSync,closeSync} from 'node:fs';
+import {join} from 'node:path';
+import {EXPEDITION_VERSION,createExpedition,expeditionAction,expeditionView} from './expedition.mjs';
+const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const MAX=64*1024*1024;
+const err=(message,status=409)=>Object.assign(Error(message),{status});
+export function createExpeditionStore({directory=null,stock}={}){
+ const memory=new Map(),busy=new Set();
+ if(directory)mkdirSync(directory,{recursive:true});
+ function path(id){if(!ID.test(id))throw err('无效征途ID',404);return join(directory,id+'.json')}
+ function read(id){
+  if(!ID.test(id))throw err('无效征途ID',404);
+  if(!directory){const x=memory.get(id);if(!x)throw err('征途不存在',404);return structuredClone(x)}
+  try{
+   const file=path(id),info=lstatSync(file);
+   if(!info.isFile()||info.size>MAX)throw Error('无效存档');
+   const x=JSON.parse(readFileSync(file,'utf8'));
+   if(x.id!==id||x.state.schema!==EXPEDITION_VERSION||!Number.isSafeInteger(x.state.revision))throw Error('无效存档');
+   return x;
+  }catch(e){throw err(e.code==='ENOENT'?'征途不存在':'征途存档损坏或不可读，原文件保留',e.code==='ENOENT'?404:409)}
+ }
+ function commit(x){
+  if(!directory){memory.set(x.id,structuredClone(x));return}
+  const dest=path(x.id),temp=join(directory,'.'+randomUUID()+'.tmp'),data=JSON.stringify(x);
+  if(Buffer.byteLength(data)>MAX)throw err('征途存档超过容量，未修改原存档');
+  try{
+   writeFileSync(temp,data,{encoding:'utf8',flag:'wx',mode:0o600});
+   const fd=openSync(temp,'r');try{fsyncSync(fd)}finally{closeSync(fd)}
+   renameSync(temp,dest);
+  }catch(e){try{unlinkSync(temp)}catch{}throw err('征途保存失败，原存档未修改',500)}
+ }
+ const view=x=>({id:x.id,createdAt:x.createdAt,updatedAt:x.updatedAt,...expeditionView(x.state)});
+ return {
+  list(){
+   const ids=directory?readdirSync(directory).filter(n=>n.endsWith('.json')&&ID.test(n.slice(0,-5))).map(n=>n.slice(0,-5)):[...memory.keys()];
+   const rows=[],errors=[];
+   for(const id of ids)try{const x=read(id),s=x.state;rows.push({id,updatedAt:x.updatedAt,phase:s.phase,round:s.round+1,seed:s.seed,played:s.matches.length,roster:s.roster.length})}catch{errors.push(id)}
+   return {runs:rows.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),unreadable:errors.length};
+  },
+  create(input){
+   const now=new Date().toISOString(),id=randomUUID();
+   const x={id,createdAt:now,updatedAt:now,state:createExpedition({seed:input.seed,difficulty:input.difficulty,rules:input.rules,stock})};
+   commit(x);return view(x)
+  },
+  get(id){return view(read(id))},
+  match(id,index){const x=read(id),m=x.state.matches[index];if(!Number.isInteger(index)||!m)throw err('比赛不存在',404);return structuredClone(m)},
+  async action(id,input){
+   if(busy.has(id))throw err('该征途正在处理另一项操作，请稍后刷新');
+   busy.add(id);
+   try{
+    const x=read(id),next=await expeditionAction(x.state,input);
+    if(read(id).state.revision!==x.state.revision)throw err('另一窗口已保存，请刷新后重试');
+    const updated={...x,state:next,updatedAt:new Date().toISOString()};commit(updated);return view(updated);
+   }finally{busy.delete(id)}
+  }
+ }
+}

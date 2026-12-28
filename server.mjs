@@ -13,7 +13,13 @@ import { SKILLS, abilityLevel } from './web/scouting.js';
 import { createHistoryStore } from './src/history-store.mjs';
 import { npcCoach, npcPick } from './src/npc.mjs';
 import { canCallPlays } from './src/playbook.mjs';
-const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css']]);
+import { createExpeditionStore } from './src/expedition-store.mjs';
+import { historicalCatalog,historicalDuelRosters } from './src/expedition.mjs';
+import { gameMvp,campaignMvp,openingEnergy } from './src/mode-awards.mjs';
+import { MODE_STYLES,modeNpcCoach,modeNpcPick,npcTradeAccept } from './src/mode-coaches.mjs';
+import {createAuction,getAuctionView,auctionAction,npcAuctionAction} from './src/auction.mjs';
+import {resolveTrade} from './src/trade.mjs';
+const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css'],['/expedition','expedition.html'],['/expedition.html','expedition.html'],['/expedition.js','expedition.js'],['/expedition.css','expedition.css']]);
 const mime = {'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8'};
 const difficulties = new Set(['easy','normal','hard']);
 const MAX_SESSIONS=32, MAX_BODY=128*1024;
@@ -41,19 +47,22 @@ function modelConfig() {
 }
 function catalogItem(p) {
  if(p.custom)return {...publicCustomPlayer(p,{includeValueScore:true}),playmaker:canCallPlays(p),countryEligible:countryEligibility(p)};
- return {id:p.n,n:p.n,playmaker:canCallPlays(p),cn:p.cn,fullName:p.fullName??p.n,season:p.season,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,countryEligible:countryEligibility(p),role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,abilityLevels:Object.fromEntries(SKILLS.map(x=>[x.id,abilityLevel(x.get(p)).id]))};
+ return {id:p.n,n:p.n,playmaker:canCallPlays(p),cn:p.cn,fullName:p.fullName??p.n,season:p.season,ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,countryEligible:countryEligibility(p),role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,abilityLevels:Object.fromEntries(SKILLS.map(x=>[x.id,abilityLevel(x.get(p)).id]))};
 }
 function publicDraft(d){return {...d,available:d.available.map(catalogItem),remainingPool:d.remainingPool?.map(catalogItem)??[]};}
 function humanCoachView(v){return {...v,ownRoster:v.ownRoster.map(catalogItem),opponentRoster:v.opponentRoster.map(catalogItem)};}
 
 function asPlayer(p,pool){return typeof p==='string'?pool[p]:p?.player??pool[p?.id]??pool[p?.n]??p}
 function normalizeConfig(input, models) {
- const {teamCount,rosterSize,mode='snake',budget,decades=[],groupCounts,rounds=1}=input;
+ const {teamCount,rosterSize,mode='snake',budget,decades=[],groupCounts,rounds=1,seriesBestOf=0,pauseBetween=true,draftSeconds=0}=input;
  if(!Number.isInteger(teamCount)||teamCount<2||teamCount>4)throw err('参赛队伍必须为 2–4 支');
  if(!Number.isInteger(rosterSize)||rosterSize<5||rosterSize>12)throw err('每队人数必须为 5–12 人');
  if(!Number.isInteger(rounds)||rounds<1||rounds>3)throw err('每对球队交锋次数必须为 1–3');
- if(!['snake','alternate','grouped','budget'].includes(mode))throw err('未知选秀模式');
- if(mode==='budget'&&(!Number.isFinite(budget)||budget<=0||budget*2%1!==0||budget>10*rosterSize))throw err('球队预算应为 0.5 的倍数，且不得超过人数×10');
+ if(![0,3,5,7].includes(seriesBestOf)||seriesBestOf&&teamCount!==2)throw err('系列赛仅支持两队三/五/七场制');
+ if(typeof pauseBetween!=='boolean'||![0,15,30,60].includes(draftSeconds))throw err('暂停或限时选秀参数无效');
+ if(seriesBestOf&&input.conquest===true)throw err('系列赛固定阵容，不支持夺将');
+ if(!['snake','alternate','grouped','budget','auction'].includes(mode))throw err('未知选秀模式');
+ if(['budget','auction'].includes(mode)&&(!Number.isFinite(budget)||budget<=0||budget*2%1!==0||budget>10*rosterSize))throw err('球队预算应为 0.5 的倍数，且不得超过人数×10');
  const eraValid=x=>Number.isInteger(x)&&x>=1940&&x<=2030&&x%10===0;
  if(!Array.isArray(decades)||decades.some(x=>!eraValid(x)))throw err('年代非法');
  if(!Array.isArray(input.seats)||input.seats.length!==teamCount)throw err('必须配置每支队伍');
@@ -63,15 +72,18 @@ function normalizeConfig(input, models) {
   if(!difficulties.has(difficulty))throw err('无效 NPC 难度');
   if(seat.type==='llm'&&(!seat.model||!Object.hasOwn(models,seat.model)))throw err('模型未在本机配置');
   const countryPool=seat.countryPool??'all';if(!['all','usa','international'].includes(countryPool))throw err('球员池非法');
-  return {countryPool,name:String(seat.name||'第'+(i+1)+'队').slice(0,30),type:seat.type,difficulty,model:seat.type==='llm'?seat.model:undefined,style:['balanced','space','post'].includes(seat.style)?seat.style:'balanced',era:countryPool==='international'?null:eraValid(seat.era)?seat.era:null};
+  return {countryPool,name:String(seat.name||'第'+(i+1)+'队').slice(0,30),type:seat.type,difficulty,model:seat.type==='llm'?seat.model:undefined,style:MODE_STYLES.includes(seat.style)?seat.style:'balanced',era:countryPool==='international'?null:eraValid(seat.era)?seat.era:null};
  });
  if(input.conquest===true&&seats.some(x=>x.countryPool!=='all'))throw err('国籍限定阵容不支持跨队夺将');
- return {teamCount,rosterSize,rounds,mode,budget:mode==='budget'?budget:undefined,decades,groupCounts,seats,conquest:input.conquest===true,rules:normalizeRules(input.rules)};
+ if(mode==='auction'&&(decades.length||seats.some(x=>x.era||x.countryPool!=='all')||input.conquest===true))throw err('拍卖选秀暂只支持不限制年代或国籍的全球池，且不支持夺将');
+ return {teamCount,rosterSize,rounds,seriesBestOf,pauseBetween,draftSeconds,mode,budget:['budget','auction'].includes(mode)?budget:undefined,decades,groupCounts,seats,conquest:input.conquest===true,rules:normalizeRules(input.rules)};
 }
-export function createArenaServer({pool=database.players,models=modelConfig(),planFactory,customPlayerFile=null,historyDirectory=null,avatarDir,avatarOverrideDir=fileURLToPath(new URL('./web/custom-avatars/',import.meta.url))}={}) {
+export function createArenaServer({pool=database.players,models=modelConfig(),planFactory,customPlayerFile=null,historyDirectory=null,expeditionDirectory=null,avatarDir,avatarOverrideDir=fileURLToPath(new URL('./web/custom-avatars/',import.meta.url))}={}) {
  models={...models};
  let planRuntime,planInit,authNotice=null,authPending=false,authExpires=0;
  const sessions=new Map(),stockPool={...pool},talentRolls=new Map();
+ let expeditionStore=null;
+ try{expeditionStore=createExpeditionStore({directory:expeditionDirectory,stock:stockPool})}catch{}
  let historyStore=null,historyError=null;
  if(historyDirectory){try{historyStore=createHistoryStore({directory:historyDirectory})}catch{historyError='本地历史目录无法打开，现有战绩未修改；请检查目录权限后重启。'}}
  let customPlayers={},customStoreError=null,items,avatars;
@@ -126,11 +138,21 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
    return {connected:x?.connected===true,sharing:x?.sharing===true,email:x?.email??x?.identity?.email??null,profileId:x?.profileId??x?.id??null,notice:authNotice,pending:authPending};
  };
 
+ function baseDraftView(s){return s.config.mode==='auction'?getAuctionView(s.draft):getDraftView(s.draft)}
  function draftView(s) {
-  return s.expandedTeams?{...getDraftView(s.draft),teams:s.expandedTeams,countryPools:s.expandedTeams.map(()=> 'all'),remainingBudgets:s.expandedTeams.map(()=>null),available:[],complete:true,currentTeam:null}:getDraftView(s.draft);
+  if(s.historical)return {mode:'historical',teamCount:2,rosterSize:s.config.rosterSize,teams:s.historical.ids,available:[],remainingPool:[],remainingBudgets:[null,null],complete:true,currentTeam:null,cursor:s.historical.ids.flat().length};
+  return s.expandedTeams?{...baseDraftView(s),teams:s.expandedTeams,countryPools:s.expandedTeams.map(()=> 'all'),remainingBudgets:s.expandedTeams.map(()=>null),available:[],complete:true,currentTeam:null}:baseDraftView(s);
  }
  function view(s) {
-  return {id:s.id,config:s.config,phase:s.phase,botBusy:s.botBusy,error:s.error??null,draft:publicDraft(draftView(s)),expansion:s.expansion?{...s.expansion,resolve:undefined}:null,expansionHistory:s.expansionHistory??[],matches:s.matches,live:s.live??null,currentTeams:s.currentTeams??null,conquest:s.conquest?{id:s.conquest.id,winner:s.conquest.winner,loser:s.conquest.loser,stage:s.conquest.stage,options:s.conquest.options,stealId:s.conquest.stealId,releaseId:s.conquest.releaseId}:null,transfers:s.transfers,standings:standings(s),pending:[...s.requests.values()].map(({id,team,view,defaultPlan})=>({id,team,view:humanCoachView(view),defaultPlan}))};
+  const seriesWins=s.config.seriesBestOf?[0,1].map(side=>s.matches.filter(m=>m.pair[m.result.winner]===side).length):null;
+  const winner=seriesWins?.findIndex(w=>w>=Math.ceil(s.config.seriesBestOf/2));
+  return {id:s.id,config:s.config,phase:s.phase,draftDeadline:s.draftDeadline??null,rosterCards:s.historical?Object.values(s.playerPool).map(p=>({...catalogItem(p),...avatars.info(p.n)})):null,series:seriesWins?{wins:seriesWins,target:Math.ceil(s.config.seriesBestOf/2),winner:winner>=0?winner:null,mvp:winner>=0?campaignMvp(s.matches,winner):null}:null,botBusy:s.botBusy,error:s.error??null,draft:publicDraft(draftView(s)),expansion:s.expansion?{...s.expansion,resolve:undefined}:null,expansionHistory:s.expansionHistory??[],matches:s.matches,live:s.live??null,currentTeams:s.currentTeams??null,trades:s.trades??[],conquest:s.conquest?{id:s.conquest.id,winner:s.conquest.winner,loser:s.conquest.loser,stage:s.conquest.stage,options:s.conquest.options,stealId:s.conquest.stealId,releaseId:s.conquest.releaseId}:null,transfers:s.transfers,standings:standings(s),pending:[...s.requests.values()].map(({id,team,view,defaultPlan})=>({id,team,view:humanCoachView(view),defaultPlan}))};
+ }
+ function clearDraftTimer(s){if(s.draftTimer)clearTimeout(s.draftTimer);s.draftTimer=null;s.draftDeadline=null}
+ function armDraftTimer(s){
+  clearDraftTimer(s);if(!s.config.draftSeconds||s.cancelled||s.phase!=='draft'||s.error)return;const v=baseDraftView(s),seat=s.config.seats[v.currentTeam];if(v.complete||seat?.type!=='human')return;
+  s.draftDeadline=Date.now()+s.config.draftSeconds*1000;const stamp=s.draftDeadline,revision=v.auction?.revision??v.cursor;
+  s.draftTimer=setTimeout(()=>{if(s.cancelled||s.phase!=='draft'||s.botBusy||s.draftDeadline!==stamp)return;const now=baseDraftView(s);if((now.auction?.revision??now.cursor)!==revision)return;clearDraftTimer(s);try{if(now.mode==='auction'){auctionAction(s.draft,now.auction.stage==='bid'?{type:'pass',revision:now.auction.revision}:npcAuctionAction(s.draft,'normal',seat.style))}else pickPlayer(s.draft,modeNpcPick(s.draft,'normal',seat.style));void runDraft(s)}catch(e){s.error='限时选秀自动处理失败：'+explainError(e)}},s.config.draftSeconds*1000);s.draftTimer.unref?.();
  }
  function standings(s) {
   const rows=s.config.seats.map((x,i)=>({team:i,name:x.name,wins:0,losses:0,for:0,against:0,net:0}));
@@ -141,25 +163,31 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
  }
  async function runDraft(s) {
   if(s.botBusy||s.phase!=='draft')return;
-  s.botBusy=true;s.error=null;
+  clearDraftTimer(s);s.botBusy=true;s.error=null;
   try {
-   while(!s.cancelled&&!getDraftView(s.draft).complete){
-    const dv=getDraftView(s.draft), seat=s.config.seats[dv.currentTeam];
+   while(!s.cancelled&&!baseDraftView(s).complete){
+    const dv=baseDraftView(s), seat=s.config.seats[dv.currentTeam];
     if(!seat)throw Error('选秀引擎返回了未知球队');
     if(seat.type==='human')break;
-    if(seat.type==='llm'){
+    if(dv.mode==='auction'){
+      if(seat.type==='llm'){
+       const {createLLMAgent}=await import('./src/llm.mjs'),agent=createLLMAgent(modelFor(s,dv.currentTeam));
+       const chosen=await agent({task:'auction',view:dv,system:'Nominate one legal playerId with type nominate when stage nominate. In stage bid return {type:"bid",amount} within maxBid/minBid or {type:"pass"}. Respect budget and future roster slots. JSON only.',validate:x=>{const a={...x,revision:dv.auction.revision};auctionAction(structuredClone(s.draft),a);return a}});
+       auctionAction(s.draft,chosen);
+      }else auctionAction(s.draft,npcAuctionAction(s.draft,seat.difficulty,seat.style));
+    }else if(seat.type==='llm'){
       const {createLLMDraftAgent}=await import('./src/llm.mjs');
       const agent=createLLMDraftAgent(modelFor(s,dv.currentTeam));
       const id=await agent(dv);
       pickPlayer(s.draft,typeof id==='string'?id:id.playerId);
     } else {
-      const pick=npcPick(s.draft,seat.difficulty);
+      const pick=modeNpcPick(s.draft,seat.difficulty,seat.style);
       if(typeof pick==='string')pickPlayer(s.draft,pick);
     }
     await new Promise(resolve=>setImmediate(resolve));
    }
-   if(getDraftView(s.draft).complete)s.phase='ready';
-  }catch(e){s.error='选秀未完成：'+explainError(e);}finally{s.botBusy=false;}
+   if(baseDraftView(s).complete)s.phase='ready';
+  }catch(e){s.error='选秀未完成：'+explainError(e);}finally{s.botBusy=false;armDraftTimer(s);}
  }
  async function coachFor(s,team,manual){
   const seat=s.config.seats[team];
@@ -167,8 +195,8 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
    const {createLLMCoach}=await import('./src/llm.mjs');
    return createLLMCoach(modelFor(s,team));
   }
-  if(seat.type==='npc')return npcCoach(seat.difficulty,seat.style);
-  const fallback=ruleCoach(seat.style);
+  if(seat.type==='npc')return modeNpcCoach(seat.difficulty,seat.style);
+  const fallback=modeNpcCoach('easy',seat.style);
   return async v=>{
    const p=await fallback(v);
    s.live={...s.live,quarter:v.quarter,clock:v.clock,score:v.score,recent:v.recent};
@@ -290,21 +318,26 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
    const dv=draftView(s);
    s.currentTeams=dv.teams.map(team=>[...team]);
    let n=0;
-   for(let round=0;round<s.config.rounds;round++)for(let a=0;a<s.currentTeams.length;a++)for(let b=a+1;b<s.currentTeams.length;b++){
+   games: for(let round=0;round<(s.config.seriesBestOf||s.config.rounds);round++)for(let a=0;a<s.currentTeams.length;a++)for(let b=a+1;b<s.currentTeams.length;b++){
     if(s.cancelled)return;
     const pair=[a,b], gameSeed=((seed-1+n++*2654435761)%0xffffffff)+1;
     const coaches=await Promise.all(pair.map(team=>coachFor(s,team,manual)));
     s.live={pair,quarter:1,clock:720,score:[0,0],recent:[]};
     const gameRosters=pair.map(i=>s.currentTeams[i].map(id=>asPlayer(id,pool)));
-    const result=await playGame({teams:gameRosters,seed:gameSeed,rules:s.config.rules,coaches:coaches.map((c,i)=>async v=>{
+    const initialEnergyByPlayer=Object.fromEntries(pair.flatMap((team,i)=>gameRosters[i].map(p=>{
+     const prior=s.matches.filter(m=>m.pair.includes(team)).map(m=>{const k=m.pair.indexOf(team);return {...m,teams:[m.teams[k]],result:{...m.result,seconds:[m.result.seconds[k]]}}});
+     return [p.n,openingEnergy(prior,p)];
+    })));
+    const result=await playGame({teams:gameRosters,seed:gameSeed,rules:s.config.rules,initialEnergyByPlayer,coaches:coaches.map((c,i)=>async v=>{
      s.live={pair,quarter:v.quarter,clock:v.clock,score:v.score,recent:v.recent};
      const team=pair[i];
+     if(s.config.seriesBestOf)v={...v,seriesHistory:s.matches.map(m=>({score:m.result.score,winner:m.result.winner,teamStats:m.teamStats,ownStats:m.result.stats[i],opponentStats:m.result.stats[1-i],mvp:m.mvp}))};
      s.coachViews[team]={pair:[...pair],view:structuredClone(v),previousDecision:s.coachViews[team]?.decision??null,decision:null};
      const plan=await (s.cancelled?ruleCoach('balanced')(v):c(v));
      s.coachViews[team].decision=validatePlan(plan,v);return plan;
     })});
     if(s.cancelled)return;
-    const match={pair,result,teamStats:summarize(result),playedAt:new Date().toISOString(),historyId:null};
+    const match={pair,result,teams:gameRosters.map(t=>t.map(p=>({id:p.n,n:p.n,cn:p.cn,fullName:p.fullName,canonicalId:p.canonicalId}))),initialEnergyByPlayer,teamStats:summarize(result),playedAt:new Date().toISOString(),historyId:null};match.mvp=gameMvp(match);
     if(historyStore){
      try{
       match.historyId=historyStore.save({sessionId:s.id,matchIndex:s.matches.length,playedAt:match.playedAt,teams:pair.map((i,j)=>({name:s.config.seats[i].name,players:gameRosters[j].map(p=>({n:p.n,cn:p.cn,season:p.season,fullName:p.fullName,basketballCountry:p.basketballCountry}))})),config:s.config,result,pair}).id;
@@ -312,6 +345,9 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
     }else if(historyError){match.historyWarning=historyError;s.error=historyError;}
     s.matches.push(match);
     if(s.config.conquest){s.live=null;await processConquest(s,pair,result.winner);}
+    if(s.config.seriesBestOf){const wins=s.matches.filter(m=>m.pair[m.result.winner]===pair[result.winner]).length;if(wins>=Math.ceil(s.config.seriesBestOf/2))break games;
+     if(s.config.pauseBetween){s.live=null;s.phase='between';const go=await new Promise(resolve=>{s.seriesWait=resolve});s.seriesWait=null;if(!go||s.cancelled)return;s.phase='playing'}
+    }
    }
    s.live=null;s.phase='finished';
   }catch(e){s.conquest=null;s.error='比赛中断：'+explainError(e);s.phase='error';}
@@ -413,31 +449,75 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
       const next={...customPlayers};delete next[data.id];saveCustom(next);return json(res,{removed:true,count:Object.keys(next).length});
      }
     }
+    if(path==='/api/expedition-bosses'&&req.method==='GET')return json(res,historicalCatalog());
+    if(path==='/api/expeditions'&&['GET','POST'].includes(req.method)){
+     if(!expeditionStore)throw err('征途存档目录不可用，未修改原存档',409);
+     if(req.method==='GET')return json(res,expeditionStore.list());
+     const data=await body(req);return json(res,expeditionStore.create({...data,seed:data.seed??(randomBytes(4).readUInt32LE(0)||1)}),201);
+    }
+    const expeditionMatch=path.match(/^\/api\/expeditions\/([a-f0-9-]+)(?:\/(action|matches)(?:\/([0-9]+))?)?$/);
+    if(expeditionMatch){
+     if(!expeditionStore)throw err('征途存档目录不可用',409);
+     const [,id,operation,index]=expeditionMatch;
+     if(req.method==='GET'&&!operation)return json(res,expeditionStore.get(id));
+     if(req.method==='GET'&&operation==='matches'&&index!=null)return json(res,expeditionStore.match(id,Number(index)));
+     if(req.method==='POST'&&operation==='action'&&index==null)return json(res,await expeditionStore.action(id,await body(req)));
+     throw err('不支持的征途请求',405);
+    }
     if(path==='/api/catalog'&&req.method==='GET')return json(res,{players:items.map(p=>({...p,...avatars.info(p.id)})),decades:[...new Set(items.map(p=>p.decade).filter(Number.isFinite))].sort(),models:Object.keys(models).map(id=>({id,label:models[id].label??id,usingPlan:planModelIds.has(id)})),databaseNotice:database.notice,countryNotice:database.countryNotice});
+    if(path==='/api/historical-sessions'&&req.method==='POST'){
+     if(sessions.size>=MAX_SESSIONS)throw err('本机已达到会话上限，请重启服务',409);
+     const data=await body(req),historic=historicalDuelRosters(data.ids,stockPool);
+     if(!Array.isArray(data.seats)||data.seats.length!==2)throw err('请选择两支球队的教练');
+     const config=normalizeConfig({...data,mode:'snake',teamCount:2,rosterSize:Math.max(...historic.teams.map(t=>t.length)),seats:data.seats.map((seat,i)=>({...seat,name:historic.names[i],era:null,countryPool:'all'})),conquest:false,decades:[]},models);
+     if(authPending&&config.seats.some(x=>planModelIds.has(x.model)))throw err('请先完成订阅授权',409);
+     config.mode='historical';
+     const playerPool=Object.fromEntries(historic.teams.flat().map(p=>[p.n,p]));
+     const s={id:randomUUID(),config,historical:{ids:historic.teams.map(t=>t.map(p=>p.n))},playerPool,abort:new AbortController(),modelConfigs:Object.fromEntries(config.seats.filter(x=>x.type==='llm').map(x=>[x.model,models[x.model]])),phase:'ready',matches:[],requests:new Map(),transfers:[],coachViews:{},botBusy:false};
+     sessions.set(s.id,s);return json(res,view(s),201);
+    }
     if(path==='/api/sessions'&&req.method==='POST'){
      if(sessions.size>=MAX_SESSIONS)throw err('本机已达到会话上限，请重启服务',409);
      const config=normalizeConfig(await body(req),models);
      if(authPending&&config.seats.some(x=>planModelIds.has(x.model)))throw err('请先完成订阅授权',409);
-     const draft=createDraft({pool,teamCount:config.teamCount,rosterSize:config.rosterSize,mode:config.mode,budget:config.budget,decades:config.seats.some(x=>x.era)?Object.fromEntries(config.seats.map((x,i)=>[i,x.era?[x.era]:config.decades.length?config.decades:null])):config.decades.length?{all:config.decades}:null,groupCounts:config.groupCounts,countryPools:config.seats.map(x=>x.countryPool)});
+     const draft=config.mode==='auction'?createAuction({pool,teamCount:config.teamCount,rosterSize:config.rosterSize,budget:config.budget}):createDraft({pool,teamCount:config.teamCount,rosterSize:config.rosterSize,mode:config.mode,budget:config.budget,decades:config.seats.some(x=>x.era)?Object.fromEntries(config.seats.map((x,i)=>[i,x.era?[x.era]:config.decades.length?config.decades:null])):config.decades.length?{all:config.decades}:null,groupCounts:config.groupCounts,countryPools:config.seats.map(x=>x.countryPool)});
      const s={id:randomUUID(),config,draft,playerPool:pool,abort:new AbortController(),modelConfigs:Object.fromEntries(config.seats.filter(x=>x.type==='llm').map(x=>[x.model,models[x.model]])),phase:'draft',matches:[],requests:new Map(),transfers:[],coachViews:{},botBusy:false};
      sessions.set(s.id,s);void runDraft(s);return json(res,view(s),201);
     }
-    const match=path.match(/^\/api\/sessions\/([a-f0-9-]+)(?:\/(pick|start|coach|retry|cancel|conquest|interview|expand|expansion-pick))?$/);
+    const match=path.match(/^\/api\/sessions\/([a-f0-9-]+)(?:\/(pick|start|coach|retry|cancel|conquest|interview|expand|expansion-pick|next|auction|trade))?$/);
     if(match){
      const s=sessions.get(match[1]);if(!s)throw err('没有该会话',404);
      const action=match[2];
      if(!action&&req.method==='GET')return json(res,view(s));
      if(req.method!=='POST')throw err('方法不支持',405);
      const data=await body(req);
-     if(action==='cancel'){s.cancelled=true;s.abort.abort();for(const p of s.requests.values())p.resolve(p.defaultPlan);s.requests.clear();s.conquest?.resolve(null);s.expansion?.resolve(null);s.conquest=null;s.expansion=null;sessions.delete(s.id);return json(res,{cancelled:true});}
+     if(action==='cancel'){s.cancelled=true;s.abort.abort();clearTimeout(s.draftTimer);s.seriesWait?.(false);for(const p of s.requests.values())p.resolve(p.defaultPlan);s.requests.clear();s.conquest?.resolve(null);s.expansion?.resolve(null);s.conquest=null;s.expansion=null;sessions.delete(s.id);return json(res,{cancelled:true});}
      if(action==='pick'){
-      if(s.phase!=='draft'||s.botBusy)throw err('当前无法选人',409);
-      if(s.config.seats[getDraftView(s.draft).currentTeam]?.type!=='human')throw err('尚未轮到真人',409);
-      pickPlayer(s.draft,data.playerId);void runDraft(s);return json(res,view(s));
+      if(s.phase!=='draft'||s.botBusy||s.config.mode==='auction')throw err('当前无法选人',409);
+      if(s.config.draftSeconds&&data.cursor!==baseDraftView(s).cursor)throw err('签位已变化，请刷新',409);
+      if(s.config.seats[baseDraftView(s).currentTeam]?.type!=='human')throw err('尚未轮到真人',409);
+      pickPlayer(s.draft,data.playerId);clearDraftTimer(s);void runDraft(s);return json(res,view(s));
+     }
+     if(action==='auction'){
+      if(s.phase!=='draft'||s.botBusy||s.config.mode!=='auction')throw err('当前无法拍卖',409);
+      const v=baseDraftView(s);if(s.config.seats[v.currentTeam]?.type!=='human')throw err('尚未轮到真人拍卖',409);
+      auctionAction(s.draft,data);clearDraftTimer(s);void runDraft(s);return json(res,view(s));
+     }
+     if(action==='trade'){
+      if(s.phase!=='ready'||s.historical||s.config.mode==='auction')throw err('仅允许在普通选秀完成且开赛前交易',409);
+      const {from,to,offerId,requestId}=data,source=s.config.seats[from],target=s.config.seats[to];
+      if(source?.type!=='human'||!['human','npc'].includes(target?.type)||data.confirm!==true)throw err('需由真人发起并确认交易，对方支持真人或内置NPC',409);
+      const p=s.playerPool[offerId],q=s.playerPool[requestId];
+      if(target.type==='npc'&&(!p||!q||p.valueScore+0.5<q.valueScore))throw err('NPC拒绝该交易：未达到同等价值',409);
+      const eligibility=(team,p)=>{const seat=s.config.seats[team],country=seat.countryPool;const decade=p.decade??Math.floor(p.yearEnd/10)*10;return (country==='all'||countryEligibility(p)[country])&&(!seat.era||decade===seat.era)&&(country==='international'||seat.era||!s.config.decades.length||s.config.decades.includes(decade))};
+      const result=resolveTrade({teams:draftView(s).teams,from,to,offerId,requestId,pool:s.playerPool,budgets:s.config.mode==='budget'?s.config.budget:null,eligibility});
+      if(target.type==='npc'&&!npcTradeAccept(draftView(s).teams[to].map(id=>s.playerPool[id]),result.teams[to].map(id=>s.playerPool[id]),target.style))throw err('NPC拒绝该交易：阵容适配度或能力下降',409);
+      if(s.expandedTeams)s.expandedTeams=result.teams;else s.draft.teams=result.teams;
+      (s.trades??=[]).push({from,to,offerId,requestId});return json(res,view(s));
      }
      if(action==='retry'){if(s.phase!=='draft'||s.botBusy)throw err('当前无法重试',409);void runDraft(s);return json(res,view(s));}
      if(action==='expand'){
-      if(s.phase!=='ready'||s.config.teamCount>=4)throw err('仅可在开赛前将两队或三队扩军',409);
+      if(s.phase!=='ready'||s.config.seriesBestOf||s.historical||s.config.mode==='auction'||s.config.teamCount>=4)throw err('仅可在开赛前将两队或三队扩军',409);
       if(s.config.mode==='budget'||s.config.decades.length||s.config.seats.some(x=>x.era||x.countryPool!=='all'))throw err('扩军模式仅支持无年代、国籍限制且无预算的自由选秀');
       const target=data.rosterSize??s.config.rosterSize;
       if(!Number.isInteger(target)||target<s.config.rosterSize||target>12)throw err('扩军目标人数不得少于原阵容且最多12人');
@@ -453,6 +533,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
       if(!Array.isArray(data.playerIds)||data.playerIds.length!==p.count||new Set(data.playerIds).size!==p.count||data.playerIds.some(id=>!p.options.includes(id)))throw err('请选择规定数量的合法球员');
       s.expansion=null;p.resolve(data);return json(res,view(s));
      }
+     if(action==='next'){if(s.phase!=='between'||!s.seriesWait)throw err('当前不处于系列赛间隔',409);const resolve=s.seriesWait;s.seriesWait=null;s.phase='playing';resolve(true);return json(res,view(s),202);}
      if(action==='start'){
       if(s.phase!=='ready')throw err('请先完成选秀',409);
       const seed=data.seed??12345;if(!Number.isInteger(seed)||seed<1||seed>0xffffffff)throw err('随机种子应为 1–4294967295 的整数');
@@ -491,9 +572,10 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
     throw err('页面不存在',404);
   }catch(e){json(res,{error:explainError(e)},e.status??400)}
  });
+ server.on('close',()=>{for(const s of sessions.values()){clearDraftTimer(s);s.seriesWait?.(false)}});
  return server;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const port=Number(process.env.PORT||3000);
- createArenaServer({customPlayerFile:process.env.NBA_CUSTOM_PLAYER_FILE||fileURLToPath(new URL('./data-local/custom-players.json',import.meta.url)),historyDirectory:process.env.NBA_HISTORY_DIR||fileURLToPath(new URL('./data-local/history/',import.meta.url))}).listen(port,'127.0.0.1',()=>console.log('NBA Cyber Arena: http://127.0.0.1:'+port));
+ createArenaServer({customPlayerFile:process.env.NBA_CUSTOM_PLAYER_FILE||fileURLToPath(new URL('./data-local/custom-players.json',import.meta.url)),historyDirectory:process.env.NBA_HISTORY_DIR||fileURLToPath(new URL('./data-local/history/',import.meta.url)),expeditionDirectory:process.env.NBA_EXPEDITION_DIR||fileURLToPath(new URL('./data-local/expeditions/',import.meta.url))}).listen(port,'127.0.0.1',()=>console.log('NBA Cyber Arena: http://127.0.0.1:'+port));
 }

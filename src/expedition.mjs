@@ -1,0 +1,491 @@
+/** Mode-only state machine. No modifications to the basketball engine or base ratings. */
+import { readFileSync } from 'node:fs';
+import { MODEL_VERSION } from './engine.mjs';
+import { playGame, summarize } from './simulate.mjs';
+import { npcCoach } from './npc.mjs';
+import { normalizeRules } from './officiating.mjs';
+import { database } from './data.mjs';
+import { gameMvp,campaignMvp,openingEnergy } from './mode-awards.mjs';
+import { COACH_POOL,GM_DIRECTIVES,coachCard,defaultCoachId,createExpeditionCoach } from './expedition-coaches.mjs';
+const read=name=>JSON.parse(readFileSync(new URL('../data/'+name,import.meta.url),'utf8'));
+const historical=read('historical-teams.json'), cohorts=read('award-cohorts.json').cohorts;
+export const EXPEDITION_VERSION=1, MAX_ROSTER=12;
+export const identity=p=>p.canonicalId||p.n;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const range=(n)=>Array.from({length:n},(_,i)=>i);
+const sum=(a)=>a.reduce((s,x)=>s+x,0);
+function insist(ok,message){if(!ok)throw Object.assign(Error(message),{status:409})}
+const roles={
+ guard:{r:[75,76,75,52],d:[81,59,54,80],pass:84,handle:83,reb:58,ft:.79,stam:86,w:[29,30,38,3],draw:67},
+ shooter:{r:[69,77,86,49],d:[73,58,50,72],pass:72,handle:75,reb:55,ft:.85,stam:85,w:[19,28,51,2],draw:62},
+ wing:{r:[77,74,74,67],d:[77,74,72,74],pass:68,handle:71,reb:70,ft:.75,stam:83,w:[32,26,27,15],draw:66},
+ center:{r:[82,61,43,77],d:[58,82,83,65],pass:62,handle:53,reb:83,ft:.66,stam:82,w:[58,10,1,31],draw:72},
+ big:{r:[84,81,57,82],d:[70,82,78,75],pass:77,handle:68,reb:81,ft:.78,stam:83,w:[36,32,4,28],draw:77}
+};
+const clone=structuredClone;
+function random(s){let x=s.random>>>0||1;x^=x<<13;x^=x>>>17;x^=x<<5;s.random=x>>>0;return s.random/4294967296}
+function sample(s,arr){insist(arr.length,'候选球员池不足');return arr[Math.floor(random(s)*arr.length)]}
+function weighted(s,arr,fn){insist(arr.length,'候选球员池不足');const weights=arr.map(p=>Math.max(.001,fn(p)));let q=random(s)*sum(weights);return arr.find((p,i)=>(q-=weights[i])<0)??arr.at(-1)}
+function seatYear(season){const match=String(season).match(/^([0-9]{4})/);return match?Number(match[1])+1:0}
+function year(p){return p.yearEnd||seatYear(p.season)}
+function publicCard(p){return {id:p.n,canonicalId:identity(p),name:p.cn||p.fullName||p.n,fullName:p.fullName||p.n,season:p.season,positions:p.pos,role:p.profile?.role||p.role||'',valueScore:p.valueScore??.5,ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,mirrorRole:p.mirrorRole??null,portraitId:p.portraitId??null}}
+function validatePlayers(array,easter=false){
+ const guest=array.filter(p=>p.n==='favor-lebron-michael-curry').length;
+ insist(array.length>=5&&array.length<=12+(guest===1?1:0),'正式阵容须为5–12人（眷顾来宾可额外一人）');
+ insist(new Set(array.map(p=>p.n)).size===array.length,'同一球员版本重复');
+ if(!easter)insist(new Set(array.map(identity)).size===array.length,'同一人物重复');
+}
+function assertMatch(own,opp,easter=false,mirror=false,preview=false){
+ validatePlayers(own);validatePlayers(opp,easter);
+ const seen=new Set(own.map(identity));
+ if(!mirror)insist(opp.every(p=>!seen.has(identity(p))),'对手中存在玩家已经拥有的球员');
+ if(!mirror||!preview)insist(new Set([...own,...opp].map(p=>p.n)).size===own.length+opp.length,'比赛球员版本重复');
+}
+function makePool(stock){
+ const pool=clone(stock);
+ for(const [id,fullName,cn,season,role,pos,valueScore] of historical.extraPlayers){
+  if(!pool[id])pool[id]={n:id,canonicalId:id,fullName,cn,season,pos,valueScore,...clone(roles[role]),profile:{role},yearEnd:seatYear(season),ratingNotice:'历史角色能力为游戏估计，非统计拟合'};
+ }
+ const base=pool.LeBron;
+ const editions=[['2003–04',-12,-12,-9, 0,0,[1,2,0]],['2005–06',-5,-7,-6,0,1,[2,1,0]],['2008–09',0,-3,-4,0,3,[2,3]],['2011–12',-1,-2,0,0,1,[2,3]],['2012–13',0,0,0,0,0,[2,3]],['2015–16',-1,-4,0,4,0,[2,3]],['2017–18',0,1,-3,3,-2,[0,2,3]],['2019–20',-2,-1,-4,5,-3,[0,3]],['2022–23',-5,-1,-6,3,-8,[2,3,4]],['2025–26',-9,-2,-10,2,-14,[2,3,4]]];
+ if(base)for(const [season,rim,three,def,pass,stam,pos] of editions){
+  const n='lebron@'+season;
+  pool[n]={...clone(base),n,canonicalId:identity(base),cn:'詹姆斯 '+season,season,yearEnd:seatYear(season),pos,
+   r:[clamp(base.r[0]+rim,40,99),base.r[1],clamp(base.r[2]+three,40,99),base.r[3]],
+   d:base.d.map(v=>clamp(v+def,40,99)),pass:clamp(base.pass+pass,40,99),stam:clamp(base.stam+stam,40,100),
+   ratingNotice:'彩蛋赛季能力：按生涯阶段人工估计，不是实测数据'};
+ }
+ return pool;
+}
+const bossById=Object.fromEntries(historical.teams.map(x=>[x.id,x]));
+function historicalCard(p,boss){
+ if(boss.kind!=='historical')return clone(p);
+ if(p.season===boss.season)return clone(p);
+ const estimates={
+  'celtics-1986':{'Bill Walton':{r:[83,75,45,83],d:[65,85,90,72],pass:88,handle:65,reb:89,stam:74,w:[42,22,1,35]},'Kevin McHale':{stam:91}},
+  'bulls-1996':{Jordan:{r:[91,98,86,96],stam:96,w:[31,35,16,18]},Pippen:{stam:93}},
+  'lakers-2001':{Kobe:{r:[95,92,82,79],pass:85,handle:94,stam:95,w:[39,32,17,12]},Shaq:{stam:94}},
+  'spurs-2014':{Duncan:{r:[87,78,50,90],d:[69,92,92,75],stam:82,w:[36,25,2,37]},Kawhi:{r:[85,79,82,65],pass:72,handle:80,stam:88,w:[37,20,36,7]},tony_parker:{stam:86},manu_ginobili:{stam:80}},
+  'warriors-2017':{Curry:{stam:94},draymond_green:{r:[81,72,78,65],pass:92,stam:94}}
+ };
+ const patch=estimates[boss.id]?.[p.n];
+ return {...clone(p),...clone(patch??{}),season:boss.season,sourceSeason:p.season,ratingNotice:patch?'按真实赛季角色和生涯阶段估计（非官方数值）':'历史阵容赛季真实；能力暂以代表赛季估计代用'};
+}
+function listCandidates(s,exclude=new Set()){
+ const unavailable=new Set([...s.locked,...s.roster.map(k=>identity(s.pool[k])),...s.eliminated.map(k=>identity(s.pool[k])),...exclude]);
+ return Object.values(s.pool).filter(p=>!unavailable.has(identity(p)));
+}
+const value=p=>p.valueScore??.5;
+const fit=(p,slot)=>p.pos.includes(slot);
+const power=p=>.35*sum(p.r)/4+.30*sum(p.d)/4+.2*(p.pass+p.handle)/2+.1*p.reb+.05*p.stam;
+function scoreSupport(p,own){
+ const maxes=[Math.max(...own.map(x=>x.pass)),Math.max(...own.map(x=>x.r[2])),Math.max(...own.map(x=>x.reb)),Math.max(...own.map(x=>x.d[0])),Math.max(...own.map(x=>x.d[2]))];
+ let n=0;for(const pos of p.pos){const count=own.filter(x=>x.pos.includes(pos)).length;n+=count===0?45:count===1?15:0}
+ const skills=[p.pass,p.r[2],p.reb,p.d[0],p.d[2]];
+ return 1+n+sum(skills.map((v,i)=>Math.max(0,v-maxes[i]+8)*.8))+Math.max(0,3-value(p))*3;
+}
+function positionalCoverage(players){
+ const filled=new Map();
+ function place(index,seen){
+  for(const pos of players[index].pos){if(seen.has(pos))continue;seen.add(pos);
+   if(!filled.has(pos)||place(filled.get(pos),seen)){filled.set(pos,index);return true}
+  }return false
+ }
+ for(let i=0;i<players.length;i++)place(i,new Set());
+ return filled.size;
+}
+function autoBench(s){
+ while(s.roster.length<8+(s.giftedShaq?1:0)){
+  const own=s.roster.map(k=>s.pool[k]),pool=listCandidates(s).filter(p=>value(p)<=2.5);
+  const before=positionalCoverage(own),improving=pool.filter(p=>positionalCoverage([...own,p])>before);
+  const p=weighted(s,improving.length?improving:pool,q=>scoreSupport(q,own));s.roster.push(p.n);s.autoBench.push(p.n);
+ }
+}
+function openDraft(s,exclude=new Set()){
+ const candidates=listCandidates(s,exclude);
+ const slot=s.draftRound,correct=candidates.filter(p=>fit(p,slot));
+ // Prefer star / rotation range, but never hand-pick a desired winner.
+ const choose=arr=>weighted(s,arr,p=>1+Math.min(7,value(p))*1.8);
+ const a=choose(correct),b=choose(correct.filter(p=>identity(p)!==identity(a)));
+ const c=choose(candidates.filter(p=>identity(p)!==identity(a)&&identity(p)!==identity(b)));
+ s.offer=[a.n,b.n,c.n];
+}
+function makeRoute(s){
+ const years=Object.keys(cohorts),h=historical.teams.filter(t=>t.kind==='historical');
+ const first=sample(s,h),second=sample(s,h.filter(t=>t.id!==first.id)),final=sample(s,historical.teams.filter(t=>t.kind==='fantasy'));
+ const route=range(12).map(i=>i===3?{kind:'boss',bossId:first.id}:i===7?{kind:'boss',bossId:second.id}:i===11?{kind:'boss',bossId:final.id}:
+ {kind:'ordinary',season:sample(s,years),tier:i<4?3:i<8?2:1,style:sample(s,['balanced','space','post'])});
+ return route;
+}
+export function createExpedition({seed,difficulty='normal',stock=database.players,rules}={}){
+ insist(Number.isInteger(seed)&&seed>0&&seed<=0xffffffff,'随机种子须为正32位整数');
+ insist(['easy','normal','hard'].includes(difficulty),'未知难度');
+ const pool=makePool(stock);
+ const locked=new Set();
+ for(const boss of historical.teams)for(const id of [...boss.members,...boss.reserves]){
+  insist(pool[id],'历史阵容球员缺失：'+id);locked.add(identity(pool[id]));
+ }
+ const s={schema:EXPEDITION_VERSION,engineVersion:MODEL_VERSION,seed,random:seed,difficulty,rules:normalizeRules(rules),revision:0,phase:'coach',coachId:null,coachOffer:[],directive:'trust',giftedShaq:false,
+  pool,locked:[...locked],roster:[],autoBench:[],draftRound:0,refreshes:3,offer:[],cards:{recruit:0,refresh:0,summon:0,revive:0,shield:0,scout:0,real:0,rest:0},shielded:null,realLock:null,restBoost:0,eliminated:[],easterTriggered:false,favorTriggered:false,guest:null,events:{flu:{scheduled:null,used:false},death:{pending:false,used:false},used:[]},mainWon:false,round:0,
+  route:[],bosses:{},opponent:null,matches:[],reward:[],rewardKind:null,rewardQueue:[],recruitOffer:null,style:'balanced',lastNotice:null};
+ s.route=makeRoute(s);
+ for(const stage of s.route)if(stage.kind==='boss')s.bosses[stage.bossId]=clone(bossById[stage.bossId]);
+ const available=[...COACH_POOL];for(let i=0;i<3;i++){const c=sample(s,available);s.coachOffer.push(c.id);available.splice(available.indexOf(c),1)}
+ return s;
+}
+
+function hire(s,id){
+ insist(s.phase==='coach'&&s.coachOffer?.includes(id),'仅可从本次三名候选教练中签约');
+ s.coachId=id;s.coachOffer=[];s.directive='trust';
+ if(id==='grandma'){
+  const p=s.pool.Shaq;insist(p,'奥尼尔球员数据缺失');
+  const person=identity(p);
+  for(const [i,stage] of s.route.entries()){
+   if(stage.kind!=='boss'||lateMirror(s,i)||stage.hidden)continue;
+   const boss=s.bosses[stage.bossId];
+   for(let j=0;j<boss.members.length;j++)if(identity(s.pool[boss.members[j]])===person){
+    const occupied=new Set(boss.members.map(k=>identity(s.pool[k])));
+    const available=boss.reserves.map(k=>s.pool[k]).filter(q=>!occupied.has(identity(q))&&identity(q)!==person);
+    const sub=available.sort((a,b)=>similar(p,a,boss.season)-similar(p,b,boss.season)||a.n.localeCompare(b.n))[0];
+    insist(sub,'历史Boss没有合法替补，无法签约彩蛋教练');boss.members[j]=sub.n;boss.reserves=boss.reserves.filter(k=>k!==sub.n);
+   }
+  }
+  s.roster.push(p.n);s.giftedShaq=true;s.lastNotice='奶奶签约奖励：奥尼尔额外加入，不占五轮选秀及三名适配替补名额';
+ }
+ s.phase='draft';openDraft(s);
+}
+function cohortPlayers(s,season,tier){
+ const ids=cohorts[season]['all_nba_'+tier];
+ const byCanonical=new Map(Object.values(s.pool).filter(p=>!p.n.startsWith('lebron@')).map(p=>[identity(p),p]));
+ return ids.map(id=>byCanonical.get(id)).filter(Boolean);
+}
+function yearsPlayed(p,season){
+ return year(p)===seatYear(season)||p.awardHonors?.some(h=>h.season===season);
+}
+function similar(p,q,season){
+ const overlap=q.pos.some(x=>p.pos.includes(x));return (overlap?0:40)+Math.abs(value(p)-value(q))*6+Math.abs(power(p)-power(q))*.7+
+ Math.min(20,Math.abs(year(q)-seatYear(season)))*.6;
+}
+function replaceOrdinary(s,original,season,used,preferSlot){
+ const all=Object.values(s.pool).filter(p=>!p.n.startsWith('lebron@')&&!used.has(identity(p)));
+ insist(all.length,'无合法对手替补');
+ const eligible=all.filter(p=>p.pos.some(pos=>original.pos.includes(pos)));
+ const comparable=eligible.filter(p=>Math.abs(value(p)-value(original))<=1.5&&Math.abs(power(p)-power(original))<=12);
+ const same=comparable.filter(p=>yearsPlayed(p,season));
+ const candidates=same.length?same:comparable.length?comparable:eligible.length?eligible:all;
+ return [...candidates].sort((a,b)=>similar(original,a,season)-similar(original,b,season)||Number(fit(b,preferSlot))-Number(fit(a,preferSlot))||a.n.localeCompare(b.n))[0];
+}
+function nextOpponent(s){
+ const stage=s.route[s.round];insist(stage,'当前没有对手');
+ if(stage.kind==='boss'){
+  const b=s.bosses[stage.bossId],players=b.members.map(id=>historicalCard(s.pool[id],b));
+  assertMatch(s.roster.map(id=>s.pool[id]),players,b.kind==='easter',lateMirror(s),true);
+  return {name:b.name,season:b.season,kind:b.kind,style:b.style,description:b.description,players,replacements:[],sources:b.sources};
+ }
+ const selected=cohortPlayers(s,stage.season,stage.tier);
+ insist(selected.length===5,'所选赛季最佳阵容资料缺失');
+ const own=s.roster.map(id=>s.pool[id]),used=new Set(lateMirror(s)?[]:own.map(identity)),players=[],replacements=[];
+ // Reserve distinct starting candidates before substituting to avoid unnecessarily removing later legitimate starters.
+ const originalIds=new Set(selected.map(identity));
+ for(const [slot,p] of selected.entries()){
+  let q=p;
+  if(used.has(identity(q))){
+   const unavailable=new Set([...used,...originalIds]);q=replaceOrdinary(s,p,stage.season,unavailable,slot);
+   replacements.push({from:publicCard(p),to:publicCard(q),reason:yearsPlayed(q,stage.season)?'同赛季同类球员':'跨年代相近球员'});
+  }
+  used.add(identity(q));players.push(clone(q));
+ }
+ // Bench size matches progression, capped at 12; choose real role players with positional/skill fit.
+ if(lateMirror(s))for(const p of own)used.add(identity(p));
+ const count=Math.min(MAX_ROSTER,8+Math.floor(s.round/3));
+ while(players.length<count){
+  const available=Object.values(s.pool).filter(p=>!p.n.startsWith('lebron@')&&!used.has(identity(p))&&value(p)<=Math.min(4,2.5+Math.floor(s.round/4)*.5));
+  const local=available.filter(p=>yearsPlayed(p,stage.season));
+  const q=[...(local.length?local:available)].sort((a,b)=>scoreSupport(b,players)-scoreSupport(a,players)||a.n.localeCompare(b.n))[0];
+  insist(q,'对手替补不足');used.add(identity(q));players.push(clone(q));
+ }
+ assertMatch(own,players,false,lateMirror(s),true);
+ return {kind:'ordinary',name:stage.season+' 最佳'+['','一','二','三'][stage.tier]+'阵',season:stage.season,style:stage.style,
+ description:'最佳阵容名单为历史记录；使用代表赛季能力，重复球员按同赛季优先规则替换。',players,replacements};
+}
+// Registry-style hook: events are chosen at the mode layer and alter only a game snapshot.
+const PLAYER_EVENTS=[
+ {id:'skyhook',player:'Kareem',name:'天勾无解',description:'低位进攻和终结临时加强。',chance:.28,patch:{r:[3,1,0,8],draw:3}},
+ {id:'showtime',player:'Magic',name:'Showtime',description:'组织、控球和转换终结临时加强。',chance:.28,patch:{r:[5,0,0,1],pass:7,handle:5,stam:3}},
+ {id:'bigbird',player:'Bird',name:'大鸟时刻',description:'中远投与传球临时加强。',chance:.28,patch:{r:[0,7,7,1],pass:4}},
+ {id:'diesel',player:'Shaq',name:'禁区统治',description:'篮下、低位、篮板和身体对抗加强；罚球不额外变强。',chance:.28,patch:{r:[7,0,0,8],d:[0,5,5,0],reb:5,draw:4}},
+ {id:'fundamental',player:'Duncan',name:'稳如磐石',description:'内线防守、篮板和低位基本功加强。',chance:.28,patch:{r:[2,3,0,4],d:[0,6,7,2],reb:5}},
+ {id:'hundred',player:'Wilt',name:'百分先生',description:'篮下和低位临时加强，本场开局体力恢复至100%、耐力满格，挑战个人得分极限。',chance:.28,patch:{r:[8,2,0,6],reb:4}},
+ {id:'rings',player:'Russell',name:'指环王的防线',description:'协防、护筐、篮板及防守判断加强。',chance:.28,patch:{d:[3,7,8,5],reb:7}},
+ {id:'mamba',player:'Kobe',name:'曼巴时刻',description:'上场失利后的中远投、突破与控球加强。',condition:'loss',chance:.50,patch:{r:[5,8,5,3],handle:4,draw:4}},
+ {id:'splash',player:'Curry',name:'三分雨',description:'外线投射、控球和投篮倾向加强，仍由引擎决定命中。',chance:.28,patch:{r:[0,3,10,0],handle:3,w:[0,0,8,0]}},
+ {id:'air',player:'Dr J',name:'空中漫步',description:'篮下空切、终结和转换能力加强。',chance:.32,patch:{r:[9,2,0,1],draw:5,stam:3,w:[7,0,0,0]}}
+];
+function eventRoll(seed,id,round){
+ let x=(seed^Math.imul(round,0x9e3779b9))>>>0;
+ for(const c of id){x=Math.imul(x^c.charCodeAt(0),16777619)>>>0}
+ x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296
+}
+function owns(s,id){return s.pool[id]&&s.roster.some(k=>identity(s.pool[k])===identity(s.pool[id]))}
+function genericEvent(s){
+ const round=regularRound(s),last=s.matches.at(-1);
+ return PLAYER_EVENTS.filter(e=>!s.events.used?.includes(e.id)&&owns(s,e.player)&&
+   (!e.condition||e.condition==='loss'&&last?.result.winner===1)&&eventRoll(s.seed,e.id,round)<e.chance)
+  .sort((a,b)=>eventRoll(s.seed,b.id+'priority',round)-eventRoll(s.seed,a.id+'priority',round))[0];
+}
+function patchEvent(a,event){
+ const p=clone(a);
+ for(const [key,delta] of Object.entries(event.patch)){
+  if(Array.isArray(delta)){p[key]=p[key].map((v,i)=>v+delta[i]);}
+  else p[key]=Math.min(110,p[key]+delta);
+ }
+ if(event.id==='hundred'){p.stam=100;p.recovery=100;}
+ return p;
+}
+function regularRound(s){return s.route.slice(0,s.round+1).filter(r=>!r.hidden).length}
+function lateMirror(s,index=s.round){const r=s.route.slice(0,index+1).filter(x=>!x.hidden).length;return !s.route[index]?.hidden&&r>=10&&r<=12}
+function mirrorPairs(s){
+ if(!lateMirror(s)||!s.opponent)return [];
+ const map=new Map(s.opponent.players.map(p=>[identity(p),p]));
+ return s.roster.map(id=>s.pool[id]).filter(p=>map.has(identity(p))).map(p=>{
+  const person=identity(p),other=map.get(person),locked=s.realLock===p.n,forcedByCoach=s.coachId==='grandma'&&identity(p)===identity(s.pool.Shaq);
+  const trueSide=forcedByCoach||locked||eventRoll(s.seed,'mirror:'+person,regularRound(s))<.5?0:1;
+  return {person,ownId:p.n,opponentId:other.n,trueSide,locked,forcedByCoach}
+ });
+}
+function mirrorGame(s,teams,pairs){
+ const out=teams.map(t=>t.map(p=>clone(p)));
+ for(const pair of pairs){
+  const [a,b]=[out[0].findIndex(p=>identity(p)===pair.person),out[1].findIndex(p=>identity(p)===pair.person)];
+  const indices=[a,b],real=out[pair.trueSide][indices[pair.trueSide]],side=1-pair.trueSide,fake=out[side][indices[side]];
+  const f=clone(fake),round=regularRound(s);
+  const modifier=(v,key)=>v*(eventRoll(s.seed,'clone:'+pair.person+':'+key,round)<.5?.95:1.05);
+  for(const key of ['r','d'])f[key]=real[key].map((x,i)=>Math.round(modifier(x,key+i)));
+  for(const key of ['pass','handle','reb','draw','stam','recovery'])if(Number.isFinite(real[key])){const v=Math.round(modifier(real[key],key));f[key]=['stam','recovery'].includes(key)?Math.min(100,v):v;}
+  f.ft=Math.min(.99,modifier(real.ft,'ft'));f.w=clone(real.w);
+  f.portraitId=fake.n;f.n='mirror-'+side+'-'+fake.n;f.cn=(fake.cn||fake.fullName||fake.n)+'（分身）';f.mirrorRole='clone';
+  f.ratingNotice='同人镜像战分身：以真身能力为基准逐项独立±5%（仅本场）';
+  real.mirrorRole='real';out[side][indices[side]]=f;
+ }
+ if(s.coachId==='grandma')for(const [side,t] of out.entries())for(const [i,p] of t.entries())if(identity(p)===identity(s.pool.Shaq)){
+  const multiplier=side===0?1.05:.90,q=clone(p),source=side===1?(teams[side].find(x=>identity(x)===identity(p))??p):p;
+  for(const key of ['r','d'])q[key]=source[key].map(v=>Math.round(v*multiplier));
+  for(const key of ['pass','handle','reb','draw','stam','recovery'])if(Number.isFinite(source[key])){const v=Math.round(source[key]*multiplier);q[key]=['stam','recovery'].includes(key)?Math.min(100,v):v;}
+  q.ft=Math.min(.99,source.ft*multiplier);q.w=clone(source.w);q.ratingNotice=(q.ratingNotice?q.ratingNotice+'；':'')+(side===0?'奶奶彩蛋：本场属性+5%':'奶奶彩蛋：对方奥尼尔本场属性-10%');t[i]=q;
+ }
+ return out
+}
+function scheduleEvents(s){
+ const flu=s.events.flu,hasJordan=s.roster.some(id=>identity(s.pool[id])===identity(s.pool.Jordan));
+ if(flu.used)return;
+ if(!hasJordan){flu.scheduled=null;return}
+ const start=regularRound(s)+(s.route[s.round]?.hidden?1:0);
+ if(start>9){flu.scheduled=null;return}
+ if(flu.scheduled==null||flu.scheduled<start)flu.scheduled=start+Math.floor(random(s)*(10-start));
+}
+function activeEvents(s){
+ const round=regularRound(s);if(round>9||s.route[s.round]?.hidden||s.guest)return [];
+ if(!s.events.death.used&&s.events.death.pending&&owns(s,'LeBron'))
+  return [{id:'death',name:'死亡之瞳',description:'詹姆斯本场全面加强，赛后恢复。'}];
+ if(!s.events.flu.used&&s.events.flu.scheduled===round&&owns(s,'Jordan'))
+  return [{id:'flu',name:'流感之战',description:'乔丹本场体力衰减加快，中远投判定临时加强，赛后恢复。'}];
+ const event=genericEvent(s);return event?[{id:event.id,name:event.name,description:event.description}]:[];
+}
+function ready(s){s.phase='ready';scheduleEvents(s);s.opponent=nextOpponent(s);if(s.realLock&&!mirrorPairs(s).some(p=>p.ownId===s.realLock))s.realLock=null}
+function applyRecruit(s,id,release,player=s.pool[id]){
+ insist(release==null||release!==s.shielded,'被保护球员本场不能替换');
+ insist(player,'球员不存在');
+ const copy=[...s.roster];
+ if(copy.length>=MAX_ROSTER){insist(copy.includes(release),'阵容已满，必须指定替换球员');copy.splice(copy.indexOf(release),1)}
+ else if(release!=null){insist(copy.includes(release),'无效替换球员');copy.splice(copy.indexOf(release),1)}
+ insist(!copy.some(k=>identity(s.pool[k])===identity(player)),'球员已在阵容中');
+ insist(!s.eliminated.some(k=>identity(s.pool[k])===identity(player)),'球员已被淘汰，需要复活卡');
+ copy.push(id);s.roster=copy;
+}
+function recruitChoices(s,previous=[],count=3){
+ const all=listCandidates(s,new Set(previous.map(id=>identity(s.pool[id]))));
+ const selected=[];const area=Math.min(10,3+Math.floor(s.round/2));
+ for(let k=0;k<count;k++){
+  const pool=all.filter(p=>!selected.includes(p.n)&&value(p)<=area);
+  const own=s.roster.map(id=>s.pool[id]);
+  selected.push(weighted(s,pool,p=>scoreSupport(p,own)+value(p)*3).n);
+ }
+ return selected;
+}
+function openRecruit(s,useScout=false){insist(s.cards.recruit>0,'没有招募卡');insist(!s.recruitOffer,'已经打开招募候选');if(useScout){insist(s.cards.scout>0,'没有球探卡');s.cards.scout--}s.recruitOffer=recruitChoices(s,[],useScout?5:3)}
+function futureBosses(s){return Object.fromEntries(s.route.slice(s.round+(s.phase==='reward'?1:0)).filter(r=>r.kind==='boss'&&!r.hidden).map(r=>[r.bossId,s.bosses[r.bossId]]))}
+function summon(s,id,bossId,release){
+ insist(s.cards.summon>0,'没有传奇征召卡');
+ const future=futureBosses(s),target=future[bossId];
+ insist(target?.members.includes(id),'必须选择未挑战的Boss当前阵容球员');
+ const person=identity(s.pool[id]);
+ const prospective=clone(s);applyRecruit(prospective,id,release);
+ const occupied=new Set(prospective.roster.map(k=>identity(prospective.pool[k])));
+ for(const b of Object.values(futureBosses(prospective))){
+  const stageIndex=prospective.route.findIndex((r,i)=>i>=prospective.round&&r.bossId===b.id);if(lateMirror(prospective,stageIndex))continue;
+  for(let i=0;i<b.members.length;i++){
+   const current=prospective.pool[b.members[i]];
+   if(identity(current)!==person)continue;
+   const used=new Set(b.members.map(k=>identity(prospective.pool[k])));
+   const legal=b.reserves.map(k=>prospective.pool[k]).filter(p=>!used.has(identity(p))&&!occupied.has(identity(p)));
+   const sub=[...legal].sort((a,c)=>similar(current,a,b.season)-similar(current,c,b.season)||a.n.localeCompare(c.n))[0];
+   insist(sub,'Boss '+b.name+' 无合法历史替补，征召未执行');
+   b.reserves=b.reserves.filter(k=>k!==sub.n);b.members[i]=sub.n;
+  }
+ }
+ // A LeBron recruit bypasses the optional same-person Easter encounter.
+ if(person===identity(prospective.pool.LeBron)){insist(!prospective.route[prospective.round]?.hidden,'当前是詹姆斯隐藏挑战，请先完成或跳过');prospective.route=prospective.route.filter((r,i)=>!r.hidden||i<prospective.round)}
+ prospective.cards.summon--;prospective.lastNotice='征召成功；所有尚未挑战的相关Boss已同步补位';
+ ready(prospective);
+ return prospective;
+}
+function rewards(s){
+ const list=['recruit','refresh','revive'];
+ if(Object.keys(futureBosses(s)).length&&random(s)<(s.route[s.round].kind==='boss'?.75:.3))list[2]='summon';
+ return list;
+}
+function conclude(s,won,stage){
+ const regularCompleted=s.route.slice(0,s.round+1).filter(r=>!r.hidden).length;
+ const queue=[];
+ if(won)queue.push({kind:'victory',cards:rewards(s)});
+ if(!stage.hidden&&[3,5,9,11].includes(regularCompleted)){
+  const pool=regularCompleted<=3?['recruit','scout','shield','refresh','rest']:['summon','shield','scout','revive','recruit','refresh','rest',...(regularCompleted>=9?['real']:[])];
+  const available=pool.filter(card=>card!=='summon'||Object.keys(futureBosses(s)).length);
+  const cards=[];while(cards.length<3){const c=sample(s,available.filter(x=>!cards.includes(x)));cards.push(c)}
+  queue.push({kind:'skill',cards});
+ }
+ if(queue.length){const first=queue.shift();s.reward=first.cards;s.rewardKind=first.kind;s.rewardQueue=queue;s.phase='reward'}
+ else{s.round++;ready(s)}
+}
+export function expeditionView(s){
+ const own=s.roster.map(id=>publicCard(s.pool[id])),op=s.opponent,pairs=mirrorPairs(s);
+ const ev=new Set(activeEvents(s).map(e=>e.id));for(const p of own){p.openingEnergy=openingEnergy(s.matches,s.pool[p.id],0,s.restBoost);if(ev.has('flu')&&p.id==='Jordan')p.openingEnergy=Math.min(65,p.openingEnergy);if(ev.has('hundred')&&p.id==='Wilt')p.openingEnergy=100;}
+ if(s.phase==='ready')for(const p of own){const pair=pairs.find(x=>x.ownId===p.id);if(pair)p.mirrorRole=pair.trueSide===0?'real':'clone'}
+ return {revision:s.revision,phase:s.phase,coach:s.coachId?coachCard(s.coachId):s.phase==='coach'?null:coachCard(defaultCoachId),coachOffer:(s.coachOffer??[]).map(coachCard),gmDirectives:GM_DIRECTIVES,directive:s.directive??'trust',giftedShaq:!!s.giftedShaq,seed:s.seed,engineVersion:s.engineVersion,difficulty:s.difficulty,round:s.round+1,
+  route:s.route.map((r,i)=>({index:i+1,kind:r.kind,label:r.hidden&&i>s.round?'隐藏挑战':r.kind==='boss'?s.bosses[r.bossId].name:r.season+' 最佳'+['','一','二','三'][r.tier]+'阵',hidden:!!r.hidden})),
+  roster:own,guest:s.guest?publicCard(s.guest):null,favorTriggered:s.favorTriggered,eliminated:s.eliminated.map(id=>publicCard(s.pool[id])),easterTriggered:s.easterTriggered,mainWon:s.mainWon,autoBench:[...s.autoBench],draftRound:s.draftRound,refreshes:s.refreshes,offer:s.offer.map(id=>publicCard(s.pool[id])),
+  cards:clone(s.cards),restBoost:s.restBoost,shielded:s.shielded,realLock:s.realLock,mirrors:pairs,reward:[...s.reward],rewardKind:s.rewardKind,activeEvents:activeEvents(s),style:s.style,rules:s.rules,recruitOffer:s.recruitOffer?.map(id=>publicCard(s.pool[id]))??null,
+  summonOptions:s.cards.summon?Object.values(futureBosses(s)).map(b=>({id:b.id,name:b.name,players:b.members.map(k=>publicCard(s.pool[k]))})):[],
+  opponent:op?{...op,players:op.players.map(p=>{const card=publicCard(p),pair=pairs.find(x=>x.opponentId===p.n);if(pair&&s.phase==='ready')card.mirrorRole=pair.trueSide===1?'real':'clone';return card})}:null,lastNotice:s.lastNotice,
+  campaignMvp:campaignMvp(s.matches),matches:s.matches.map((m,i)=>({index:i,round:m.round,opponent:m.opponent,score:m.result.score,winner:m.result.winner,seed:m.result.seed,teamStats:m.teamStats,mvp:m.mvp,coachReport:m.coachReport,events:m.events,eliminated:m.eliminated,hidden:m.hidden}))};
+}
+function favorPlayer(s){
+ const a=s.pool.LeBron,b=s.pool.Jordan,c=s.pool.Curry,all=[a,b,c];
+ const maximum=key=>Math.max(...all.map(p=>p[key]));
+ const vec=key=>range(4).map(i=>Math.max(...all.map(p=>p[key][i])));
+ const w=range(4).map(i=>Math.round(sum(all.map(p=>p.w[i]))/3));
+ return {...clone(a),n:'favor-lebron-michael-curry',canonicalId:'favor-lebron-michael-curry',
+  cn:'勒布朗·迈克尔·库里',fullName:'LeBron Michael Curry',season:'虚构彩蛋 · 一场限定',pos:[0,1,2,3],valueScore:10,
+  r:vec('r'),d:vec('d'),pass:maximum('pass'),handle:maximum('handle'),reb:maximum('reb'),stam:maximum('stam'),ft:maximum('ft'),draw:maximum('draw'),w,
+  ratingNotice:'虚构篮球之神眷顾，取三位球星主要能力长处，仅本场可用'};
+}
+function battleRoster(s){
+ const events=new Set(activeEvents(s).map(e=>e.id));
+ const p=s.roster.map(id=>{const a=s.pool[id];
+  if(events.has('flu')&&identity(a)===identity(s.pool.Jordan))return {...clone(a),stam:Math.max(40,a.stam-35),r:[a.r[0],a.r[1]+8,a.r[2]+8,a.r[3]]};
+  if(events.has('death')&&identity(a)===identity(s.pool.LeBron))return {...clone(a),r:a.r.map(x=>x+5),d:a.d.map(x=>x+5),pass:a.pass+5,handle:a.handle+5,reb:a.reb+5,stam:Math.min(110,a.stam+8),draw:a.draw+4,ft:Math.min(.99,a.ft+.025)};
+  const generic=PLAYER_EVENTS.find(e=>events.has(e.id)&&identity(a)===identity(s.pool[e.player]));
+  return generic?patchEvent(a,generic):a});
+ if(!s.guest)return p;
+ p.splice(2,0,s.guest);return p;
+}
+function matchCoach(s,team,style,level){
+ return team===0?createExpeditionCoach(s.coachId??defaultCoachId,s.directive??'trust'):npcCoach(level,style);
+}
+function coachReport(s,result,teams){
+ const plans=(result.decisions??[]).map(d=>d.plans?.[0]).filter(Boolean),name=id=>teams[0].find(p=>p.n===id)?.cn??id;
+ const counts=key=>Object.fromEntries([...new Set(plans.map(p=>p[key]))].filter(Boolean).map(x=>[x,plans.filter(p=>p[key]===x).length]));
+ return {coach:coachCard(s.coachId??defaultCoachId),directive:GM_DIRECTIVES.find(x=>x.id===(s.directive??'trust')),starters:plans[0]?.lineup.map(name)??[],decisions:plans.length,focuses:counts('playFocus'),defenses:counts('defense'),rotation:teams[0].map((p,i)=>({name:p.cn??p.n,seconds:result.seconds?.[0]?.[i]??0})).sort((a,b)=>b.seconds-a.seconds)};
+}
+/** Pure state transition: caller commits returned copy with compare-and-swap. */
+export async function expeditionAction(previous,action,{runner=playGame}={}){
+ insist(previous.schema===EXPEDITION_VERSION,'不支持的征途存档版本');
+ insist(previous.engineVersion===MODEL_VERSION,'引擎版本已变更，请使用原版本继续此征途');
+ insist(action&&Number.isInteger(action.revision)&&action.revision===previous.revision,'征途已更新，请刷新后重试');
+ let s=clone(previous);s.lastNotice=null;if(s.phase!=='coach'&&!s.coachId)s.coachId=defaultCoachId;s.directive??='trust';
+ const k=action.type;
+ if(k==='hireCoach'){hire(s,action.id);
+ }else if(k==='draft'){
+  insist(s.phase==='draft'&&s.offer.includes(action.id),'当前候选不可选');
+  s.roster.push(action.id);s.draftRound++;
+  if(s.draftRound===5){s.offer=[];autoBench(s);ready(s)}else openDraft(s);
+ }else if(k==='refresh'){
+  insist(s.phase==='draft'&&s.refreshes>0,'没有开局刷新机会');
+  const old=s.offer.map(id=>identity(s.pool[id]));openDraft(s,new Set(old));s.refreshes--;
+ }else if(k==='directive'){
+  insist(s.phase==='ready'&&GM_DIRECTIVES.some(d=>d.id===action.directive),'未知总经理战略指令');s.directive=action.directive;
+ }else if(k==='reward'){
+  insist(s.phase==='reward'&&s.reward.includes(action.card),'当前奖励不可选');
+  s.cards[action.card]++;const pending=s.rewardQueue.shift();if(pending){s.reward=pending.cards;s.rewardKind=pending.kind}else{s.reward=[];s.rewardKind=null;s.round++;ready(s)}
+ }else if(k==='recruitOpen'){
+  insist(s.phase==='ready','仅可在赛前招募');openRecruit(s,action.useScout===true);
+ }else if(k==='recruitRefresh'){
+  insist(s.phase==='ready'&&s.recruitOffer&&s.cards.refresh>0,'没有可用刷新卡');
+  s.recruitOffer=recruitChoices(s,s.recruitOffer,s.recruitOffer.length);s.cards.refresh--;
+ }else if(k==='recruit'){
+  insist(s.phase==='ready'&&s.cards.recruit>0&&s.recruitOffer?.includes(action.id),'当前招募候选不可选');
+  applyRecruit(s,action.id,action.release);s.recruitOffer=null;s.cards.recruit--;ready(s);
+ }else if(k==='summon'){
+  insist(s.phase==='ready','仅可在赛前征召');s=summon(s,action.id,action.bossId,action.release);s.recruitOffer=null;
+ }else if(k==='rest'){
+  insist(s.phase==='ready'&&s.cards.rest>0&&!s.restBoost,'没有可用休整卡或本场已使用');
+  s.cards.rest--;s.restBoost=15;s.lastNotice='全队本场开局体力恢复额外15点（不超过100）';
+ }else if(k==='real'){
+  insist(s.phase==='ready'&&s.cards.real>0&&mirrorPairs(s).some(p=>p.ownId===action.id&&!p.forcedByCoach),'没有可锁定的同人真身');
+  s.realLock=action.id;s.lastNotice='已指定本场真身；开赛时消耗真身印记';
+ }else if(k==='shield'){
+  insist(s.phase==='ready'&&s.cards.shield>0&&!s.shielded&&s.roster.includes(action.id),'不能保护该球员');
+  s.cards.shield--;s.shielded=action.id;s.lastNotice='下场比赛保护 '+(s.pool[action.id].cn||action.id);
+ }else if(k==='restore'){
+  insist(s.phase==='ready'&&s.cards.revive>0&&s.eliminated.includes(action.id),'没有可用复活卡或球员不可复活');
+  s.eliminated=s.eliminated.filter(id=>id!==action.id);applyRecruit(s,action.id,action.release);
+  s.cards.revive--;s.recruitOffer=null;ready(s);s.lastNotice='已复活一名淘汰球员';
+ }else if(k==='skipHidden'){
+  insist(s.phase==='ready'&&s.route[s.round].hidden,'只能跳过隐藏加赛');
+  s.route.splice(s.round,1);s.opponent=null;if(s.round===s.route.length)s.phase=s.mainWon?'won':'lost';else ready(s);
+ }else if(k==='play'){
+  insist(s.phase==='ready','当前无法开赛');const op=s.opponent,pairs=mirrorPairs(s),teams=mirrorGame(s,[battleRoster(s),op.players],pairs);assertMatch(...teams,op.kind==='easter',lateMirror(s));
+  const gameSeed=Math.floor(random(s)*0xffffffff)+1;
+  const eventIds=new Set(activeEvents(s).map(e=>e.id));
+  const initialEnergyByPlayer=Object.fromEntries(teams.flatMap((t,side)=>t.map(p=>{const energy=side?100:openingEnergy(s.matches,p,0,s.restBoost);return [p.n,side===0&&eventIds.has('flu')&&identity(p)===identity(s.pool.Jordan)?Math.min(65,energy):side===0&&eventIds.has('hundred')&&identity(p)===identity(s.pool.Wilt)?100:energy]})));
+  const result=await runner({teams,seed:gameSeed,rules:s.rules,initialEnergyByPlayer,coaches:[matchCoach(s,0,s.style,'normal'),matchCoach(s,1,op.style,s.difficulty)]});
+  insist(result?.winner===0||result?.winner===1,'比赛未正常结束');
+  const teamStats=summarize(result);
+  const stage=s.route[s.round],events=activeEvents(s);if(events.some(e=>e.id==='flu'))s.events.flu.used=true;if(events.some(e=>e.id==='death'))s.events.death.used=true;s.events.death.pending=false;for(const event of events)if(event.id!=='flu'&&event.id!=='death')s.events.used.push(event.id);const record={events,mirrors:pairs,round:s.round+1,opponent:op.name,hidden:!!stage.hidden,teams:teams.map(t=>t.map(publicCard)),result,teamStats,initialEnergyByPlayer};record.mvp=gameMvp(record);record.coachReport=coachReport(s,result,teams);
+  s.matches.push(record);s.restBoost=0;if(pairs.some(p=>p.locked)){s.cards.real--;};s.realLock=null;s.recruitOffer=null;const protectedId=s.shielded;s.shielded=null;s.guest=null;
+  if(result.winner===1){
+   const candidates=s.roster.filter(id=>id!==protectedId);
+   const openingIds=result.decisions?.[0]?.plans?.[0]?.lineup??teams[0].slice(0,5).map(p=>p.n),starting=new Set(teams[0].filter(p=>openingIds.includes(p.n)).map(identity));
+   const eliminated=s.round<3?weighted(s,candidates,id=>starting.has(identity(s.pool[id]))?1:4):sample(s,candidates);s.roster=s.roster.filter(id=>id!==eliminated);s.eliminated.push(eliminated);
+   record.eliminated=publicCard(s.pool[eliminated]);s.lastNotice='失利，随机淘汰 '+record.eliminated.name;
+   const lastTwo=s.matches.slice(-2);
+   if(!s.events.death.used&&regularRound(s)<9&&s.round<s.route.length-1&&s.roster.length>=5&&lastTwo.length===2&&lastTwo.every(m=>m.result.winner===1)&&s.roster.some(id=>identity(s.pool[id])===identity(s.pool.LeBron))&&random(s)<.5){s.events.death.pending=true;s.lastNotice+='；死亡之瞳将在下一场触发！'}
+   if(!s.favorTriggered&&s.roster.length>=5&&s.round<s.route.length-1&&lastTwo.length===2&&lastTwo.every(m=>m.result.winner===1&&m.result.score[1]-m.result.score[0]>=10)){s.favorTriggered=true;s.guest=favorPlayer(s);s.lastNotice+='；连续两场净负至少10分，篮球之神的眷顾：勒布朗·迈克尔·库里加入下一场！'}
+   if(s.roster.length<5)s.phase=s.mainWon?'won':'lost';
+   else if(s.round===s.route.length-1)s.phase=s.mainWon?'won':'lost';
+   else conclude(s,false,stage)
+  }else{
+   const regularFinal=!stage.hidden&&s.route.slice(s.round+1).every(r=>r.hidden);
+   if(regularFinal)s.mainWon=true;
+   const lebron=identity(s.pool.LeBron),last=s.matches.slice(-3);
+   if(!s.easterTriggered&&!stage.hidden&&last.length===3&&last.every(m=>m.result.winner===0&&m.result.score[0]-m.result.score[1]>=10)&&!s.roster.some(id=>identity(s.pool[id])===lebron)){
+    s.easterTriggered=true;s.bosses['lebron-army']=clone(bossById['lebron-army']);
+    s.route.splice(s.round+1,0,{kind:'boss',bossId:'lebron-army',hidden:true});s.lastNotice='连续三胜净胜至少10分：解锁隐藏挑战';
+   }
+   if(s.round===s.route.length-1)s.phase='won';
+   else conclude(s,true,stage)
+  }
+ }else throw Error('未知征途操作');
+ s.revision++;return s;
+}
+export const historicalCatalog=()=>historical.teams.map(({members,reserves,...t})=>({...t,rosterSize:members.length}));
+
+/** Standalone historical-team entry point. Standard duels never permit duplicate identities. */
+export function historicalDuelRosters(ids,stock=database.players){
+ insist(Array.isArray(ids)&&ids.length===2&&ids[0]!==ids[1],'请选择两支不同历史球队');
+ const pool=makePool(stock),bosses=ids.map(id=>bossById[id]);
+ insist(bosses.every(b=>b&&b.kind!=='easter'),'请选择历史球队或梦之队，隐藏彩蛋仅限征途');
+ const teams=bosses.map(b=>b.members.map(id=>historicalCard(pool[id],b)));
+ assertMatch(...teams);
+ return {teams,names:bosses.map(b=>b.name),ids:[...ids]};
+}
