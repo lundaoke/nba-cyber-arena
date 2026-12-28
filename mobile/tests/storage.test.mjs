@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createStores } from '../runtime/stores.mjs';
 import { generateCustomPlayer } from '../../src/custom-player.mjs';
 import { playGame } from '../../src/simulate.mjs';
-import { expeditionAction } from '../../src/expedition.mjs';
+import { createExpedition, expeditionAction } from '../../src/expedition.mjs';
 import { mechanismRosters } from '../../test-support/mechanism-rosters.mjs';
 
 // Test the storage protocol in Node without a browser dependency. Each update
@@ -78,7 +78,7 @@ test('offline expedition rejects racing or stale commands and preserves replays 
   const game=await second.match(id,0);
   assert.deepEqual(game.result.score,run.matches[0].score);
   assert.ok(game.result.history.length>0&&game.result.decisions.length>0);
-  while(run.phase==='reward')run=await first.action(id,{revision:run.revision,type:'reward',card:run.reward[0]});
+  if(run.phase==='postgame')run=await first.action(id,{revision:run.revision,type:'postSkip'});
   run=await second.action(id,{revision:run.revision,type:'play'});
   const reopened=createStores(db).expedition;
   assert.deepEqual(await reopened.get(id),run);
@@ -150,16 +150,16 @@ test('offline live checkpoints survive restart, settle once and retain the entir
   run=await act(final,run,'reviewContinue');
   assert.equal(run.phase,'postgame');
   assert.equal(run.matches.length,1);
-  assert.equal(run.postOffer.length,3);
+  assert.equal(run.postOffer.length,2);assert.ok(run.postCard);
   assert.deepEqual(await final.match(id,0),expected.matches[0]);
-  const offer=run.postOffer;
-  run=await act(final,run,'refreshOne',{id:offer[2].id});
-  assert.deepEqual(run.postOffer.slice(0,2),offer.slice(0,2));
-  assert.notEqual(run.postOffer[2].id,offer[2].id);
+  const offer=run.postOffer,card=run.postCard;
+  run=await act(final,run,'refreshOne',{id:offer[1].id});
+  assert.deepEqual(run.postOffer.slice(0,1),offer.slice(0,1));
+  assert.notEqual(run.postOffer[1].id,offer[1].id);assert.equal(run.postCard,card);
   const saved=await reopened.get(id);
   assert.equal(saved.singleRefreshes,0);
   await assert.rejects(act(reopened,saved,'refreshOne',{id:saved.postOffer[0].id}),{status:409});
-  const signed=saved.postOffer[2].id;
+  const signed=saved.postOffer[1].id;
   run=await act(reopened,saved,'postPick',{id:signed,release:saved.roster.length>=saved.rosterLimit?saved.roster.at(-1).id:null});
   await assert.rejects(act(final,saved,'postPick',{id:signed,release:saved.roster.length>=saved.rosterLimit?saved.roster.at(-1).id:null}),{status:409});
   assert.equal(run.roster.filter(p=>p.id===signed).length,1);
@@ -172,10 +172,10 @@ test('legacy version-1 run resumes without redrafting and its old replay survive
   const db=memory(),initial=createStores(db).expedition;
   const created=await initial.create({seed:42}),{id}=created;
   // Prior mobile saves had no frozen TOP 15 list or legend-first draft.
-  const prior=db.get('runs',id);
+  const prior=db.get('runs',id);prior.state=createExpedition({seed:42});
   delete prior.state.top15;delete prior.state.draftOrder;delete prior.state.coreSlot;delete prior.state.draftBudget;
   db.update(['runs'],id,(_,tx)=>tx.put('runs',id,prior));
-  const draft=await act(initial,created,'hireCoach',{id:created.coachOffer.find(c=>c.id!=='grandma').id});
+  const legacyView=await initial.get(id);const draft=await act(initial,legacyView,'hireCoach',{id:legacyView.coachOffer.find(c=>c.id!=='grandma').id});
   const old=db.get('runs',id);
   const store=createStores(db).expedition;
   const loaded=await store.get(id);

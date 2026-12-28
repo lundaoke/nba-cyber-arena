@@ -41,7 +41,7 @@ export function createExpeditionStore({directory=null,stock}={}){
   list(){
    const ids=storedIds();
    const rows=[],errors=[];
-   for(const id of ids)try{const x=read(id),s=x.state;rows.push({id,updatedAt:x.updatedAt,phase:s.phase,round:s.round+1,seed:s.seed,played:s.matches.length,roster:s.roster.length,poolPreset:s.poolPreset??'all',challenge:s.challenge?.id??null,challengeStatus:expeditionChallengeProgress(s)?.status??null})}catch{errors.push(id)}
+   for(const id of ids)try{const x=read(id),s=x.state;rows.push({id,updatedAt:x.updatedAt,phase:s.phase,...(s.heartMode?{heartMode:true,hearts:s.hearts,heartLimit:s.heartLimit}:{}),round:s.round+1,seed:s.seed,played:s.matches.length,roster:s.roster.length,poolPreset:s.poolPreset??'all',challenge:s.challenge?.id??null,challengeStatus:expeditionChallengeProgress(s)?.status??null})}catch{errors.push(id)}
    return {runs:rows.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),unreadable:errors.length,templates:expeditionTemplates(stock),poolOptions:expeditionPoolOptions(stock),challenges:expeditionChallengeCatalog()};
   },
   hall(){
@@ -61,7 +61,7 @@ export function createExpeditionStore({directory=null,stock}={}){
   },
   create(input){
    const now=new Date().toISOString(),id=randomUUID();
-   const x={id,createdAt:now,updatedAt:now,state:createExpedition({seed:input.seed,difficulty:input.difficulty,rules:input.rules,stock,template:input.template,poolPreset:input.poolPreset,challenge:input.challenge,opponentBoostEnabled:input.opponentBoostEnabled})};
+   const x={id,createdAt:now,updatedAt:now,state:createExpedition({seed:input.seed,difficulty:input.difficulty,rules:input.rules,stock,template:input.template,poolPreset:input.poolPreset,challenge:input.challenge,opponentBoostEnabled:input.opponentBoostEnabled,heartMode:true,seriesFormat:input.seriesFormat??'auto',conquestEnabled:input.conquestEnabled??false})};
    commit(x);return view(x)
   },
   get(id){return view(read(id))},

@@ -357,3 +357,39 @@ dialog::backdrop{background:#070c0de0}
 @media(prefers-reduced-motion:reduce){.exp-celebration,.exp-pick.legend.reveal,.choices>.pick.legend.reveal{animation:none}}
 
 .coach-bond-list{display:grid;gap:4px;margin:.5rem 0;min-width:0}.coach-bond-list>small{color:var(--muted);font-size:.8rem}.coach-bond{min-width:0;margin:0;padding:.25rem .5rem;border:1px solid #716044;border-radius:6px;white-space:normal;overflow-wrap:anywhere}.coach-bond summary{cursor:pointer;color:var(--accent,#ffb45d);font-size:.84rem}.coach-bond p{font-size:.84rem;margin:.3rem 0;line-height:1.4}
+
+/* Series and life status: a compact, always-readable campaign scoreboard. */
+.run-intro{line-height:1.7;color:#c8d4d1;margin:0 0 8px}
+#exp-heart-series{margin:0 0 14px}
+.heart-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;border:1px solid #536464;background:#1e2a2b;border-radius:12px;padding:12px 16px}
+.heart-health,.series-panel{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.heart-health small,.series-panel small{flex-basis:100%;color:var(--muted);font-weight:600}
+.heart-icons{display:flex;gap:6px;font-size:26px;line-height:1}
+.heart-icons .filled{color:#ff8389;text-shadow:0 1px 8px #ff617e38}
+.heart-icons .empty{color:#6c555a}
+.heart-health b{font-size:15px;color:#f7d0d0}
+.series-panel{border-left:1px solid #445354;padding-left:18px;justify-content:space-around}
+.series-tallies{display:flex;justify-content:center;align-items:center;gap:12px;width:100%;font-size:14px}
+.series-tallies b{font:800 25px/1.2 system-ui;color:var(--accent)}
+.training-panel,.conquest-banner{padding:15px;margin:14px 0;background:#293329;border:1px solid #627752;border-radius:10px;min-width:0;overflow-wrap:anywhere}
+.training-panel .kicker{color:#c0d9ab}
+.training-panel .choices{margin-top:10px}
+.training-panel .pick p{flex:1}
+.conquest-banner{background:linear-gradient(130deg,#43331f,#253130);border-color:#9d8051}
+.conquest-banner h3{margin:7px 0}
+.skill-reward{border-color:#a37d43!important;background:linear-gradient(130deg,#3b3020,#25302f)!important}
+.skill-reward .kicker{color:#e9bc75}
+.unified-rewards .skill-reward{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px}
+.unified-rewards .skill-reward .primary{width:100%}
+@media(max-width:760px){
+ .heart-panel{gap:8px;padding:10px}
+ .heart-health,.series-panel{gap:6px}
+ .series-panel{padding-left:8px}
+ .heart-icons{gap:3px;font-size:22px}
+ .series-tallies{gap:8px;font-size:12px}
+ .series-tallies b{font-size:22px}
+ .training-panel,.conquest-banner{padding:12px}
+ .unified-rewards .skill-reward{min-height:130px}
+}
+.track i.champion{box-shadow:0 0 0 1px #8cb8a7}
+.track i.champion.here{background:#8cb8a7}

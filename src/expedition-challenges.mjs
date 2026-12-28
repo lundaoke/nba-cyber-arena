@@ -81,15 +81,35 @@ export function expeditionChallengeProgress(s){
  const challenge=s?.challenge,rule=spec(challenge?.id);
  if(!rule||challenge.version!==VERSION)return null;
  const records=s.matches??[],seen=new Set(),regular=[];
- for(const m of records){
+ let seriesBreach=false,allSeriesVerified=true;
+ if(s.heartMode){
+  const groups=new Map();
+  for(const m of records){
+   if(m.hidden)continue;
+   const e=m.challengeEvidence;
+   if(!e||e.id!==challenge.id||e.version!==VERSION||!Number.isInteger(e.regularRound)||e.regularRound<1){allSeriesVerified=false;continue}
+   if(e.verified!==true||e.conditionMet!==true)allSeriesVerified=false;
+   if(e.verified===true&&e.conditionMet===false)seriesBreach=true;
+   const group=groups.get(e.regularRound)??[];group.push({m,e});groups.set(e.regularRound,group);
+  }
+  for(const group of groups.values()){
+   const final=group.find(({m})=>m.seriesComplete===true);
+   if(!final)continue;
+   const verified=group.every(({e})=>e.verified===true);
+   const conditionMet=group.every(({e})=>e.conditionMet===true);
+   const won=final.m.seriesWinner===0&&final.m.result?.winner===0;
+   regular.push({...final.e,verified,conditionMet,won,qualified:verified&&conditionMet&&won,
+    reason:'系列赛 '+final.m.seriesScore.join(':')+'，'+group.filter(({e})=>e.verified&&e.conditionMet).length+'/'+group.length+' 场符合挑战'});
+  }
+ }else for(const m of records){
   const e=m.challengeEvidence;
   if(m.hidden||!e||e.id!==challenge.id||e.version!==VERSION||!Number.isInteger(e.regularRound)||e.regularRound<1||seen.has(e.regularRound))continue;
   // The completed result must corroborate any claimed qualified victory.
   seen.add(e.regularRound);regular.push({...e,qualified:e.verified===true&&e.conditionMet===true&&e.won===true&&m.result?.winner===0});
  }
  const final=regular.find(e=>e.finalRegular===true),qualifiedWins=regular.filter(e=>e.qualified).length;
- const noStarBreach=rule.id==='no-superstar'&&regular.some(e=>e.verified&&e.conditionMet===false);
- const allRegularVerified=rule.id!=='no-superstar'||regular.length===records.filter(m=>!m.hidden).length&&regular.every(e=>e.verified&&e.conditionMet);
+ const noStarBreach=rule.id==='no-superstar'&&(s.heartMode?seriesBreach:regular.some(e=>e.verified&&e.conditionMet===false));
+ const allRegularVerified=rule.id!=='no-superstar'||(s.heartMode?allSeriesVerified:regular.length===records.filter(m=>!m.hidden).length&&regular.every(e=>e.verified&&e.conditionMet));
  const achieved=Boolean(s.mainWon&&final?.qualified&&qualifiedWins>=targetFor(rule,s.difficulty)&&allRegularVerified);
  const terminal=['won','lost'].includes(s.phase)||s.phase==='review'&&['won','lost'].includes(s.reviewNext);
  const status=achieved?'achieved':terminal||s.mainWon||final||noStarBreach?'failed':'active';

@@ -14,8 +14,9 @@
 <p id="exp-error" role="alert" hidden></p>
 <section id="exp-home" class="home-grid">
  <div class="start">
-  <div class="kicker">ROAD TO LEGEND　/　12 关</div>
+  <div class="kicker">ROAD TO LEGEND　/　15 关</div>
   <h2>开启新征途</h2>
+  <p class="run-intro">3 颗心 · 15 个对手。输掉完整系列才扣一颗心，不淘汰球员；每个对手结束后全队体力恢复。</p>
   <label for="exp-player-pool">球员年代池</label>
   <select id="exp-player-pool"><option value="all">全历史球员</option></select>
   <p id="exp-pool-info" class="muted"></p>
@@ -31,6 +32,11 @@
   <select id="exp-challenge"><option value="none">自由征途 · 不设挑战</option></select>
   <div id="exp-challenge-info" hidden></div>
   <label>难度<select id="difficulty"><option value="easy">轻松</option><option value="normal" selected>标准</option><option value="hard">挑战</option></select></label>
+  <label for="exp-series-format">系列赛制</label>
+  <select id="exp-series-format"><option value="auto">自动（普通 BO5 / Boss BO7）</option><option value="5">统一 BO5（五局三胜）</option><option value="7">统一 BO7（七局四胜）</option></select>
+  <small class="muted">前3个对手固定单场，其余使用所选赛制。</small>
+  <label class="boost-option"><input type="checkbox" id="exp-conquest"> 开启夺将（可选）</label>
+  <small class="muted">第4关起，赢得系列后随机获得一名对手精英招募机会。</small>
   <details><summary>附加挑战（可选）</summary><label class="boost-option"><input type="checkbox" id="exp-opponent-boost"> 连胜后强化对手（默认关闭）</label><small>开启后第4场起每次常规胜利提升下一场对手能力1%，最高5%；失败归零。只在新征途创建时选择。</small></details>
   <details><summary>指定种子</summary><input aria-label="随机种子" id="exp-seed" type="number" min="1" max="4294967295" placeholder="留空随机"></details>
   <button class="primary" id="exp-new">选择教练 →</button>
@@ -42,6 +48,7 @@
   <div class="tools"><button id="exp-team" data-act="team">球队</button><button data-act="history" id="exp-records">战绩</button><button id="exp-home-btn">存档</button></div>
  </div>
  <div id="exp-route" class="track"></div>
+ <section id="exp-heart-series" hidden></section>
  <div id="exp-challenge-progress" hidden></div>
  <p id="exp-notice" role="status" hidden></p>
  <section id="exp-decision"></section>

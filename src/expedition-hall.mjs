@@ -104,9 +104,9 @@ export function aggregateExpeditionHall(rows,{unreadableRuns=0}={}){
   for(const id of [...s.roster,...(Array.isArray(s.eliminated)?s.eliminated:[]),...(Array.isArray(s.acquiredPlayers)?s.acquiredPlayers:[])])collect(s.pool[id]);
   let streak={main:0,hidden:0},mainGames=0,mainLosses=0,invalid=false,mainComplete=true;const mainBoxes=[],seenRounds=new Set();
   for(let i=0;i<s.matches.length;i++){
-   const m=s.matches[i];
-   if(!validMatch(m)||(int(m.round)&&m.round>0&&seenRounds.has(m.round))){summary.skippedMatches++;streak={main:0,hidden:0};invalid=true;mainComplete=false;continue}
-   if(int(m.round)&&m.round>0)seenRounds.add(m.round);
+   const m=s.matches[i],keyRound=s.heartMode&&Number.isInteger(m?.seriesGame)&&m.seriesGame>0?m.round+':'+m.seriesGame:m?.round;
+   if(!validMatch(m)||(int(m.round)&&m.round>0&&seenRounds.has(keyRound))){summary.skippedMatches++;streak={main:0,hidden:0};invalid=true;mainComplete=false;continue}
+   if(int(m.round)&&m.round>0)seenRounds.add(keyRound);
    const hidden=m.hidden===true,key=hidden?'hidden':'main',counter=summary[key],r=records[key],win=m.result.winner===0,ref=publicRef(row,m,i);
    counter.games++;if(win){counter.wins++;streak[key]++;counter.longestWinStreak=Math.max(counter.longestWinStreak,streak[key])}else{counter.losses++;streak[key]=0}
    if(!hidden){mainGames++;if(!win)mainLosses++}
