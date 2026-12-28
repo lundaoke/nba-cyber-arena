@@ -34,3 +34,7 @@ npm run validate:tactics
 - 同版本、相同规则、名单、确定性教练和种子可复现。升级引擎会改变原种子的结果。已有本地历史仍按原记录回放。用户赛局、历史选秀阵容及赛果不收入仓库。球员能力、价值分是估计。
 
 详细：[球员库](docs/PLAYER_DATABASE.md) · [玩法](docs/GAME_MODES.md) · [规则](docs/RULES.md) · [模型](docs/MODEL.md) · [教练接口](docs/COACH_PROTOCOL.md) · [验证](docs/VALIDATION.md)。
+
+## 传奇征途（玩法分支）
+
+运行 `npm start` 后在主界面点击「传奇征途」，也可访问 `/expedition`。独立12关玩法复用原比赛引擎，详见 [规则与交接](docs/EXPEDITION.md)。

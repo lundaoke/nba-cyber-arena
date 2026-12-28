@@ -13,7 +13,9 @@ import { SKILLS, abilityLevel } from './web/scouting.js';
 import { createHistoryStore } from './src/history-store.mjs';
 import { npcCoach, npcPick } from './src/npc.mjs';
 import { canCallPlays } from './src/playbook.mjs';
-const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css']]);
+import { createExpeditionStore } from './src/expedition-store.mjs';
+import { historicalCatalog } from './src/expedition.mjs';
+const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css'],['/expedition','expedition.html'],['/expedition.html','expedition.html'],['/expedition.js','expedition.js'],['/expedition.css','expedition.css']]);
 const mime = {'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8'};
 const difficulties = new Set(['easy','normal','hard']);
 const MAX_SESSIONS=32, MAX_BODY=128*1024;
@@ -68,10 +70,12 @@ function normalizeConfig(input, models) {
  if(input.conquest===true&&seats.some(x=>x.countryPool!=='all'))throw err('国籍限定阵容不支持跨队夺将');
  return {teamCount,rosterSize,rounds,mode,budget:mode==='budget'?budget:undefined,decades,groupCounts,seats,conquest:input.conquest===true,rules:normalizeRules(input.rules)};
 }
-export function createArenaServer({pool=database.players,models=modelConfig(),planFactory,customPlayerFile=null,historyDirectory=null,avatarDir,avatarOverrideDir=fileURLToPath(new URL('./web/custom-avatars/',import.meta.url))}={}) {
+export function createArenaServer({pool=database.players,models=modelConfig(),planFactory,customPlayerFile=null,historyDirectory=null,expeditionDirectory=null,avatarDir,avatarOverrideDir=fileURLToPath(new URL('./web/custom-avatars/',import.meta.url))}={}) {
  models={...models};
  let planRuntime,planInit,authNotice=null,authPending=false,authExpires=0;
  const sessions=new Map(),stockPool={...pool},talentRolls=new Map();
+ let expeditionStore=null;
+ try{expeditionStore=createExpeditionStore({directory:expeditionDirectory,stock:stockPool})}catch{}
  let historyStore=null,historyError=null;
  if(historyDirectory){try{historyStore=createHistoryStore({directory:historyDirectory})}catch{historyError='本地历史目录无法打开，现有战绩未修改；请检查目录权限后重启。'}}
  let customPlayers={},customStoreError=null,items,avatars;
@@ -413,6 +417,21 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
       const next={...customPlayers};delete next[data.id];saveCustom(next);return json(res,{removed:true,count:Object.keys(next).length});
      }
     }
+    if(path==='/api/expedition-bosses'&&req.method==='GET')return json(res,historicalCatalog());
+    if(path==='/api/expeditions'&&['GET','POST'].includes(req.method)){
+     if(!expeditionStore)throw err('征途存档目录不可用，未修改原存档',409);
+     if(req.method==='GET')return json(res,expeditionStore.list());
+     const data=await body(req);return json(res,expeditionStore.create({...data,seed:data.seed??(randomBytes(4).readUInt32LE(0)||1)}),201);
+    }
+    const expeditionMatch=path.match(/^\/api\/expeditions\/([a-f0-9-]+)(?:\/(action|matches)(?:\/([0-9]+))?)?$/);
+    if(expeditionMatch){
+     if(!expeditionStore)throw err('征途存档目录不可用',409);
+     const [,id,operation,index]=expeditionMatch;
+     if(req.method==='GET'&&!operation)return json(res,expeditionStore.get(id));
+     if(req.method==='GET'&&operation==='matches'&&index!=null)return json(res,expeditionStore.match(id,Number(index)));
+     if(req.method==='POST'&&operation==='action'&&index==null)return json(res,await expeditionStore.action(id,await body(req)));
+     throw err('不支持的征途请求',405);
+    }
     if(path==='/api/catalog'&&req.method==='GET')return json(res,{players:items.map(p=>({...p,...avatars.info(p.id)})),decades:[...new Set(items.map(p=>p.decade).filter(Number.isFinite))].sort(),models:Object.keys(models).map(id=>({id,label:models[id].label??id,usingPlan:planModelIds.has(id)})),databaseNotice:database.notice,countryNotice:database.countryNotice});
     if(path==='/api/sessions'&&req.method==='POST'){
      if(sessions.size>=MAX_SESSIONS)throw err('本机已达到会话上限，请重启服务',409);
@@ -495,5 +514,5 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const port=Number(process.env.PORT||3000);
- createArenaServer({customPlayerFile:process.env.NBA_CUSTOM_PLAYER_FILE||fileURLToPath(new URL('./data-local/custom-players.json',import.meta.url)),historyDirectory:process.env.NBA_HISTORY_DIR||fileURLToPath(new URL('./data-local/history/',import.meta.url))}).listen(port,'127.0.0.1',()=>console.log('NBA Cyber Arena: http://127.0.0.1:'+port));
+ createArenaServer({customPlayerFile:process.env.NBA_CUSTOM_PLAYER_FILE||fileURLToPath(new URL('./data-local/custom-players.json',import.meta.url)),historyDirectory:process.env.NBA_HISTORY_DIR||fileURLToPath(new URL('./data-local/history/',import.meta.url)),expeditionDirectory:process.env.NBA_EXPEDITION_DIR||fileURLToPath(new URL('./data-local/expeditions/',import.meta.url))}).listen(port,'127.0.0.1',()=>console.log('NBA Cyber Arena: http://127.0.0.1:'+port));
 }

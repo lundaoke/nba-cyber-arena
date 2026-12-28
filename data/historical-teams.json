@@ -1,0 +1,401 @@
+{
+  "version": 1,
+  "notice": "历史队选取真实赛季的主要轮换；已有球员使用代表赛季能力或明确标注的赛季估计，非官方历史能力数值。虚构梦之队不是历史真实球队。",
+  "teams": [
+    {
+      "id": "celtics-1986",
+      "name": "1985–86 凯尔特人",
+      "season": "1985–86",
+      "kind": "historical",
+      "style": "balanced",
+      "description": "高位组织、内线纵深与团队配合",
+      "members": [
+        "dennis_johnson",
+        "danny_ainge",
+        "Bird",
+        "Kevin McHale",
+        "Robert Parish",
+        "Bill Walton",
+        "scott_wedman"
+      ],
+      "reserves": [
+        "jerry_sichting",
+        "greg_kite"
+      ],
+      "sources": [
+        "https://www.nba.com/news/legendary-moments-celtics-go-40-1-home-1985-86",
+        "https://www.nba.com/news/raising-18-all-18-celtics-championship-teams"
+      ]
+    },
+    {
+      "id": "bulls-1996",
+      "name": "1995–96 公牛",
+      "season": "1995–96",
+      "kind": "historical",
+      "style": "balanced",
+      "description": "三角进攻、压迫防守与侧翼终结",
+      "members": [
+        "ron_harper",
+        "Jordan",
+        "Pippen",
+        "Dennis Rodman",
+        "luc_longley",
+        "toni_kukoc",
+        "steve_kerr"
+      ],
+      "reserves": [
+        "bill_wennington",
+        "jud_buechler"
+      ],
+      "sources": [
+        "https://www.nba.com/history/nba-at-50/top-10-teams",
+        "https://www.nba.com/news/history-nba-legend-michael-jordan"
+      ]
+    },
+    {
+      "id": "lakers-2001",
+      "name": "2000–01 湖人",
+      "season": "2000–01",
+      "kind": "historical",
+      "style": "post",
+      "description": "低位统治、侧翼单打与内外呼应",
+      "members": [
+        "derek_fisher",
+        "Kobe",
+        "rick_fox",
+        "horace_grant",
+        "Shaq",
+        "robert_horry",
+        "ron_harper"
+      ],
+      "reserves": [
+        "brian_shaw",
+        "tyronn_lue"
+      ],
+      "sources": [
+        "https://www.nba.com/lakers/history/season-capsule"
+      ]
+    },
+    {
+      "id": "spurs-2014",
+      "name": "2013–14 马刺",
+      "season": "2013–14",
+      "kind": "historical",
+      "style": "space",
+      "description": "传切、手递手与团队空间",
+      "members": [
+        "tony_parker",
+        "danny_green",
+        "Kawhi",
+        "Duncan",
+        "tiago_splitter",
+        "manu_ginobili",
+        "boris_diaw",
+        "patty_mills"
+      ],
+      "reserves": [
+        "marco_belinelli",
+        "aron_baynes"
+      ],
+      "sources": [
+        "https://pr.nba.com/rc-buford-2013-14-nba-basketball-executive-award/",
+        "https://pr.nba.com/nba-global-games-2013-14-schedule/"
+      ]
+    },
+    {
+      "id": "warriors-2017",
+      "name": "2016–17 勇士",
+      "season": "2016–17",
+      "kind": "historical",
+      "style": "space",
+      "description": "无球跑动、三分空间与换防",
+      "members": [
+        "Curry",
+        "Klay",
+        "Durant",
+        "draymond_green",
+        "zaza_pachulia",
+        "andre_iguodala",
+        "shaun_livingston",
+        "david_west"
+      ],
+      "reserves": [
+        "javale_mcgee",
+        "ian_clark",
+        "kevon_looney"
+      ],
+      "sources": [
+        "https://www.nba.com/news/bob-myers-basketball-executive-of-year-2016-17",
+        "https://www.nba.com/news/2016-17-season-preview-golden-state-warriors",
+        "https://www.nba.com/warriors/news/six-players-re-signing-20170725",
+        "https://www.nba.com/news/2016-pacific-player-movement"
+      ]
+    },
+    {
+      "id": "gods",
+      "name": "神皇魔佛鲨",
+      "season": "跨时代巅峰",
+      "kind": "fantasy",
+      "style": "balanced",
+      "description": "魔术师、乔丹、詹姆斯、邓肯、奥尼尔及互补替补",
+      "members": [
+        "Magic",
+        "Jordan",
+        "LeBron",
+        "Duncan",
+        "Shaq",
+        "Curry",
+        "Klay",
+        "Kawhi",
+        "Garnett",
+        "Hakeem"
+      ],
+      "reserves": [
+        "Chris Paul",
+        "Ray Allen",
+        "Pippen",
+        "Robinson",
+        "Dirk"
+      ],
+      "sources": []
+    },
+    {
+      "id": "top-ten",
+      "name": "历史十杰",
+      "season": "跨时代巅峰",
+      "kind": "fantasy",
+      "style": "balanced",
+      "description": "游戏设定的历史十杰，非官方排名",
+      "members": [
+        "Magic",
+        "Jordan",
+        "LeBron",
+        "Bird",
+        "Kareem",
+        "Kobe",
+        "Russell",
+        "Wilt",
+        "Duncan",
+        "Shaq"
+      ],
+      "reserves": [
+        "Curry",
+        "Durant",
+        "Hakeem",
+        "Garnett",
+        "Oscar"
+      ],
+      "sources": []
+    },
+    {
+      "id": "lebron-army",
+      "name": "詹姆斯军团",
+      "season": "十个时代",
+      "kind": "easter",
+      "style": "balanced",
+      "description": "彩蛋：同人物不同赛季，独立标识；仅此对手允许同一人物十个赛季共存。",
+      "members": [
+        "lebron@2003–04",
+        "lebron@2005–06",
+        "lebron@2008–09",
+        "lebron@2011–12",
+        "lebron@2012–13",
+        "lebron@2015–16",
+        "lebron@2017–18",
+        "lebron@2019–20",
+        "lebron@2022–23",
+        "lebron@2025–26"
+      ],
+      "reserves": [],
+      "sources": []
+    }
+  ],
+  "extraPlayers": [
+    [
+      "dennis_johnson",
+      "Dennis Johnson",
+      "丹尼斯·约翰逊",
+      "1985–86",
+      "guard",
+      [
+        0,
+        1
+      ],
+      2
+    ],
+    [
+      "danny_ainge",
+      "Danny Ainge",
+      "丹尼·安吉",
+      "1985–86",
+      "shooter",
+      [
+        1,
+        0
+      ],
+      1.5
+    ],
+    [
+      "scott_wedman",
+      "Scott Wedman",
+      "斯科特·韦德曼",
+      "1985–86",
+      "wing",
+      [
+        2,
+        3
+      ],
+      1
+    ],
+    [
+      "jerry_sichting",
+      "Jerry Sichting",
+      "杰里·西奇廷",
+      "1985–86",
+      "guard",
+      [
+        0,
+        1
+      ],
+      0.5
+    ],
+    [
+      "greg_kite",
+      "Greg Kite",
+      "格雷格·凯特",
+      "1985–86",
+      "center",
+      [
+        4
+      ],
+      0.5
+    ],
+    [
+      "bill_wennington",
+      "Bill Wennington",
+      "比尔·温宁顿",
+      "1995–96",
+      "center",
+      [
+        4
+      ],
+      0.5
+    ],
+    [
+      "jud_buechler",
+      "Jud Buechler",
+      "贾德·布伊奇勒",
+      "1995–96",
+      "wing",
+      [
+        2,
+        1
+      ],
+      0.5
+    ],
+    [
+      "brian_shaw",
+      "Brian Shaw",
+      "布莱恩·肖",
+      "2000–01",
+      "guard",
+      [
+        0,
+        1
+      ],
+      0.5
+    ],
+    [
+      "tyronn_lue",
+      "Tyronn Lue",
+      "泰伦·卢",
+      "2000–01",
+      "guard",
+      [
+        0
+      ],
+      0.5
+    ],
+    [
+      "patty_mills",
+      "Patty Mills",
+      "帕蒂·米尔斯",
+      "2013–14",
+      "shooter",
+      [
+        0,
+        1
+      ],
+      1
+    ],
+    [
+      "marco_belinelli",
+      "Marco Belinelli",
+      "马科·贝里内利",
+      "2013–14",
+      "shooter",
+      [
+        1,
+        2
+      ],
+      1
+    ],
+    [
+      "aron_baynes",
+      "Aron Baynes",
+      "阿隆·贝恩斯",
+      "2013–14",
+      "center",
+      [
+        4
+      ],
+      0.5
+    ],
+    [
+      "zaza_pachulia",
+      "Zaza Pachulia",
+      "扎扎·帕楚里亚",
+      "2016–17",
+      "center",
+      [
+        4
+      ],
+      0.5
+    ],
+    [
+      "david_west",
+      "David West",
+      "大卫·韦斯特",
+      "2016–17",
+      "big",
+      [
+        3,
+        4
+      ],
+      1
+    ],
+    [
+      "javale_mcgee",
+      "JaVale McGee",
+      "贾维尔·麦基",
+      "2016–17",
+      "center",
+      [
+        4
+      ],
+      0.5
+    ],
+    [
+      "ian_clark",
+      "Ian Clark",
+      "伊恩·克拉克",
+      "2016–17",
+      "shooter",
+      [
+        1,
+        0
+      ],
+      0.5
+    ]
+  ]
+}
