@@ -1,9 +1,9 @@
 import { createEngine } from '../src/engine.mjs';
 import { loadRosters,seeds } from '../src/data.mjs';
 const args=process.argv.slice(2),i=args.indexOf('--games'),total=i<0?72:Number(args[i+1]);if(!Number.isInteger(total)||total<3||total%3)throw Error('--games must be positive multiple of 3');
-const R=loadRosters('expansion12'),pairs=[[0,1],[1,2],[2,0]],report={games:0,totalPts:0,totalPoss:0,subtypes:{},actions:{},shotTypes:{},passTurnovers:0,traceErrors:0};
+const R=loadRosters('example-league'),pairs=[[0,1],[1,2],[2,0]],report={games:0,totalPts:0,totalPoss:0,subtypes:{},actions:{},shotTypes:{},passTurnovers:0,traceErrors:0};
 for(const pair of pairs){const teams=pair.map(i=>R[i]),G=createEngine(teams);for(let n=0;n<total/3;n++){
- const s=G.start(G.make((Math.imul(n+1,0x9e3779b9)+seeds.validation.base+pair[0]*97665)>>>0));
+ const s=G.start(G.make((Math.imul(n+1,Number(seeds.validation.stepMultiplicative))+seeds.validation.base+pair[0]*97665)>>>0||1));
  do{while(s.clock>0){const half=s.clock>360,P=teams.map((t,i)=>({lineup:t.slice(half?0:5,half?5:10).map(p=>p.n),pace:0,emphasis:['balanced','perimeter','post','rim'][n%4],defense:['stay','help','switch','drop'][(n+i)%4],crash:'balanced'}));
  const r=G.play(s,P,false);
  for(const e of r.events){if(e.reason==='传球路线被破坏')report.passTurnovers++;

@@ -28,7 +28,26 @@
     <section id="draft" hidden>
       <div class="section-head"><div><div class="eyebrow">DRAFT ROOM</div><h2>球员选秀室</h2><p id="draft-status" class="muted"></p></div><button class="secondary" id="new-draft">新建赛事</button></div>
       <div class="progress"><div id="draft-progress"></div></div><div id="rosters" class="roster-grid"></div>
-      <div id="draft-actions" class="panel draft-tool"><div><h3>可选球员 <span id="available-count" class="tag"></span></h3><p class="muted">仅显示在国籍、时代、预算和剩余阵容约束下合法的选项。未导入本地个人头像的球员使用虚构游戏示意插画，非真实肖像。</p></div><div class="filters"><input id="search" placeholder="搜索球员、称号、国籍或年份…"><select id="position"><option value="">全部位置</option><option value="0">控卫</option><option value="1">分卫</option><option value="2">小前锋</option><option value="3">大前锋</option><option value="4">中锋</option></select><select id="sort-players"><option value="value">价值分降序</option><option value="season">赛季顺序</option><option value="name">球员姓名</option></select></div></div>
+      <section id="scout-recommend" class="panel scout-recommend" hidden>
+        <div class="panel-title"><div><h3 id="recommend-title">本队推荐</h3><p class="muted">根据全部合法候选、阵容缺口和专项能力推荐，不受下方筛选影响，不替你自动选人。</p></div><button id="toggle-recommend" class="secondary" type="button" aria-expanded="true" aria-controls="recommend-list">收起推荐</button></div>
+        <div id="recommend-list" class="recommend-list"></div>
+      </section>
+      <div id="draft-actions" class="panel draft-tool scout-filters">
+        <div class="panel-title"><div><h3>球员库 <span id="available-count" class="tag"></span></h3><p class="muted">只显示规则许可球员。无本地个人头像时使用游戏示意插画（非真实肖像）。</p></div><button id="reset-filters" class="secondary" type="button">重置筛选</button></div>
+        <div class="scout-filter-grid">
+          <label class="scout-search">搜索球员<input id="search" placeholder="姓名、称号、国籍、赛季或特点…"></label>
+          <label>位置<select id="position"><option value="">全部位置</option><option value="0">控卫</option><option value="1">分卫</option><option value="2">小前锋</option><option value="3">大前锋</option><option value="4">中锋</option></select></label>
+          <label>代表年代<select id="scout-era"><option value="">所有时代</option></select></label>
+          <label>国籍<select id="scout-country"><option value="">不限国籍</option></select></label>
+          <label>战术角色<select id="scout-role"><option value="">不限角色</option></select></label>
+          <label>专项能力<select id="scout-skill"><option value="">不限专项</option></select></label>
+          <label>专项等级<select id="scout-level" disabled><option value="">不限等级</option></select></label>
+          <label>最低价值分<select id="scout-min"><option value="">不限</option></select></label>
+          <label>最高价值分<select id="scout-max"><option value="">不限</option></select></label>
+          <label>排序<select id="sort-players"><option value="value">价值分降序</option><option value="skill">所选专项等级优先</option><option value="season">赛季顺序</option><option value="name">球员姓名</option></select></label>
+        </div>
+        <div class="scout-filter-foot"><span id="scout-filter-status" role="status" class="muted"></span><button class="secondary" id="level-help" type="button">能力等级说明</button></div>
+      </div>
       <div id="player-grid" class="player-grid"></div><button id="retry" class="secondary" hidden>重试 AI 选秀</button>
       <section class="panel" id="expansion-panel" hidden>
        <div class="panel-title"><h3>扩军 · 加队抢人</h3><span class="tag">开赛前</span></div>
@@ -47,5 +66,6 @@
   </main><footer><span>NBA CYBER ARENA</span> 历史假想比赛 · 球员数据为模拟估计值，不代表官方能力评级。</footer>
   <template id="seat-template"><div class="seat"><span class="seat-number">01</span><div class="seat-fields"><input class="seat-name" maxlength="30" aria-label="队伍名称"><select class="seat-type" aria-label="教练类型"><option value="human">真人教练</option><option value="npc-easy">NPC · 简单</option><option value="npc-normal">NPC · 普通</option><option value="npc-hard">NPC · 困难</option></select><select class="seat-pool" aria-label="球员池"><option value="all">全球球员池</option><option value="usa">美国队</option><option value="international">国际队 · 不限年代</option></select><select class="seat-era" aria-label="选秀时代"><option value="">跟随全局时代</option></select><select class="seat-style" aria-label="自动执教偏好"><option value="balanced">均衡战术</option><option value="space">外线空间</option><option value="post">低位进攻</option></select></div></div></template>
   <dialog id="plan-welcome" aria-labelledby="plan-welcome-title"><div class="panel"><h3 id="plan-welcome-title">正在使用 ChatGPT 订阅</h3><p>本应用中符合条件的模型请求将使用你的 ChatGPT 订阅额度或积分。你可随时在 <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">ChatGPT 用量设置</a> 管理权限和用量。</p><form method="dialog"><button class="primary">知道了</button></form></div></dialog>
+  <dialog id="scout-dialog" aria-labelledby="scout-dialog-title"><div class="scout-dialog-inner"><div class="panel-title"><h3 id="scout-dialog-title">球探资料</h3><form method="dialog"><button class="secondary" aria-label="关闭球探资料">关闭</button></form></div><div id="scout-dialog-body"></div></div></dialog>
   <script type="module" src="/app.js"></script>
 </body></html>

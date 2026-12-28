@@ -1,6 +1,6 @@
 {
   "name": "nba-cyber-arena",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "NBA 赛博斗蛐蛐：跨时代阵容、独立教练、概率裁判实验",
   "type": "module",
   "private": true,

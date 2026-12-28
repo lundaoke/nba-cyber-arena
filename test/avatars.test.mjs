@@ -73,3 +73,22 @@ test('private avatar overrides are preferred to bundled art, invalid override us
   writeFileSync(join(local,file),'invalid image'.repeat(2));assert.deepEqual(photos.read(file),fixture);
  }finally{rmSync(tmp,{recursive:true,force:true})}
 });
+test('bundled WebP packs are served without extraction and bad/unknown entries ignored',()=>{
+ const tmp=mkdtempSync(join(tmpdir(),'arena-avatar-pack-')),local=join(tmp,'custom'),bundle=join(tmp,'bundle'),packs=join(tmp,'packs');mkdirSync(local);mkdirSync(bundle);mkdirSync(packs);
+ try{
+  const file='lebron-2012-13.webp';
+  writeFileSync(join(packs,'pack-01.json'),JSON.stringify({version:1,images:{[file]:fixture.toString('base64'),'kobe-2007-08.webp':'not-a-webp','unknown-2020-21.webp':fixture.toString('base64')}}));
+  const a=createLocalAvatars(local,database.players,bundle,packs);
+  assert.equal(a.info('LeBron').avatarUrl,'/avatars/'+file);assert.deepEqual(a.read(file),fixture);assert.equal(a.read('unknown-2020-21.webp'),null);assert.equal(a.info('Kobe').avatarUrl,null);
+  const custom=Buffer.from(fixture);custom[25]^=1;writeFileSync(join(local,file),custom);assert.deepEqual(a.read(file),custom);
+ }finally{rmSync(tmp,{recursive:true,force:true})}
+});
+test('shipped portrait packs cover declared representative seasons with exact checksums',async()=>{
+ const {readFileSync}=await import('node:fs');const {createHash}=await import('node:crypto');const {fileURLToPath}=await import('node:url');
+ const packDir=fileURLToPath(new URL('../data/portraits/',import.meta.url));
+ const manifest=JSON.parse(readFileSync(join(packDir,'manifest.json'),'utf8'));
+ const items=manifest.items;assert.equal(items.length,manifest.count);assert.ok(items.length>=48);
+ const byId=avatarFiles(database.players);const a=createLocalAvatars(join(packDir,'missing-local'),database.players,null,packDir);
+ for(const item of items){assert.equal(item.file,byId.get(item.id));const data=a.read(item.file);assert.ok(data,item.file);assert.equal(createHash('sha256').update(data).digest('hex'),item.sha256);}
+ assert.equal(Object.keys(database.players).filter(id=>a.info(id).avatarUrl).length,items.length);
+});

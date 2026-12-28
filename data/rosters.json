@@ -1,73 +1,16 @@
 {
-  "notice": "演示选秀阵容，不包含此前比赛结果。每种阵容中球员不得重复。",
-  "original10": [
-    [
-      "Chris Paul",
-      "Kawhi",
-      "LeBron",
-      "Durant",
-      "Wilt",
-      "West",
-      "Kobe",
-      "Bird",
-      "Giannis",
-      "Hakeem"
-    ],
-    [
-      "Curry",
-      "Jordan",
-      "Pippen",
-      "Garnett",
-      "Shaq",
-      "Magic",
-      "Klay",
-      "PG13",
-      "Duncan",
-      "Jokic"
-    ]
-  ],
-  "expansion12": [
-    [
-      "Chris Paul",
-      "Kobe",
-      "LeBron",
-      "Durant",
-      "Wilt",
-      "West",
-      "Butler",
-      "Reggie",
-      "Bird",
-      "Giannis",
-      "Malone",
-      "Hakeem"
-    ],
-    [
-      "Curry",
-      "Jordan",
-      "PG13",
-      "Garnett",
-      "Shaq",
-      "Magic",
-      "Harden",
-      "Klay",
-      "Pippen",
-      "Love",
-      "Duncan",
-      "Robinson"
-    ],
-    [
-      "Oscar",
-      "Ray Allen",
-      "Kawhi",
-      "Dirk",
-      "Kareem",
-      "Payton",
-      "Dwyane Wade",
-      "Dr J",
-      "Tatum",
-      "AD",
-      "Russell",
-      "Jokic"
-    ]
-  ]
+  "version": 1,
+  "notice": "通用命令行演示与验证配置。只记录生成规则、人数与独立种子，不保存用户选秀阵容或赛果。",
+  "example-duel": {
+    "teamCount": 2,
+    "rosterSize": 10,
+    "draftSeed": 40961031,
+    "candidateSpan": 12
+  },
+  "example-league": {
+    "teamCount": 3,
+    "rosterSize": 12,
+    "draftSeed": 92746117,
+    "candidateSpan": 14
+  }
 }

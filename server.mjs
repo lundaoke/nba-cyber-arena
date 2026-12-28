@@ -8,7 +8,7 @@ import { playGame, summarize } from './src/simulate.mjs';
 import { ruleCoach, validatePlan } from './src/coach.mjs';
 import { createDraft, getDraftView, pickPlayer } from './src/draft.mjs';
 import { npcCoach, npcPick } from './src/npc.mjs';
-const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js']]);
+const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js']]);
 const mime = {'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8'};
 const difficulties = new Set(['easy','normal','hard']);
 const MAX_SESSIONS=32, MAX_BODY=128*1024;
@@ -64,7 +64,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
  let planRuntime,planInit,authNotice=null,authPending=false,authExpires=0;
  const sessions=new Map();
  const items=Object.values(pool).map(catalogItem);
- const avatars=avatarDir?createLocalAvatars(avatarDir,pool):createLocalAvatars(avatarOverrideDir,pool,fileURLToPath(new URL('./web/avatars/',import.meta.url)));
+ const avatars=avatarDir?createLocalAvatars(avatarDir,pool):createLocalAvatars(avatarOverrideDir,pool,fileURLToPath(new URL('./web/avatars/',import.meta.url)),fileURLToPath(new URL('./data/portraits/',import.meta.url)));
  const planModelIds=new Set();
  const resetPlanModels=()=>{for(const id of planModelIds)delete models[id];planModelIds.clear()};
  const modelFor=(s,i)=>({...s.modelConfigs[s.config.seats[i].model],profile:'team-'+(i+1),coachStyle:s.config.seats[i].style,signal:s.abort.signal});

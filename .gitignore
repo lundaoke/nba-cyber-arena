@@ -5,5 +5,6 @@ outputs/
 .env
 config/models.json
 
-# User-specific overrides remain local; bundled original art lives in web/avatars/.
+# Local image folders: packaged original illustrations are tracked under data/portraits/.
+web/avatars/
 web/custom-avatars/

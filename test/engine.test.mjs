@@ -1,18 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEngine } from '../src/engine.mjs';
-import { loadRosters,database } from '../src/data.mjs';
+import { loadRosters,database,generateExampleRosters,seeds } from '../src/data.mjs';
 import { publicView, ruleCoach, validatePlan } from '../src/coach.mjs';
 import { playGame,summarize } from '../src/simulate.mjs';
-const R=loadRosters(),G=createEngine(R);
+import { mechanismRosters } from '../test-support/mechanism-rosters.mjs';
+const R=mechanismRosters(),G=createEngine(R);
 test('roster IDs and selected season versions',()=>{
  assert.equal(Object.keys(database.players).length,215);
  assert.equal(Object.values(database.players).filter(p=>p.nba75).length,76);
  assert.equal(database.players.Jordan.valueScore,10);assert.equal(database.players["Damian Lillard"].valueScore,2);
  assert.ok(Object.values(database.players).every(p=>p.profile&&p.nickname?.zh&&p.nickname?.en&&p.yearEnd===p.yearStart+1&&p.valueScore*2%1===0));
  assert.equal(new Set(R.flat().map(p=>p.n)).size,20);
- assert.equal(R[0][1].n,'Kawhi'); assert.equal(R[1][9].n,'Jokic');
- assert.equal(new Set(loadRosters('expansion12').flat().map(p=>p.n)).size,36);
+ const duel=loadRosters(),league=loadRosters('example-league');
+ assert.equal(new Set(duel.flat().map(p=>p.n)).size,20);
+ assert.equal(new Set(league.flat().map(p=>p.n)).size,36);
+ for(const team of [...duel,...league])for(let i=0;i<5;i++)assert.ok(team[i].pos.includes(i));
+ assert.deepEqual(duel,loadRosters());
+ assert.notDeepEqual(duel,generateExampleRosters({teamCount:2,rosterSize:10,draftSeed:8123}));
+ duel[0][0].r[0]=-1;assert.ok(loadRosters()[0][0].r[0]>=0);
+ assert.throws(()=>loadRosters('missing'));
 });
 test('basketball rules: regulation, late penalty, overtime and legal timeout caps',()=>{
  const s=G.make(1);s.clock=300;
@@ -24,7 +31,7 @@ test('basketball rules: regulation, late penalty, overtime and legal timeout cap
  assert.equal(G.timeout(q,1,'eligible'),true);assert.equal(G.timeout(q,1,'eligible'),true);assert.equal(G.timeout(q,1,'over cap'),false);
 });
 test('13 shot forms — monotone contest, fatigue; conversion independent of creator/spacing',()=>{
- for(const a of R.flat())for(let sub=0;sub<G.subNames.length;sub++){
+ for(const a of [...R.flat(),...Object.values(database.players)])for(let sub=0;sub<G.subNames.length;sub++){
   const x=[0,1,2].map(c=>G.conversion(a,sub,c,95,0));
   assert.ok(x[0]>=x[1]&&x[1]>=x[2]);assert.ok(x.every(i=>i>=.045&&i<=.90));
   assert.ok(G.conversion(a,sub,1,100,0)>=G.conversion(a,sub,1,35,0));
@@ -52,12 +59,18 @@ test('coach receives public facts not RNG, rejects impossible or result-controll
  validatePlan(p,v);
  assert.throws(()=>validatePlan({...p,lineup:[...p.lineup.slice(0,4),p.lineup[0]]},v));
  assert.throws(()=>validatePlan({...p,forceScore:10},v));
- assert.throws(()=>validatePlan({...p,matchups:{Curry:p.lineup[0],Jordan:p.lineup[0]}},v));
+ assert.throws(()=>validatePlan({...p,matchups:{[R[1][0].n]:p.lineup[0],[R[1][1].n]:p.lineup[0]}},v));
 });
 test('whole game deterministic seed, legal stats and nine-stage trace',async()=>{
- const a=await playGame({teams:R,seed:2026122805}),b=await playGame({teams:R,seed:2026122805});
+ const a=await playGame({teams:R,seed:seeds.exampleMatch}),b=await playGame({teams:R,seed:seeds.exampleMatch});
  assert.deepEqual(a,b);assert.ok(a.score[0]!==a.score[1]);
  assert.deepEqual(summarize(a).map(x=>x.pts),a.score);
  const shots=a.history.flatMap(x=>x.events||[]).filter(e=>e.event==='shot');
  assert.ok(shots.length>100);assert.ok(shots.every(e=>e.trace.length===9&&e.reads>=1&&e.reads<=3&&G.subNames.includes(e.subtype)));
+});
+
+test('generated demo roster plays reproducibly with actual database player cards',async()=>{
+ const teams=loadRosters(),options={teams,seed:seeds.exampleMatch,keepHistory:false};
+ const a=await playGame(options),b=await playGame(options);
+ assert.deepEqual(a,b);assert.deepEqual(summarize(a).map(x=>x.pts),a.score);
 });

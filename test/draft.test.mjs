@@ -92,7 +92,7 @@ test('NPC tactical plans validated from real public view and unavailable players
 });
 test('hard and normal NPC coaches complete a real game reproducibly',async()=>{
   const {playGame,summarize}=await import('../src/simulate.mjs');
-  const opts={teams:loadRosters(),seed:2026122808,coaches:[npcCoach('hard'),npcCoach('normal')],keepHistory:false};
+  const opts={teams:loadRosters(),seed:7331829,coaches:[npcCoach('hard'),npcCoach('normal')],keepHistory:false};
   const a=await playGame(opts),b=await playGame(opts);
   assert.deepEqual(a,b);
   assert.deepEqual(summarize(a).map(t=>t.pts),a.score);

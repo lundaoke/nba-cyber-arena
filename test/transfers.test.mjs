@@ -4,8 +4,9 @@ import {resolveConquest,resolveExpansion} from '../src/conquest.mjs';
 import {database,loadRosters} from '../src/data.mjs';
 const pool=database.players,teams=loadRosters().map(t=>t.map(p=>p.n)),all=Object.keys(pool).filter(x=>!teams.flat().includes(x));
 test('winner steals, loser refills, no duplicates or original mutation',()=>{
+ const before=structuredClone(teams);
  const out=resolveConquest({teams,winner:0,loser:1,stealId:teams[1][0],releaseId:teams[0][0],refillId:all[0],pool});
- assert.equal(out.teams[0][0],teams[1][0]);assert.ok(out.teams[1].includes(all[0]));assert.equal(new Set(out.teams.flat()).size,20);assert.equal(teams[0][0],'Chris Paul');
+ assert.equal(out.teams[0][0],teams[1][0]);assert.ok(out.teams[1].includes(all[0]));assert.equal(new Set(out.teams.flat()).size,20);assert.deepEqual(teams,before);
  assert.throws(()=>resolveConquest({teams,winner:0,loser:1,stealId:teams[1][0],releaseId:teams[0][0],refillId:teams[0][1],pool}));
 });
 test('third team expansion: protect, free nine, steal each, victims refill first',()=>{
