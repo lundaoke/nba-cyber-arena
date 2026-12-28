@@ -5,3 +5,5 @@
 .interview-answer{margin-top:14px;border-left:3px solid var(--blue);padding:14px 18px;background:#132331;border-radius:6px;white-space:pre-wrap;line-height:1.75;overflow-wrap:anywhere}
 
 .interview-presets{display:flex;gap:8px;flex-wrap:wrap}.interview-presets button{padding:7px 10px;border-color:#425870;color:var(--blue);font-size:12px}
+
+.expansion-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;max-height:340px;overflow:auto;padding:12px 0;margin:12px 0;border-block:1px solid var(--line,#30465c)}.expansion-options .check{margin:0;padding:8px;border:1px solid var(--line,#30465c);border-radius:6px}.expansion-options .check:has(input:checked){border-color:var(--accent,#f5a524)}

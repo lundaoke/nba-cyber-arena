@@ -26,7 +26,12 @@
       <div class="progress"><div id="draft-progress"></div></div><div id="rosters" class="roster-grid"></div>
       <div id="draft-actions" class="panel draft-tool"><div><h3>可选球员 <span id="available-count" class="tag"></span></h3><p class="muted">仅显示在时代、预算和剩余阵容约束下合法的选项。</p></div><div class="filters"><input id="search" placeholder="搜索球员、称号或年份…"><select id="position"><option value="">全部位置</option><option value="0">控卫</option><option value="1">分卫</option><option value="2">小前锋</option><option value="3">大前锋</option><option value="4">中锋</option></select><select id="sort-players"><option value="value">价值分降序</option><option value="season">赛季顺序</option><option value="name">球员姓名</option></select></div></div>
       <div id="player-grid" class="player-grid"></div><button id="retry" class="secondary" hidden>重试 AI 选秀</button>
-      <div id="start-panel" class="panel" hidden><div class="section-head"><div><h3>阵容就绪</h3><p class="muted">系统按队伍两两对抗生成赛程。真人可在教练决策节点调整轮换和战术。</p></div></div><div class="inline"><label>比赛随机种子<input id="seed" type="number" value="12345" min="1" max="4294967295"></label><label class="check"><input id="manual" type="checkbox" checked> 真人执教节点暂停（可手动确定战术）</label><button id="start" class="primary">开始比赛 →</button></div></div>
+      <section class="panel" id="expansion-panel" hidden>
+       <div class="panel-title"><h3>扩军 · 加队抢人</h3><span class="tag">开赛前</span></div>
+       <p class="muted">原球队保护三人，新球队自由选人后从每支旧队夺取一人；先被夺的球队优先补员，最后新队补员。全部完成后才更新阵容。</p>
+       <form id="expansion-start" class="coach-form"><div class="coach-grid"><label>新球队名称<input name="name" maxlength="30" required></label><label>新队教练<select name="coach"></select></label><label>扩军后每队人数<select name="target"></select></label><label>新队自由选人数<input name="freeCount" type="number" step="1" min="0"></label></div><button type="submit" class="secondary">开始扩军</button></form>
+       <div id="expansion-choice"></div><div id="expansion-history"></div>
+      </section><div id="start-panel" class="panel" hidden><div class="section-head"><div><h3>阵容就绪</h3><p class="muted">系统按队伍两两对抗生成赛程。真人可在教练决策节点调整轮换和战术。</p></div></div><div class="inline"><label>比赛随机种子<input id="seed" type="number" value="12345" min="1" max="4294967295"></label><label class="check"><input id="manual" type="checkbox" checked> 真人执教节点暂停（可手动确定战术）</label><button id="start" class="primary">开始比赛 →</button></div></div>
     </section>
     <section id="game" hidden>
       <div class="section-head"><div><div class="eyebrow">GAME CENTER</div><h2>比赛中心</h2><p id="game-status" class="muted"></p></div><button class="secondary" id="restart">新建赛事</button></div>

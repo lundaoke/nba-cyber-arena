@@ -135,3 +135,47 @@ test('LLM coach interview uses actual completed game facts and leaves simulation
    s=(await request('/api/sessions/'+s.id)).data;assert.deepEqual(s.matches[0].result,before);
  },{mock:fake});
 });
+test('expansion grows 2→3 rosters from ten to twelve, nine free picks and protected raid order',async()=>{
+ await withServer(async request=>{
+  let s=(await request('/api/sessions',{teamCount:2,rosterSize:10,mode:'snake',seats:[{type:'npc'},{type:'npc'}]})).data;
+  s=await until(request,s.id,x=>x.phase==='ready'||x.error);const original=s.draft.teams;
+  assert.equal((await request('/api/sessions/'+s.id+'/expand',{rosterSize:12,freeCount:11,seat:{type:'human'}})).status,400);
+  assert.equal((await request('/api/sessions/'+s.id+'/expand',{rosterSize:12,freeCount:9,seat:{type:'human'}})).status,202);
+  s=await until(request,s.id,x=>x.expansion?.stage==='free'||x.error);
+  assert.deepEqual(s.draft.teams,original);
+  const stale=s.expansion.id;
+  assert.equal((await request('/api/sessions/'+s.id+'/start',{})).status,409);
+  let count=0;
+  while(s.phase==='expanding'){
+   if(!s.expansion){s=await until(request,s.id,x=>x.expansion||x.phase!=='expanding');continue}
+   const p=s.expansion;
+   if(p.stage==='steal'){
+    const protectedId=p.protectedByTeam.flat()[0];
+    assert.equal((await request('/api/sessions/'+s.id+'/expansion-pick',{requestId:p.id,playerIds:[protectedId]})).status,400);
+   }
+   assert.equal((await request('/api/sessions/'+s.id+'/expansion-pick',{requestId:p.id,playerIds:p.options.slice(0,p.count)})).status,200);
+   count++;assert.ok(count<=20);
+   s=await until(request,s.id,x=>(x.expansion&&x.expansion.id!==p.id)||x.phase!=='expanding');
+  }
+  assert.equal(s.phase,'ready',s.error);assert.equal(s.config.teamCount,3);assert.equal(s.config.rosterSize,12);
+  assert.ok(s.draft.teams.every(t=>t.length===12));assert.equal(new Set(s.draft.teams.flat()).size,36);
+  const h=s.expansionHistory[0];assert.equal(h.freePicks.length,9);assert.equal(h.steals.length,2);
+  assert.deepEqual(h.refillOrder,[...h.steals.map(x=>x.from),2]);
+  h.protectedByTeam.forEach((ids,i)=>ids.forEach(id=>assert.ok(s.draft.teams[i].includes(id))));
+  assert.equal((await request('/api/sessions/'+s.id+'/expansion-pick',{requestId:stale,playerIds:[]})).status,409);
+  assert.equal((await request('/api/sessions/'+s.id+'/start',{seed:42})).status,202);
+  s=await until(request,s.id,x=>['finished','error'].includes(x.phase));assert.equal(s.phase,'finished',s.error);assert.equal(s.matches.length,3);
+ });
+});
+test('expansion 3→4 and mode constraints',async()=>{
+ await withServer(async request=>{
+  const seats=Array.from({length:3},()=>({type:'npc'}));
+  let s=(await request('/api/sessions',{teamCount:3,rosterSize:5,seats})).data;
+  s=await until(request,s.id,x=>x.phase==='ready'||x.error);
+  assert.equal((await request('/api/sessions/'+s.id+'/expand',{seat:{type:'npc'},rosterSize:6})).status,202);
+  s=await until(request,s.id,x=>x.phase==='ready');assert.equal(s.config.teamCount,4,s.error);assert.equal(new Set(s.draft.teams.flat()).size,24);
+  assert.equal((await request('/api/sessions/'+s.id+'/expand',{seat:{type:'npc'}})).status,409);
+  let b=(await request('/api/sessions',{teamCount:2,rosterSize:5,mode:'budget',budget:50,seats:seats.slice(0,2)})).data;
+  b=await until(request,b.id,x=>x.phase==='ready'||x.error);assert.equal((await request('/api/sessions/'+b.id+'/expand',{seat:{type:'npc'}})).status,400);
+ });
+});

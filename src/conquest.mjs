@@ -21,7 +21,7 @@ export function resolveConquest({teams,winner,loser,stealId,releaseId,refillId,p
 /** Expansion: existing seats protect players, new team drafts free players then steals, refill sequentially. */
 export function resolveExpansion({teams,pool,protectedByTeam,freePicks,steals,refills,rosterSize,protectLimit=3,stealsPerTeam=1}){
  pool=table(pool);validate(teams,pool,null);
- if(teams.length>=4||!Number.isInteger(rosterSize)||rosterSize<5||teams.some(t=>t.length!==rosterSize))throw Error('Invalid expansion size');
+ if(teams.length>=4||!Number.isInteger(rosterSize)||rosterSize<5||rosterSize>12||teams.some(t=>t.length<5||t.length>rosterSize))throw Error('Invalid expansion size');
  if(!Array.isArray(protectedByTeam)||protectedByTeam.length!==teams.length)throw Error('Missing protected selections');
  for(let i=0;i<teams.length;i++){const p=protectedByTeam[i];if(!Array.isArray(p)||p.length>protectLimit||new Set(p).size!==p.length||p.some(id=>!teams[i].includes(id)))throw Error('Invalid protection')}
  if(!Array.isArray(freePicks)||new Set(freePicks).size!==freePicks.length||freePicks.some(id=>!Object.hasOwn(pool,id)||teams.flat().includes(id)))throw Error('Invalid free pick');

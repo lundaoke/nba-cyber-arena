@@ -44,8 +44,11 @@ function normalizeConfig(input, models) {
 export function createArenaServer({pool=database.players,models=modelConfig()}={}) {
  const sessions=new Map();
  const items=Object.values(pool).map(catalogItem);
+ function draftView(s) {
+  return s.expandedTeams?{...getDraftView(s.draft),teams:s.expandedTeams,remainingBudgets:s.expandedTeams.map(()=>null),available:[],complete:true,currentTeam:null}:getDraftView(s.draft);
+ }
  function view(s) {
-  return {id:s.id,config:s.config,phase:s.phase,botBusy:s.botBusy,error:s.error??null,draft:getDraftView(s.draft),matches:s.matches,live:s.live??null,currentTeams:s.currentTeams??null,conquest:s.conquest?{id:s.conquest.id,winner:s.conquest.winner,loser:s.conquest.loser,stage:s.conquest.stage,options:s.conquest.options,stealId:s.conquest.stealId,releaseId:s.conquest.releaseId}:null,transfers:s.transfers,standings:standings(s),pending:[...s.requests.values()].map(({id,team,view,defaultPlan})=>({id,team,view,defaultPlan}))};
+  return {id:s.id,config:s.config,phase:s.phase,botBusy:s.botBusy,error:s.error??null,draft:draftView(s),expansion:s.expansion?{...s.expansion,resolve:undefined}:null,expansionHistory:s.expansionHistory??[],matches:s.matches,live:s.live??null,currentTeams:s.currentTeams??null,conquest:s.conquest?{id:s.conquest.id,winner:s.conquest.winner,loser:s.conquest.loser,stage:s.conquest.stage,options:s.conquest.options,stealId:s.conquest.stealId,releaseId:s.conquest.releaseId}:null,transfers:s.transfers,standings:standings(s),pending:[...s.requests.values()].map(({id,team,view,defaultPlan})=>({id,team,view,defaultPlan}))};
  }
  function standings(s) {
   const rows=s.config.seats.map((x,i)=>({team:i,name:x.name,wins:0,losses:0,for:0,against:0,net:0}));
@@ -150,9 +153,55 @@ export function createArenaServer({pool=database.players,models=modelConfig()}={
   s.currentTeams=result.teams;s.conquest=null;
   s.transfers.push({winner,loser,stolen:result.stolen,released:result.released,refill:result.refill});
  }
+ async function runExpansion(s,seat,target,freeCount){
+  const initial=draftView(s).teams.map(t=>[...t]),oldCount=initial.length,oldSeats=s.config.seats;
+  const seats=[...oldSeats,seat], protectedByTeam=[],freePicks=[],steals=[],refills=[],working=initial.map(t=>[...t]);working.push([]);
+  const byValue=(a,b)=>(pool[b].valueScore??0)-(pool[a].valueScore??0)||a.localeCompare(b);
+  const free=()=>Object.keys(pool).filter(id=>!working.flat().includes(id)).sort(byValue);
+  const choose=async(team,stage,options,count=1,from=null)=>{
+    if(s.cancelled)throw Error('扩军已取消');
+    const p={id:randomUUID(),stage,team,from,options,count,seats,teams:working.map(t=>[...t]),protectedByTeam:structuredClone(protectedByTeam),target,freeCount};
+    const validate=x=>{
+      if(!Array.isArray(x?.playerIds)||x.playerIds.length!==count||new Set(x.playerIds).size!==count||x.playerIds.some(id=>!options.includes(id)))throw err('请选择规定数量的合法球员');
+      return x.playerIds;
+    };
+    if(seats[team].type==='human'){
+      const result=await new Promise(resolve=>{s.expansion={...p,resolve};});s.expansion=null;
+      if(!result||s.cancelled)throw Error('扩军已取消');return validate(result);
+    }
+    if(seats[team].type==='llm'){
+      const {createLLMAgent}=await import('./src/llm.mjs');
+      const agent=createLLMAgent(models[seats[team].model]);s.expansion={...p,thinking:true};
+      try{return await agent({task:'expansion-'+stage,system:'Choose exactly '+count+' legal player IDs in {playerIds:[...]}. Consider fit and value. Return JSON only.',view:{stage,team,from,ownRoster:working[team].map(id=>pool[id]),protectedByTeam,options:options.map(id=>pool[id])},validate});}
+      finally{s.expansion=null;}
+    }
+    return options.slice().sort(byValue).slice(0,count);
+  };
+  try{
+   for(let i=0;i<oldCount;i++)protectedByTeam.push(await choose(i,'protect',working[i],3));
+   for(let j=0;j<freeCount;j++){const [id]=await choose(oldCount,'free',free());freePicks.push(id);working[oldCount].push(id);}
+   // The new team chooses which existing club to raid first. Select a player
+   // from the combined unprotected pool; the next raid must be from another club.
+   const remaining=new Set(initial.map((_,i)=>i));
+   while(remaining.size){const options=[...remaining].flatMap(i=>working[i].filter(id=>!protectedByTeam[i].includes(id)));
+    const [id]=await choose(oldCount,'steal',options);const from=[...remaining].find(i=>working[i].includes(id));
+    remaining.delete(from);steals.push({from,playerId:id});working[from]=working[from].filter(x=>x!==id);working[oldCount].push(id);
+   }
+   const order=[...steals.map(x=>x.from),oldCount];
+   while(working.some(t=>t.length<target))for(const i of order)if(working[i].length<target){
+    const [id]=await choose(i,'refill',free());working[i].push(id);refills.push({team:i,playerId:id});
+   }
+   if(s.cancelled)return;
+   const {resolveExpansion}=await import('./src/conquest.mjs');
+   const result=resolveExpansion({teams:initial,pool,protectedByTeam,freePicks,steals,refills,rosterSize:target});
+   s.expandedTeams=result.teams;s.config={...s.config,seats,teamCount:seats.length,rosterSize:target};
+   (s.expansionHistory??=[]).push({protectedByTeam,freePicks,steals,refills,refillOrder:result.refillOrder});
+  }catch(e){if(!s.cancelled)s.error='扩军未完成，原阵容未改变：'+e.message;}
+  finally{s.expansion=null;s.phase='ready';}
+ }
  async function runLeague(s,seed,manual){
   try{
-   const dv=getDraftView(s.draft);
+   const dv=draftView(s);
    s.currentTeams=dv.teams.map(team=>[...team]);
    let n=0;
    for(let round=0;round<s.config.rounds;round++)for(let a=0;a<s.currentTeams.length;a++)for(let b=a+1;b<s.currentTeams.length;b++){
@@ -203,20 +252,37 @@ export function createArenaServer({pool=database.players,models=modelConfig()}={
      const s={id:randomUUID(),config,draft,phase:'draft',matches:[],requests:new Map(),transfers:[],coachViews:{},botBusy:false};
      sessions.set(s.id,s);void runDraft(s);return json(res,view(s),201);
     }
-    const match=path.match(/^\/api\/sessions\/([a-f0-9-]+)(?:\/(pick|start|coach|retry|cancel|conquest|interview))?$/);
+    const match=path.match(/^\/api\/sessions\/([a-f0-9-]+)(?:\/(pick|start|coach|retry|cancel|conquest|interview|expand|expansion-pick))?$/);
     if(match){
      const s=sessions.get(match[1]);if(!s)throw err('没有该会话',404);
      const action=match[2];
      if(!action&&req.method==='GET')return json(res,view(s));
      if(req.method!=='POST')throw err('方法不支持',405);
      const data=await body(req);
-     if(action==='cancel'){s.cancelled=true;for(const p of s.requests.values())p.resolve(p.defaultPlan);s.requests.clear();s.conquest?.resolve(null);s.conquest=null;sessions.delete(s.id);return json(res,{cancelled:true});}
+     if(action==='cancel'){s.cancelled=true;for(const p of s.requests.values())p.resolve(p.defaultPlan);s.requests.clear();s.conquest?.resolve(null);s.expansion?.resolve(null);s.conquest=null;s.expansion=null;sessions.delete(s.id);return json(res,{cancelled:true});}
      if(action==='pick'){
       if(s.phase!=='draft'||s.botBusy)throw err('当前无法选人',409);
       if(s.config.seats[getDraftView(s.draft).currentTeam]?.type!=='human')throw err('尚未轮到真人',409);
       pickPlayer(s.draft,data.playerId);void runDraft(s);return json(res,view(s));
      }
      if(action==='retry'){if(s.phase!=='draft'||s.botBusy)throw err('当前无法重试',409);void runDraft(s);return json(res,view(s));}
+     if(action==='expand'){
+      if(s.phase!=='ready'||s.config.teamCount>=4)throw err('仅可在开赛前将两队或三队扩军',409);
+      if(s.config.mode==='budget'||s.config.decades.length||s.config.seats.some(x=>x.era))throw err('扩军模式仅支持无年代限制且无预算的自由选秀');
+      const target=data.rosterSize??s.config.rosterSize;
+      if(!Number.isInteger(target)||target<s.config.rosterSize||target>12)throw err('扩军目标人数不得少于原阵容且最多12人');
+      const freeCount=data.freeCount??Math.max(0,target-s.config.teamCount-1);
+      if(!Number.isInteger(freeCount)||freeCount<0||freeCount+s.config.teamCount>target)throw err('新队自由选秀数量不合法');
+      if(Object.keys(pool).length<(s.config.teamCount+1)*target)throw err('球员库人数不足');
+      const planned=normalizeConfig({...s.config,teamCount:s.config.teamCount+1,rosterSize:target,seats:[...s.config.seats,data.seat]},models);
+      const seat=planned.seats.at(-1);if(seat.era)throw err('扩军球队不可限定年代');
+      s.error=null;s.phase='expanding';void runExpansion(s,seat,target,freeCount);return json(res,view(s),202);
+     }
+     if(action==='expansion-pick'){
+      const p=s.expansion;if(s.phase!=='expanding'||!p||p.thinking||p.id!==data.requestId||!p.resolve)throw err('扩军请求已失效',409);
+      if(!Array.isArray(data.playerIds)||data.playerIds.length!==p.count||new Set(data.playerIds).size!==p.count||data.playerIds.some(id=>!p.options.includes(id)))throw err('请选择规定数量的合法球员');
+      s.expansion=null;p.resolve(data);return json(res,view(s));
+     }
      if(action==='start'){
       if(s.phase!=='ready')throw err('请先完成选秀',409);
       const seed=data.seed??12345;if(!Number.isInteger(seed)||seed<1||seed>0xffffffff)throw err('随机种子应为 1–4294967295 的整数');
@@ -237,7 +303,7 @@ export function createArenaServer({pool=database.players,models=modelConfig()}={
       if(typeof question!=='string'||!question.trim()||question.length>1000)throw err('请输入 1–1000 字的问题');
       const latest=s.coachViews[team];
       const recentGame=[...s.matches].reverse().find(m=>m.pair.includes(team));
-      const dv=getDraftView(s.draft),draftRoster=dv.teams[team];
+      const dv=draftView(s),draftRoster=dv.teams[team];
       if(!draftRoster.length&&!latest&&!recentGame)throw err('球队尚未选人或比赛，无可供采访的事实',409);
       const context={team:seat.name,phase:s.phase,draft:{mode:s.config.mode,ownRoster:draftRoster.map(id=>pool[id]),remainingBudget:dv.remainingBudgets[team],complete:dv.complete},latestCheckpoint:latest?{pair:latest.pair.map(i=>s.config.seats[i].name),view:latest.view,decision:latest.decision,previousDecision:latest.previousDecision}:null};
       if(recentGame){const {pair,result,teamStats}=recentGame,side=pair.indexOf(team);context.latestCompletedGame={pair:pair.map(i=>s.config.seats[i].name),score:result.score,winner:pair[result.winner]===team,quarters:result.quarters,ownTeamStats:teamStats[side],ownPlayerStats:result.stats[side],ownDecisions:result.decisions.map(d=>({reason:d.reason,quarter:d.quarter,clock:d.clock,score:d.score,plan:d.plans[side]}))};}
