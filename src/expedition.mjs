@@ -767,7 +767,7 @@ function liveView(live){
 }
 function reviewView(s){
  const {teams,result:{quarters,stats,seconds}}=s.matches.at(-1);
- return {next:s.reviewNext,quarters,stats,seconds,coachPlans:coachPlanView(s.matches.at(-1).result.decisions?.at(-1)?.plans),teams:teams.map(team=>team.map(({id,name,playmaker,courtBrain})=>({id,name,playmaker,courtBrain})))};
+ return {next:s.reviewNext,quarters,stats,seconds,coachPlans:s.matches.at(-1).lastCoachPlans??coachPlanView(s.matches.at(-1).result.decisions?.at(-1)?.plans),teams:teams.map(team=>team.map(({id,name,playmaker,courtBrain})=>({id,name,playmaker,courtBrain})))};
 }
 function coachReport(s,result,teams){
  const plans=(result.decisions??[]).map(d=>d.plans?.[0]).filter(Boolean),name=id=>teams[0].find(p=>p.n===id)?.cn??id;
@@ -910,7 +910,7 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
   delete s.live;
   insist(result?.winner===0||result?.winner===1,'比赛未正常结束');
   const teamStats=summarize(result);
-  const stage=s.route[s.round],events=match.events??activeEvents(s);if(events.some(e=>e.id==='flu'))s.events.flu.used=true;if(events.some(e=>e.id==='death'))s.events.death.used=true;s.events.death.pending=false;for(const event of events)if(event.id!=='flu'&&event.id!=='death')s.events.used.push(event.id);const record={events,mirrors:pairs,round:s.round+1,opponent:op.name,hidden:!!stage.hidden,teams:teams.map(t=>t.map(publicCard)),result,teamStats,initialEnergyByPlayer};if(isWarmup(s))record.warmup=true;record.mvp=gameMvp(record);record.coachReport=coachReport(s,result,teams);
+  const stage=s.route[s.round],events=match.events??activeEvents(s);if(events.some(e=>e.id==='flu'))s.events.flu.used=true;if(events.some(e=>e.id==='death'))s.events.death.used=true;s.events.death.pending=false;for(const event of events)if(event.id!=='flu'&&event.id!=='death')s.events.used.push(event.id);const record={events,mirrors:pairs,round:s.round+1,opponent:op.name,hidden:!!stage.hidden,teams:teams.map(t=>t.map(publicCard)),result,teamStats,initialEnergyByPlayer};if(isWarmup(s))record.warmup=true;record.lastCoachPlans=coachPlanView(result.decisions?.at(-1)?.plans);record.mvp=gameMvp(record);record.coachReport=coachReport(s,result,teams);
   record.coachReport.orders=orders;record.aiBoost=match.aiBoost??0;record.scoutingReview=reviewMatch(record);
   if(s.challenge&&!record.warmup)record.challengeEvidence=evaluateExpeditionChallenge(s.challenge,teams[0],result,{hidden:!!stage.hidden,finalRegular:!stage.hidden&&s.route.slice(s.round+1).every(r=>r.hidden),regularRound:regularRound(s)});
   if(heartMode(s)){
