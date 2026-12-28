@@ -1,0 +1,64 @@
+/** Coach interface. A coach sees public game facts, never the RNG state. */
+const tactics = {
+  emphasis:['balanced','perimeter','post','rim'],
+  defense:['stay','help','drop','switch'],
+  crash:['balanced','crash','retreat']
+};
+export function publicView(state, teams, side, reason) {
+  return structuredClone({reason, side, quarter:state.q, clock:state.clock,
+    score:state.score, ball:state.ball, teamFouls:state.qf,
+    momentum:state.momentum, runs:state.run, timeoutsUsed:state.timeouts,
+    ownRoster:teams[side], opponentRoster:teams[1-side],
+    ownStats:state.stats[side], opponentStats:state.stats[1-side],
+    ownEnergy:state.energy[side], opponentEnergy:state.energy[1-side],
+    ownSeconds:state.seconds[side], opponentSeconds:state.seconds[1-side],
+    lineups:state.lastLineups, recent:state.history.slice(-8)
+  });
+}
+export function validatePlan(plan, view) {
+  if (!plan || typeof plan !== 'object') throw Error('Missing coach plan');
+  const allowed = ['lineup','pace','emphasis','defense','crash','handler','secondary','matchups','timeoutRun','timeoutDeficit','timeoutCooldown','lateFoul','reason'];
+  for(const key of Object.keys(plan))if(!allowed.includes(key))throw Error('Unsupported coach instruction '+key);
+  const roster = view.ownRoster.map(p=>p.n), opposing=view.opponentRoster.map(p=>p.n);
+  const a=plan.lineup;
+  if(!Array.isArray(a)||a.length!==5||new Set(a).size!==5||a.some(n=>!roster.includes(n)))throw Error('Coach must choose five distinct roster players');
+  if(a.some(n=>{const p=view.ownStats.find(p=>p.n===n);return p.pf>=6||p.ejected}))throw Error('Disqualified player in coach plan');
+  if(![-1,0,1].includes(plan.pace))throw Error('Invalid pace');
+  for(const k of Object.keys(tactics))if(!tactics[k].includes(plan[k]))throw Error('Invalid '+k);
+  for(const k of ['handler','secondary'])if(plan[k]!=null&&!a.includes(plan[k]))throw Error(k+' not on court');
+  const mp=plan.matchups||{};
+  const defenders=Object.values(mp);
+  if(Object.keys(mp).some(n=>!opposing.includes(n))||defenders.some(n=>!a.includes(n))||new Set(defenders).size!==defenders.length)throw Error('Invalid independent defensive assignments');
+  for(const k of ['timeoutRun','timeoutDeficit','timeoutCooldown'])if(plan[k]!=null&&(!Number.isFinite(plan[k])||plan[k]<0))throw Error('Invalid '+k);
+  if(plan.lateFoul!=null&&typeof plan.lateFoul!=='boolean')throw Error('lateFoul boolean required');
+  return structuredClone(plan);
+}
+/** Deterministic starter coach for repeatable local demos; not an LLM. */
+export function ruleCoach(style='balanced') {
+ return async function choose(view) {
+  const {quarter,clock,ownRoster,ownStats,ownEnergy,side,score}=view;
+  const eligible=ownRoster.filter((p,i)=>ownStats[i].pf<6&&!ownStats[i].ejected);
+  const late=quarter>=4&&clock<=360, first=clock>360||late;
+  const bench=ownRoster.slice(5);
+  let rotation=first?ownRoster.slice(0,5):bench.slice(0,5);
+  if(!first&&quarter===2&&bench.length>5)rotation=[...bench.slice(0,4),bench[5]];
+  if(!first&&quarter===3&&bench.length>6)rotation=[...bench.slice(0,4),bench[6]];
+  const wanted=[];
+  for(let slot=0;slot<5;slot++){
+   let p=rotation[slot];
+   if(!p||!eligible.includes(p)||wanted.includes(p.n)){
+    p=[...eligible].filter(x=>!wanted.includes(x.n)).sort((a,b)=>
+     ((b.pos.includes(slot)?30:0)+ownEnergy[ownRoster.indexOf(b)])-((a.pos.includes(slot)?30:0)+ownEnergy[ownRoster.indexOf(a)]))[0];
+   }
+   if(!p)throw Error('No eligible fifth player');
+   wanted.push(p.n);
+  }
+  const ball=wanted.map(n=>ownRoster.find(p=>p.n===n)).sort((a,b)=>(b.pass+b.handle)-(a.pass+a.handle));
+  const trailing=score[1-side]-score[side];
+  let emphasis=style==='space'?'perimeter':style==='post'?'post':'balanced';
+  if(late&&trailing>=8)emphasis='perimeter';
+  return {lineup:wanted,pace:trailing>=12?1:0,emphasis,defense:style==='post'?'help':'stay',crash:'balanced',
+    handler:ball[0].n,secondary:ball[1].n,matchups:{},timeoutRun:8,timeoutDeficit:12,timeoutCooldown:150,
+    lateFoul:quarter>=4&&trailing>0&&trailing<=6,reason:'rule-based rotation and tactical preference'};
+ };
+}

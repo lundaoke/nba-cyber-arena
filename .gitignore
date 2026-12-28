@@ -1,0 +1,5 @@
+node_modules/
+*.log
+validation-current.json
+outputs/
+.env
