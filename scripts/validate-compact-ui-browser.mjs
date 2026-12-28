@@ -112,7 +112,7 @@ try{
    const play=page.locator('[data-act=play]');assert.equal(await page.locator('#exp-decision .legend-story').count(),0);await play.click();
    const story=page.locator('#exp-dialog .legend-story');await story.first().waitFor();assert.match(await story.innerText(),/虚构传奇篇章/);
    await page.locator('#exp-dialog [data-act=close]').click();assert.ok(await play.isVisible());
-   await play.click();await page.locator('[data-act=startStory]').first().click();await page.locator('[data-act=startStory]').first().waitFor({state:'detached'});
+   await play.click();await page.locator('[data-act=startStory]').first().click();await page.locator('#exp-dialog').waitFor({state:'hidden'});
    if(spatial){
     await page.locator('#exp-tracking .tracking-player').first().waitFor();
     assert.equal(await page.locator('#exp-tracking .tracking-player').count(),10);
