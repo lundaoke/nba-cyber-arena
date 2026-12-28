@@ -28,6 +28,21 @@ const clock=s=>Math.floor(Math.round(s)/60)+':'+String(Math.round(s)%60).padStar
 const nickname=p=>typeof p.nickname==='string'?p.nickname:Array.isArray(p.nickname)?p.nickname.join(' · '):p.nickname&&typeof p.nickname==='object'?[p.nickname.zh,p.nickname.en,p.nickname.kind==='game_original'?'游戏原创':''].filter(Boolean).join(' · '):'';
 function notice(msg){$('notice').hidden=!msg;$('notice').textContent=msg??'';}
 async function api(path,body){const res=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const v=await res.json();if(!res.ok)throw Error(v.error??'请求失败');return v;}
+const arenaDock=document.createElement('div');arenaDock.className='fixed-action-dock';arenaDock.id='arena-action-dock';arenaDock.hidden=true;arenaDock.setAttribute('role','toolbar');arenaDock.setAttribute('aria-label','当前操作');document.body.append(arenaDock);
+const dockAnchors=new Map();
+let dockCurrent=null;
+function measureArenaDock(){document.documentElement.style.setProperty('--action-dock-height',arenaDock.hidden?'0px':arenaDock.getBoundingClientRect().height+'px');}
+if(window.ResizeObserver)new ResizeObserver(measureArenaDock).observe(arenaDock);
+window.addEventListener('resize',measureArenaDock);
+function syncArenaDock(){
+ let id=page==='lobby'?(setupMode==='historical'?'historical-create':'create'):page==='draft'&&session?.phase==='ready'?'start':page==='game'&&session?.phase==='between'?'series-next':null;
+ if(id===dockCurrent){measureArenaDock();return;}
+ if(dockCurrent){const prev=$(dockCurrent),anchor=dockAnchors.get(dockCurrent);if(prev&&anchor?.parentNode)anchor.after(prev);}
+ dockCurrent=id;arenaDock.replaceChildren();
+ const b=id?$(id):null;
+ if(b){if(!dockAnchors.has(id)){const anchor=document.createComment('action-dock-anchor');b.before(anchor);dockAnchors.set(id,anchor);}arenaDock.append(b);}
+ arenaDock.hidden=!b;document.body.classList.toggle('has-arena-dock',!!b);measureArenaDock();
+}
 function show(p){
  const changed=page!==p;page=p;$('rules-controls').disabled=!!session;
  const stages={home:'home',lobby:'lobby',model:'model-view',draft:'draft',game:'game'};
@@ -38,7 +53,7 @@ function show(p){
  $('draft-step-label').textContent=(session?.config.mode==='historical'||(!session&&setupMode==='historical'))?'阵容预览':'球员选秀';
  $('draft-title').textContent=session?.config.mode==='historical'?'经典阵容预览':'球员选秀室';
  if(['home','lobby','model'].includes(p))$('interview-panel').hidden=true;
- if(changed)window.scrollTo(0,0);
+ syncArenaDock();if(changed)window.scrollTo(0,0);
 }
 const activeTeamCount=()=>setupMode==='historical'?2:Number($('team-count').value);
 const seatValues=()=>[...$('seat-list').querySelectorAll('.seat')].map(row=>[...row.querySelectorAll('input,select')].map(x=>x.value));
@@ -186,7 +201,7 @@ function config(){return {
  seriesBestOf:Number($('series-best-of').value),pauseBetween:$('pause-between').checked,draftSeconds:Number($('draft-seconds').value),rounds:$('rounds').disabled?1:Number($('rounds').value),conquest:setupMode==='free'&&$('conquest-mode').checked,teamCount:activeTeamCount(),rosterSize:Number($('roster-size').value),mode:$('draft-mode').value,budget:Number($('budget').value),decades:$('decade').value?[Number($('decade').value)]:[],seats:[...$('seat-list').querySelectorAll('.seat')].map(row=>{const t=row.querySelector('.seat-type').value;return {name:row.querySelector('.seat-name').value,type:t.startsWith('llm:')?'llm':t.startsWith('npc-')?'npc':'human',model:t.startsWith('llm:')?t.slice(4):undefined,...(t==='human'?{coachModel:row.querySelector('.seat-coach').value.startsWith('llm:')?row.querySelector('.seat-coach').value.slice(4):undefined,coachDifficulty:row.querySelector('.seat-coach').value==='npc-normal'?'normal':'hard',coachId:row.querySelector('.seat-coach').value.startsWith('historical:')?row.querySelector('.seat-coach').value.slice(11):undefined}:setupMode==='historical'&&t.startsWith('npc-')&&row.querySelector('.seat-coach').value.startsWith('historical:')?{coachId:row.querySelector('.seat-coach').value.slice(11)}:{}),difficulty:t.startsWith('npc-')?t.slice(4):'normal',countryPool:row.querySelector('.seat-pool').value,era:row.querySelector('.seat-era').value?Number(row.querySelector('.seat-era').value):null,style:row.querySelector('.seat-style').value}})}}
 async function action(fn){if(busy)return;busy=true;notice('');try{await fn()}catch(e){notice(e.message)}finally{busy=false;}}
 async function refresh(){if(!session||busy)return;const sid=session.id;try{const next=await api('/api/sessions/'+sid);if(session?.id!==sid||busy)return;session=next;mergeRosterCards(next);render()}catch(e){notice(e.message)}}
-function render(){if(!session)return;renderManagers();if(session.error)notice(session.error);if(['draft','ready','expanding'].includes(session.phase)){if(page!=='lobby')show('draft');renderDraft()}else{show('game');renderGame()}}
+function render(){if(!session)return;renderManagers();if(session.error)notice(session.error);if(['draft','ready','expanding'].includes(session.phase)){if(page!=='lobby')show('draft');renderDraft()}else{show('game');renderGame()}syncArenaDock()}
 function renderDraft(){renderInterview();const d=session.draft,conf=session.config,picked=d.teams.flat().length,total=conf.teamCount*conf.rosterSize,active=conf.seats[d.currentTeam];$('draft-progress').style.width=(d.complete?100:total>0?100*picked/total:0)+'%';$('draft-status').textContent=conf.mode==='historical'?'经典阵容已就绪':d.auction&&!d.complete?'已成交 '+picked+' / '+total+' 人 · '+(active?.name??'')+' · '+(d.auction.stage==='bid'?'竞价':'提名'):d.complete?'全部 '+total+' 人已完成选秀':(active?.name??'')+' · 第 '+(picked+1)+' / '+total+' 签位 · '+(session.botBusy?'AI 正在选人':active?.type==='human'?'等待真人选人':'等待 AI 选人');
  $('draft-rules').textContent=(conf.simulation==='spatial'?'空间追踪 · ':'经典模拟 · ')+ruleSummary(conf.rules)+(conf.mode==='historical'?' · 历史队采用真实主要轮换，部分赛季能力为估计或代表赛季代用，见球探资料。':'');
  const key=JSON.stringify([d.teams,session.coachCards?.map(c=>c?.rosterBonds),session.botBusy,d.currentTeam,d.remainingBudgets,d.auction?.revision,expiredDraft(session)]);

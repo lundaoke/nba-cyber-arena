@@ -382,6 +382,7 @@ export function movePlayers(world,cards){
   w.helper=-1;w.helpTarget=-1;
   if(w.phase==='dead'){
     for(const a of p)aim(a,a.x,a.y,'idle',0);
+    if(w.restart?.catch)aim(p[w.handler],toX(w.restart.catch.x,dir),w.restart.catch.y,'advance');
   }else if(w.phase==='freeThrow'){
     freeThrows(p,reverse?defense:attack,reverse?attack:defense,w.handler);
   }else if(w.phase==='shoot'&&owner<0){

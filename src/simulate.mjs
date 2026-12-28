@@ -23,7 +23,7 @@ export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCo
    if(s.initialSeed!==seed)throw Error('Spatial snapshot seed mismatch');
    G.validate(s);
  }
- let {plans,actions=[],quarters=[],steps=0,lastTimeout=[null,null],before=[0,0],midDone=false,pending='opening'}=snapshot??{};
+ let {plans,actions=[],quarters=[],steps=0,lastTimeout=[null,null],before=[0,0],midDone=false,pending='opening',periodEnd=null}=snapshot??{};
  const offset=s.history.length,startStep=steps;
  async function choose(reason){
    const req=teams.map((_,t)=>publicView(s,teams,t,reason));
@@ -32,7 +32,7 @@ export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCo
    actions.push({reason,quarter:s.q,clock:s.clock,score:[...s.score],plans:structuredClone(plans)});
  }
  if(pending||changed)await choose(pending||'gm-directive');
- pending=null;
+ pending=null;periodEnd=null;
  onFrame?.(s);
  do {
   const mid=s.q<=4?360:150;
@@ -54,12 +54,15 @@ export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCo
   }
   G.validate(s);
   quarters.push({quarter:s.q,score:[...s.score],points:s.score.map((n,i)=>n-before[i])});
+  // Preserve what actually happened before advancing/resting. The coach
+  // still receives the next period's real, post-rest state.
+  periodEnd={run:[...s.run],energy:s.energy.map(row=>[...row]),qf:[...s.qf]};
   if(!G.advance(s))break;
   before=[...s.score];midDone=false;
   if(interactive){pending='period-break';return checkpoint()}
   await choose('period-break');
  }while(true);
- function checkpoint(){return {offset,snapshot:{s,plans,actions,quarters,steps,lastTimeout,before,midDone,pending}}}
+ function checkpoint(){return {offset,snapshot:{s,plans,actions,quarters,steps,lastTimeout,before,midDone,pending,...(pending==='period-break'&&periodEnd?{periodEnd}:{})}}}
  return {offset,result:{version:MODEL_VERSION,...(mode==='spatial'?{simulation:mode}:{}),rules:G.rules,seed,score:s.score,winner:s.score[0]>s.score[1]?0:1,quarters,
    initialEnergyByPlayer:s.initialEnergyByPlayer,finalEnergyByPlayer:valuesByPlayer(s.stats,s.energy),
    secondsByPlayer:valuesByPlayer(s.stats,s.seconds),

@@ -49,6 +49,7 @@ try{
    await page.locator('#historical-create').click();
    await page.locator('#rosters .roster').first().waitFor();
    assert.equal(await page.locator('#rosters .roster').count(),2);
+   assert.ok(await page.locator('#arena-action-dock #start').isVisible());
    assert.match(await page.locator('#rosters').innerText(),/凯尔特人/);
    assert.match(await page.locator('#rosters').innerText(),/历史十杰/);
    await fit();
@@ -67,6 +68,9 @@ try{
    await page.locator('#exp-challenge').selectOption('none');
    await page.locator('details').filter({has:page.locator('#exp-seed')}).locator('summary').click();
    await page.locator('#exp-seed').fill('42');
+   assert.equal(await page.locator('#exp-simulation').inputValue(),'spatial');
+   const spatial=mobile&&width===390;
+   await page.locator('#exp-simulation').selectOption(spatial?'spatial':'classic');
    await page.locator('#exp-new').click();
    await page.locator('[data-act=hireCoach]:not([data-id=grandma])').first().click();
    let pairsSeen=0;
@@ -77,39 +81,49 @@ try{
    }
    assert.ok(pairsSeen>0,'candidate partner names not visible');
    await page.locator('[data-act=play]').waitFor();
+   assert.ok(await page.locator('#exp-action-dock [data-act=play]').isVisible());
    assert.match(await page.locator('#exp-sub').innerText(),/热身赛/);
    assert.match(await page.locator('#exp-decision').innerText(),/阵容 12\/12 人/);
    const scout=page.locator('.scout-panel').first();
    if(await scout.count()){await closed(scout);await scout.locator('summary').click();assert.ok(await scout.locator('.insight').count()>0);await scout.locator('summary').click();}
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('系列内疲劳；对手结束后'));
    await fit();
+   const story=page.locator('.legend-story');await story.first().waitFor();assert.match(await story.innerText(),/虚构传奇篇章/);await page.locator('[data-act=storyReply]').first().click();
    const play=page.locator('[data-act=play]');await play.click();
-   await page.waitForFunction(()=>!!document.querySelector('#tactic-read')?.textContent.match(/推进|战术执行|防守回应|机会选择|出手/));
+   if(spatial){
+    await page.locator('#exp-tracking .tracking-player').first().waitFor();
+    assert.equal(await page.locator('#exp-tracking .tracking-player').count(),10);
+    await page.locator('.spatial-plan summary').click();
+    assert.ok(await page.locator('#exp-action-dock [data-act=finish]').isVisible());
+   }else await page.locator('#tactic-read').filter({hasText:/推进|战术执行|防守回应|机会选择|出手/}).waitFor();
    await page.locator('#coach-current .coach-current-plan').first().waitFor();
    assert.equal(await page.locator('#coach-current .coach-current-plan').count(),2);
    assert.match(await page.locator('#coach-current').innerText(),/进攻.*防守/s);
-   for(let i=0;i<45;i++){
+   let decisions=0;
+   for(let i=0;i<65;i++){
     const review=page.locator('[data-act=reviewContinue]');
     if(await review.isVisible())break;
-    const finish=page.locator('[data-act=finish]'),next=page.locator('[data-act=nextPeriod]');
-    if(await finish.isVisible())await finish.click();else if(await next.isVisible())await next.click();
+    const finish=page.locator('[data-act=finish]'),next=page.locator('[data-act=nextPeriod]'),event=page.locator('.gm-event');
+    if(await event.isVisible()){assert.equal(await event.locator('.gm-event-options button').count(),3);decisions++;const key=await event.locator('.gm-event-options button').first().getAttribute('data-key');await event.locator('.gm-event-options button').first().click();await page.locator('.gm-event-options button[data-key="'+key+'"]').first().waitFor({state:'detached'});}else if(await finish.isVisible())await finish.click();else if(await next.isVisible())await next.click();
     await page.waitForTimeout(350);
    }
    await page.locator('[data-act=reviewContinue]').waitFor();
+   assert.equal(decisions,7,'four mid-quarter and three intermission decisions');
    assert.match(await page.locator('[data-act=reviewContinue]').innerText(),/结束本轮/);
-   assert.ok(await page.locator('[data-act=reviewContinue]').evaluate(e=>e.getBoundingClientRect().top<document.querySelector('.box-score').getBoundingClientRect().top));
+   assert.ok(await page.locator('[data-act=reviewContinue]').evaluate(e=>{const d=e.closest('#exp-action-dock');return d&&getComputedStyle(d).position==='fixed'&&e.getBoundingClientRect().bottom<=innerHeight+1}));
    assert.equal(await page.locator('.heart-icons').getAttribute('aria-label'),'3 / 3 颗心');
    assert.match(await page.locator('.match-mvp').innerText(),/抢断.*盖帽.*投篮.*三分.*罚球.*时间/s);
    const rec=page.locator('.review-insights').first();await closed(rec);await rec.locator('summary').click();
    assert.ok(await rec.locator('.insight').count()>0);await fit();
    await page.locator('[data-act=reviewContinue]').click();await page.locator('[data-act=postCard]').waitFor();
    assert.equal(await page.locator('[data-act=postPick]').count(),2);
-   assert.ok(await page.locator('.reward-top [data-act=postSkip]').isVisible());
+   assert.ok(await page.locator('#exp-action-dock [data-act=postSkip]').isVisible());
    assert.match(await page.locator('.reward-top').innerText(),/随机换人 [01] 次/);
    const redraw=page.locator('[data-act=refreshOne]').first();
    if(await redraw.isEnabled()){
     const id=await redraw.getAttribute('data-id');await redraw.click();
-    await page.waitForFunction(old=>document.querySelector('[data-act=refreshOne]')?.dataset.id!==old,id);
+    for(let j=0;j<60&&await page.locator('[data-act=refreshOne]').first().getAttribute('data-id')===id;j++)await page.waitForTimeout(100);
+    assert.notEqual(await page.locator('[data-act=refreshOne]').first().getAttribute('data-id'),id);
     assert.match(await page.locator('.reward-top').innerText(),/随机换人 0 次/);
    }
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('球员和技能卡只可领取一项'));

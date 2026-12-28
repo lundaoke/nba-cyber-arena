@@ -21,6 +21,23 @@ const tenth=x=>Math.round(x*10)/10;
 const group=i=>i<5?0:1;
 const idx=(w,i)=>w.act[group(i)][i%5];
 const ids=w=>w.players.map(p=>p.id);
+// Rule 7 IV: the designated restart spot (not the receiver or the old
+// crossed flag) determines which half of the court an ordinary foul uses.
+export function restartShotClock(remaining,reason,frontcourt){
+ if(reason==='personal')return frontcourt?Math.max(14,remaining):24;
+ if(reason==='looseBallAfterRim')return frontcourt?14:24;
+ if(reason==='outAfterRim')return 14;
+ if(reason==='defensiveTechnical')return Math.max(14,remaining);
+ if(reason==='retain')return remaining;
+ throw Error('Unknown shot clock restart');
+}
+function restartContext(w,reason){
+ const b=w.ball;
+ const x=clamp(b.x,5.79,LENGTH-5.79);
+ const frontcourt=progress({x},w.dir)>LENGTH/2;
+ const catchX=frontcourt?(w.dir>0?Math.max(b.x,LENGTH/2+.05):Math.min(b.x,LENGTH/2-.05)):(w.dir>0?Math.min(b.x,LENGTH/2-.05):Math.max(b.x,LENGTH/2+.05));
+ return {reason,spot:{x,y:b.y<MID?0:WIDTH,z:1.18},catch:{x:catchX,y:b.y},frontcourt};
+}
 const setPhase=(w,phase)=>{w.phase=phase;w.phaseAge=0;w.aim=null};
 function hold(w,i){
  const p=w.players[i];
@@ -236,14 +253,15 @@ export function spatialMode(K){
   w.map=K.matchups(w.act,w.team,w.plans);
   s.lastLineups=[ids(w).slice(0,5),ids(w).slice(5)];
  }
- function inbound(w,receiver){
+ function inbound(w,receiver,restart){
   setPhase(w,'dead');
-  const b=w.ball,p=w.players[receiver];
-  w.handler=receiver;b.owner=-1;b.target=receiver;b.kind='inbound';
-  w.flight=arc(b,{x:p.x,y:p.y,z:1.18},Math.max(.5,distance(b,p)/12),.65);
-  w.shotClock=Math.max(14,w.shotClock);
-  w.transition=false;w.lastPass=null;w.restart=true;
+  const b=w.ball,oldClock=w.shotClock;
+  w.handler=receiver;Object.assign(b,restart.spot,{owner:-1,target:receiver,kind:'inbound'});
+  w.flight=arc(b,{...restart.catch,z:1.18},Math.max(.5,distance(b,restart.catch)/12),.65);
+  w.shotClock=restartShotClock(oldClock,restart.reason,restart.frontcourt);
+  w.transition=false;w.lastPass=null;w.restart=restart;
   w.paint=null;
+  emit(w,'inbound',{reason:restart.reason,frontcourt:restart.frontcourt,previousShotClock:oldClock,text:restart.frontcourt?'前场发球':'后场发球'});
  }
  function contact(s,w,cards){
   const i=w.handler,t=w.team,near=nearest(w,1-t,w.players[i]);
@@ -255,12 +273,12 @@ export function spatialMode(K){
    const chance=.0036*whistleScale(rules)*pressure*(1+(90-d.d[3])*.015)*(rules.handCheck?.84:1);
    if(intentional||rand(s)<chance){
     const reason=intentional?'战术犯规':'防守接触';
-    const bonus=onFoul(s,w,j);
+    const restart=restartContext(w,'personal'),bonus=onFoul(s,w,j);
     emit(w,'foul',{team:1-t,p:d.n,victim:a.n,reason,bonus,pf:s.stats[1-t][idx(w,j)].pf,
      qf:s.qf[1-t],text:reason+(bonus?' · 进入罚球奖励':' · 保留球权')});
     substitute(s,w,cards);
-    if(bonus||w.shortRoster)foulShots(s,w,i,bonus?2:0,'球队犯规奖励');
-    else inbound(w,i);
+    if(bonus||w.shortRoster)foulShots(s,w,i,bonus?2:0,'球队犯规奖励',restart);
+    else inbound(w,i,restart);
     return true;
    }
    const strip=clamp(.0022+(88-a.handle)*.00009+(d.d[3]-85)*.00007+
@@ -432,10 +450,10 @@ export function spatialMode(K){
  function bestFT(w,cards,t){
   return w.act[t].reduce((best,_,k)=>cards[t*5+k].ft>cards[best].ft?t*5+k:best,t*5);
  }
- function foulShots(s,w,i,count,reason){
+ function foulShots(s,w,i,count,reason,restart){
   if(w.shortRoster){
    w.shortRoster=false;
-   w.follow={i,count,reason};
+   w.follow={i,count,reason,restart};
    i=bestFT(w,cardsFor(w),w.team);count=1;reason='六犯留场技术罚球';
   }
   setPhase(w,'freeThrow');w.handler=i;w.ft={i,count,reason,team:group(i)};
@@ -466,7 +484,7 @@ export function spatialMode(K){
   if(w.follow){
    const next=w.follow;w.follow=null;w.ft=null;
    if(next.count)return foulShots(s,w,next.i,next.count,next.reason);
-   return inbound(w,next.i);
+   return inbound(w,next.i,next.restart??restartContext(w,'defensiveTechnical'));
   }
   if(--w.ft.count>0){w.phaseAge=0;b.kind='return';b.target=i;return}
   w.ft=null;
@@ -519,7 +537,7 @@ export function spatialMode(K){
     end(s,w,'dead');
    }else{
     emit(w,'technical',{team:p.team,p:p.id,reason:'防守三秒',text:'防守三秒，罚球并保留球权'});
-    w.follow={i:w.handler,count:0};
+    w.follow={i:w.handler,count:0,restart:restartContext(w,'defensiveTechnical')};
     foulShots(s,w,bestFT(w,cards,w.team),1,'防守三秒');
    }
    return true;
@@ -591,12 +609,16 @@ export function spatialMode(K){
   else if(w.phase==='freeThrow')freeThrowStep(s,w,cards);
   else if(w.phase==='dead'){
    const p=w.players[w.handler];
-   w.flight.to={x:p.x,y:p.y,z:1.18};
-   if(fly(w.ball,w.flight)>=1){
+   // During free-throw administration the receiver may have moved to the
+   // lane. Return them to the designated throw-in spot before resuming.
+   const positioned=!w.restart?.catch||distance(p,w.restart.catch)<.45;
+   if(positioned)w.flight.to={x:p.x,y:p.y,z:1.18};
+   if(positioned&&fly(w.ball,w.flight)>=1){
     hold(w,w.handler);
     if(w.restart){
+     w.crossed=w.restart?.frontcourt??(progress(w.ball,w.dir)>LENGTH/2);
      w.restart=false;w.motion=null;w.screened=false;w.switched=false;
-     setPhase(w,w.crossed||progress(w.ball,w.dir)>=LENGTH/2?'initiate':'advance');
+     setPhase(w,w.crossed?'initiate':'advance');
      w.age=0;
     }else setPhase(w,'advance');
     emit(w,'advance',{p:cards[w.handler].n,text:'发球推进'});
