@@ -216,3 +216,25 @@ test('ChatGPT plan web authorization, model discovery and pinned coach profile w
   assert.ok(!(await request('/api/catalog')).data.models.some(x=>x.usingPlan));
  },{}, {planFactory:opts=>{redirect=opts.redirectUri;return runtime}});
 });
+
+test('country-team HTTP draft restricts faction, international ignores global era, transfers blocked',async()=>{
+ await withServer(async request=>{
+  const c=await request('/api/catalog');
+  assert.ok(c.data.players.every(p=>p.basketballCountry&&p.nationalities.length));
+  const cfg={teamCount:2,rosterSize:5,mode:'budget',budget:25,decades:[1990],seats:[{type:'human',countryPool:'usa'},{type:'human',countryPool:'international',era:1980}]};
+  assert.equal((await request('/api/sessions',{...cfg,conquest:true})).status,400);
+  assert.equal((await request('/api/sessions',{...cfg,seats:[{type:'human',countryPool:'bogus'},cfg.seats[1]]})).status,400);
+  const r=await request('/api/sessions',cfg);assert.equal(r.status,201);
+  let s=r.data;assert.deepEqual(s.draft.decades,[[1990],null]);assert.deepEqual(s.draft.countryPools,['usa','international']);
+  assert.ok(s.draft.available.every(p=>p.basketballCountry==='USA'&&p.decade===1990));
+  const wrong=await request('/api/sessions/'+s.id+'/pick',{playerId:'Jokic'});assert.equal(wrong.status,400);
+  const current=await request('/api/sessions/'+s.id);assert.deepEqual(current.data.draft.teams,[[],[]]);
+  let saw2020=false;
+  while(s.phase==='draft'){
+   if(s.draft.currentTeam===1){assert.ok(s.draft.available.every(p=>p.basketballCountry!=='USA'));saw2020||=s.draft.available.some(p=>p.decade===2020);}
+   const result=await request('/api/sessions/'+s.id+'/pick',{playerId:s.draft.available[0].n});assert.equal(result.status,200);s=result.data;
+  }
+  assert.ok(saw2020);assert.equal(s.phase,'ready');assert.equal(new Set(s.draft.teams.flat()).size,10);
+  assert.equal((await request('/api/sessions/'+s.id+'/expand',{rosterSize:5,seat:{type:'human'}})).status,400);
+ });
+});

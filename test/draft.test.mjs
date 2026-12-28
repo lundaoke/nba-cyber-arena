@@ -98,3 +98,42 @@ test('hard and normal NPC coaches complete a real game reproducibly',async()=>{
   assert.deepEqual(summarize(a).map(t=>t.pts),a.score);
   assert.ok(a.decisions.length>=8);
 });
+
+test('nationality metadata complete, country allocation respects national team over birth or passports',async()=>{
+  const {database}=await import('../src/data.mjs');
+  const cards=Object.values(database.players);
+  assert.equal(cards.length,215);
+  assert.ok(cards.every(p=>/^[A-Z]{3}$/.test(p.basketballCountry)&&p.nationalities.length&&p.nationalities.every(x=>/^[A-Z]{3}$/.test(x))&&p.countrySourceRefs.every(ref=>database.sources[ref])));
+  assert.equal(cards.filter(p=>p.basketballCountry==='USA').length,180);
+  assert.equal(cards.filter(p=>p.basketballCountry!=='USA').length,35);
+  for(const n of ['Hakeem','Patrick Ewing','Duncan','kyrie_irving','joel_embiid','steve_kerr'])assert.equal(database.players[n].basketballCountry,'USA',n);
+  for(const n of ['karl_anthony_towns','domantas_sabonis','isaiah_hartenstein','raja_bell'])assert.notEqual(database.players[n].basketballCountry,'USA',n);
+  assert.deepEqual(database.players.kyrie_irving.nationalities,['USA','AUS']);
+  assert.equal(database.players.Duncan.birthCountry,'VIR');
+  assert.equal(database.players.raja_bell.basketballCountry,'VIR');
+});
+test('same pool: USA decade vs international all years, illegal country pick atomic with budget',async()=>{
+  const {database}=await import('../src/data.mjs');
+  const s=createDraft({pool:database.players,rosterSize:10,mode:'budget',budget:45,decades:{all:1990},countryPools:['usa','international']});
+  let v=getDraftView(s);assert.deepEqual(v.decades,[[1990],null]);
+  assert.ok(v.available.length>=10);assert.ok(v.available.every(p=>p.basketballCountry==='USA'&&p.decade===1990));
+  const before=JSON.stringify(s);assert.throws(()=>pickPlayer(s,'Jokic'));assert.equal(JSON.stringify(s),before);
+  pickPlayer(s,npcPick(s,'normal'));v=getDraftView(s);
+  assert.ok(v.available.every(p=>p.basketballCountry!=='USA'));
+  assert.ok(v.available.some(p=>p.decade===2020));
+  assert.ok(v.available.some(p=>p.decade===1990));
+  assert.ok(!v.available.some(p=>p.n==='Hakeem'));
+  while(!getDraftView(s).complete)pickPlayer(s,npcPick(s,'hard'));
+  assert.equal(new Set(s.teams.flat()).size,20);
+  assert.ok(s.teams[0].every(n=>database.players[n].decade===1990&&database.players[n].basketballCountry==='USA'));
+  assert.ok(s.teams[1].every(n=>database.players[n].basketballCountry!=='USA'));
+  assert.ok(getDraftView(s).remainingBudgets.every(v=>v>=0));
+  assert.throws(()=>createDraft({pool:database.players,rosterSize:12,teamCount:4,countryPools:['international','international','international','international']}));
+  assert.throws(()=>createDraft({pool:database.players,rosterSize:5,countryPools:['usa','wrong']}));
+});
+test('country filters reserve scarce international players and reject unclassified records in restricted pools',()=>{
+  const c=(i,basketballCountry)=>({...card(i,1),basketballCountry});
+  const s=createDraft({pool:[c(0,'USA'),c(1,'USA'),c(2,'FRA'),c(3,'CAN')],rosterSize:2,countryPools:['all','international']});
+  assert.deepEqual(getDraftView(s).available.map(p=>p.n),['P0','P1']);
+  assert.throws(()=>createDraft({pool:[c(0,'USA'),card(1),card(2),c(3,'FRA')],rosterSize:2,countryPools:['usa','international']}));
+});

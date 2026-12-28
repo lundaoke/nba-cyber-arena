@@ -88,7 +88,7 @@ export function composeAvatar(id,features){return illustration(id,features)}
 export function avatarMarkup(player,id=player?.id??player?.n??'unknown'){
  // URL is supplied only by the local catalog and constrained a second time.
  const url=typeof player?.avatarUrl==='string'&&/^\/avatars\/[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/.test(player.avatarUrl)?player.avatarUrl:'';
- return '<span class="avatar-cell"><span class="player-avatar'+(url?' has-photo':' illustrative')+'" aria-hidden="true" title="'+(url?'个人头像包 · '+esc(player.season??'代表赛季'):'游戏示意头像（非真实肖像）')+'">'+composeAvatar(id,player?.appearance)+(url?'<img src="'+esc(url)+'" alt="" loading="lazy" decoding="async" class="player-avatar-photo" width="48" height="48">':'')+'</span><small class="avatar-caption">示意</small></span>';
+ return '<span class="avatar-cell"><span class="player-avatar'+(url?' has-photo':' illustrative')+'" aria-hidden="true" title="'+(url?'代表赛季漫画 · '+esc(player.season??'代表赛季'):'游戏示意头像（非真实肖像）')+'">'+composeAvatar(id,player?.appearance)+(url?'<img src="'+esc(url)+'" alt="" loading="lazy" decoding="async" class="player-avatar-photo" width="48" height="48">':'')+'</span><small class="avatar-caption">示意</small></span>';
 }
 /** Capture non-bubbling img errors without unsafe inline JS/CSP exceptions. */
 export function installAvatarFallback(doc=document){

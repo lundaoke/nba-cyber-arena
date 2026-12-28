@@ -1,4 +1,4 @@
-/** Local-only avatar file catalog. Portraits are private optional user assets. */
+/** Local avatar catalog: user overrides and bundled original artwork. No external fetch. */
 import { createHash } from 'node:crypto';
 import { constants, lstatSync, openSync, closeSync, fstatSync, readSync, realpathSync } from 'node:fs';
 import { resolve, join } from 'node:path';
@@ -16,9 +16,9 @@ export function avatarFiles(pool) {
  if(new Set(files.values()).size!==files.size)throw Error('Avatar filename collision');
  return files;
 }
-export function createLocalAvatars(directory,pool) {
- const root=resolve(directory),files=avatarFiles(pool),allowed=new Set(files.values());
- function check(file){
+export function createLocalAvatars(directory,pool,fallbackDirectory=null) {
+ const roots=[resolve(directory),...(fallbackDirectory?[resolve(fallbackDirectory)]:[])],files=avatarFiles(pool),allowed=new Set(files.values());
+ function check(file,root){
   if(!SAFE.test(file)||!allowed.has(file))return null;
   const path=join(root,file);
   try {
@@ -28,8 +28,8 @@ export function createLocalAvatars(directory,pool) {
    return path;
   } catch {return null;}
  }
- function read(file) {
-  const path=check(file);if(!path)return null;
+ function readFrom(file,root) {
+  const path=check(file,root);if(!path)return null;
   let fd;
   try{
    fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0));
@@ -39,11 +39,12 @@ export function createLocalAvatars(directory,pool) {
    return bytes;
   }catch{return null}finally{if(fd!==undefined)closeSync(fd);}
  }
+ function read(file){for(const root of roots){const data=readFrom(file,root);if(data)return data;}return null;}
  // Mark only an allowlisted regular file as present; malformed data fails at
  // serving time; the browser retains the illustrative fallback below the image.
  function info(id) {
   const file=files.get(id);
-  return {avatarFile:file??null,avatarUrl:file&&check(file)?'/avatars/'+file:null};
+  return {avatarFile:file??null,avatarUrl:file&&roots.some(root=>check(file,root))?'/avatars/'+file:null};
  }
  return {info,read};
 }

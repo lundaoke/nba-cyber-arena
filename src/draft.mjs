@@ -44,7 +44,18 @@ function playerEra(p) {
   }
   return null;
 }
-const eligible = (p,era) => era == null || era.includes(playerEra(p));
+const COUNTRY_POOLS=['all','usa','international'];
+// One basketball affiliation per card, regardless of multiple passports.
+const eligible = (p,era,countryPool='all') =>
+ (era == null || era.includes(playerEra(p))) &&
+ (countryPool==='all'||countryPool==='usa'&&p.basketballCountry==='USA'||
+  countryPool==='international'&&typeof p.basketballCountry==='string'&&/^[A-Z]{3}$/.test(p.basketballCountry)&&p.basketballCountry!=='USA');
+function countryPoolsFor(countryPools,n){
+ if(countryPools==null)return Array(n).fill('all');
+ if(!Array.isArray(countryPools)||countryPools.length!==n||countryPools.some(x=>!COUNTRY_POOLS.includes(x)))throw Error('Invalid team country pools');
+ return [...countryPools];
+}
+
 function makeOrder(n,size,mode,order,groups) {
   const counts=Array(n).fill(0), result=[];
   if(mode!=='grouped'){
@@ -74,7 +85,7 @@ function makeOrder(n,size,mode,order,groups) {
 function entriesFor(state,remaining,needs) {
   return remaining.map(p=>{
     let mask=0;
-    for(let i=0;i<needs.length;i++) if(needs[i]>0&&eligible(p,state.decades[i])) mask|=1<<i;
+    for(let i=0;i<needs.length;i++) if(needs[i]>0&&eligible(p,state.decades[i],state.countryPools?.[i])) mask|=1<<i;
     return {p,mask,cost:p.valueScore==null?0:units(p.valueScore)};
   }).filter(e=>e.mask);
 }
@@ -156,19 +167,20 @@ function status(state) {
 }
 function isLegal(state,player,ctx){
   const {remaining,needs,caps,team}=ctx;
-  if(team==null||!player||!eligible(player,state.decades[team]))return false;
+  if(team==null||!player||!eligible(player,state.decades[team],state.countryPools?.[team]))return false;
   const d=[...needs],c=[...caps];d[team]--;
   if(c[team]!==null){c[team]-=units(player.valueScore);if(c[team]<0)return false;}
   return feasible(state,remaining.filter(p=>idOf(p)!==idOf(player)),d,c);
 }
-export function createDraft({pool,teamCount=2,rosterSize=10,mode='snake',budget=null,decades=null,order=null,groupCounts=null}={}) {
+export function createDraft({pool,teamCount=2,rosterSize=10,mode='snake',budget=null,decades=null,countryPools=null,order=null,groupCounts=null}={}) {
   if(!Number.isInteger(teamCount)||teamCount<2||teamCount>4)throw Error('Team count must be 2–4');
   if(!Number.isInteger(rosterSize)||rosterSize<1||rosterSize>20)throw Error('Roster size must be 1–20');
   if(!MODES.includes(mode))throw Error('Unknown draft mode');
   if(mode!=='grouped'&&groupCounts!=null)throw Error('groupCounts requires grouped mode');
   const seq=order??Array.from({length:teamCount},(_,i)=>i);
   if(!Array.isArray(seq)||seq.length!==teamCount||new Set(seq).size!==teamCount||seq.some(i=>!Number.isInteger(i)||i<0||i>=teamCount))throw Error('order must be a team-index permutation');
-  const eras=teamEras(decades,teamCount);
+  const pools=countryPoolsFor(countryPools,teamCount);
+  const eras=teamEras(decades,teamCount).map((era,i)=>pools[i]==='international'?null:era);
   const input=Array.isArray(pool)?pool:Object.values(pool??{});
   const cards=input.map(p=>{if(!p||typeof p!=='object'||typeof idOf(p)!=='string'||!idOf(p))throw Error('Invalid player ID');return structuredClone(p);});
   if(new Set(cards.map(idOf)).size!==cards.length)throw Error('Duplicate player ID in pool');
@@ -176,14 +188,14 @@ export function createDraft({pool,teamCount=2,rosterSize=10,mode='snake',budget=
   if(budgets.length!==teamCount)throw Error('Expected one budget per team');
   if(mode==='budget'&&budgets.some(v=>v===null))throw Error('Budget mode requires every team cap');
   for(const v of budgets)if(v!==null)units(v);
-  const filtered=cards.filter(p=>eras.some(era=>eligible(p,era)));
+  const filtered=cards.filter(p=>eras.some((era,i)=>eligible(p,era,pools[i])));
   for(const p of filtered){
     if(p.valueScore==null&&budgets.every(v=>v===null))continue;
     if(p.valueScore==null||units(p.valueScore)<1||p.valueScore>10)throw Error('Invalid player valueScore: '+idOf(p));
   }
-  const state={version:1,mode,teamCount,rosterSize,pool:filtered,decades:eras,budgets,teams:Array.from({length:teamCount},()=>[]),cursor:0,turnOrder:makeOrder(teamCount,rosterSize,mode,seq,groupCounts)};
+  const state={version:1,mode,teamCount,rosterSize,pool:filtered,decades:eras,countryPools:pools,budgets,teams:Array.from({length:teamCount},()=>[]),cursor:0,turnOrder:makeOrder(teamCount,rosterSize,mode,seq,groupCounts)};
   const {remaining,needs,caps}=status(state);
-  if(!feasible(state,remaining,needs,caps))throw Error('Draft cannot fill all rosters under pool, era and budget constraints');
+  if(!feasible(state,remaining,needs,caps))throw Error('Draft cannot fill all rosters under pool, country, era and budget constraints');
   return state;
 }
 export function getDraftView(state){
@@ -191,14 +203,14 @@ export function getDraftView(state){
   const available=team===null?[]:remaining.filter(p=>isLegal(state,p,{remaining,needs,caps,team}));
   return structuredClone({mode:state.mode,teamCount:state.teamCount,rosterSize:state.rosterSize,cursor:state.cursor,
     turnOrder:state.turnOrder,teams:state.teams,currentTeam:team,complete:team===null,remainingBudgets:caps.map(v=>v===null?null:v/2),
-    available,remainingPool:remaining,decades:state.decades});
+    available,remainingPool:remaining,decades:state.decades,countryPools:state.countryPools??Array(state.teamCount).fill('all')});
 }
 export function pickPlayer(state,playerId){
   const ctx=status(state);
   if(ctx.team===null)throw Error('Draft already complete');
   const p=ctx.remaining.find(p=>idOf(p)===playerId);
   if(!p)throw Error('Unknown or already drafted player: '+playerId);
-  if(!isLegal(state,p,ctx))throw Error('Pick violates era, budget or remaining roster feasibility: '+playerId);
+  if(!isLegal(state,p,ctx))throw Error('Pick violates country/era, budget or remaining roster feasibility: '+playerId);
   state.teams[ctx.team].push(playerId);
   state.cursor++;
   return getDraftView(state);

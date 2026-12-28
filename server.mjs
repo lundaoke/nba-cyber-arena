@@ -35,7 +35,7 @@ function modelConfig() {
  return Array.isArray(parsed.seats)?Object.fromEntries(parsed.seats.map((x,i)=>[x.profile??'model-'+(i+1),x])):parsed.models??parsed;
 }
 function catalogItem(p) {
- return {id:p.n,cn:p.cn,fullName:p.fullName??p.n,season:p.season,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,r:p.r,d:p.d,pass:p.pass,reb:p.reb};
+ return {id:p.n,cn:p.cn,fullName:p.fullName??p.n,season:p.season,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,r:p.r,d:p.d,pass:p.pass,reb:p.reb};
 }
 function asPlayer(p,pool){return typeof p==='string'?pool[p]:p?.player??pool[p?.id]??pool[p?.n]??p}
 function normalizeConfig(input, models) {
@@ -53,16 +53,18 @@ function normalizeConfig(input, models) {
   const difficulty=seat.difficulty??'normal';
   if(!difficulties.has(difficulty))throw err('无效 NPC 难度');
   if(seat.type==='llm'&&(!seat.model||!Object.hasOwn(models,seat.model)))throw err('模型未在本机配置');
-  return {name:String(seat.name||'第'+(i+1)+'队').slice(0,30),type:seat.type,difficulty,model:seat.type==='llm'?seat.model:undefined,style:['balanced','space','post'].includes(seat.style)?seat.style:'balanced',era:eraValid(seat.era)?seat.era:null};
+  const countryPool=seat.countryPool??'all';if(!['all','usa','international'].includes(countryPool))throw err('球员池非法');
+  return {countryPool,name:String(seat.name||'第'+(i+1)+'队').slice(0,30),type:seat.type,difficulty,model:seat.type==='llm'?seat.model:undefined,style:['balanced','space','post'].includes(seat.style)?seat.style:'balanced',era:countryPool==='international'?null:eraValid(seat.era)?seat.era:null};
  });
+ if(input.conquest===true&&seats.some(x=>x.countryPool!=='all'))throw err('国籍限定阵容不支持跨队夺将');
  return {teamCount,rosterSize,rounds,mode,budget:mode==='budget'?budget:undefined,decades,groupCounts,seats,conquest:input.conquest===true};
 }
-export function createArenaServer({pool=database.players,models=modelConfig(),planFactory,avatarDir=fileURLToPath(new URL('./web/avatars/',import.meta.url))}={}) {
+export function createArenaServer({pool=database.players,models=modelConfig(),planFactory,avatarDir,avatarOverrideDir=fileURLToPath(new URL('./web/custom-avatars/',import.meta.url))}={}) {
  models={...models};
  let planRuntime,planInit,authNotice=null,authPending=false,authExpires=0;
  const sessions=new Map();
  const items=Object.values(pool).map(catalogItem);
- const avatars=createLocalAvatars(avatarDir,pool);
+ const avatars=avatarDir?createLocalAvatars(avatarDir,pool):createLocalAvatars(avatarOverrideDir,pool,fileURLToPath(new URL('./web/avatars/',import.meta.url)));
  const planModelIds=new Set();
  const resetPlanModels=()=>{for(const id of planModelIds)delete models[id];planModelIds.clear()};
  const modelFor=(s,i)=>({...s.modelConfigs[s.config.seats[i].model],profile:'team-'+(i+1),signal:s.abort.signal});
@@ -95,7 +97,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
  };
 
  function draftView(s) {
-  return s.expandedTeams?{...getDraftView(s.draft),teams:s.expandedTeams,remainingBudgets:s.expandedTeams.map(()=>null),available:[],complete:true,currentTeam:null}:getDraftView(s.draft);
+  return s.expandedTeams?{...getDraftView(s.draft),teams:s.expandedTeams,countryPools:s.expandedTeams.map(()=> 'all'),remainingBudgets:s.expandedTeams.map(()=>null),available:[],complete:true,currentTeam:null}:getDraftView(s.draft);
  }
  function view(s) {
   return {id:s.id,config:s.config,phase:s.phase,botBusy:s.botBusy,error:s.error??null,draft:draftView(s),expansion:s.expansion?{...s.expansion,resolve:undefined}:null,expansionHistory:s.expansionHistory??[],matches:s.matches,live:s.live??null,currentTeams:s.currentTeams??null,conquest:s.conquest?{id:s.conquest.id,winner:s.conquest.winner,loser:s.conquest.loser,stage:s.conquest.stage,options:s.conquest.options,stealId:s.conquest.stealId,releaseId:s.conquest.releaseId}:null,transfers:s.transfers,standings:standings(s),pending:[...s.requests.values()].map(({id,team,view,defaultPlan})=>({id,team,view,defaultPlan}))};
@@ -339,12 +341,12 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
       }
       throw err('页面不存在',404);
     }
-    if(path==='/api/catalog'&&req.method==='GET')return json(res,{players:items.map(p=>({...p,...avatars.info(p.id)})),decades:[...new Set(items.map(p=>p.decade).filter(Number.isFinite))].sort(),models:Object.keys(models).map(id=>({id,label:models[id].label??id,usingPlan:planModelIds.has(id)})),databaseNotice:database.notice});
+    if(path==='/api/catalog'&&req.method==='GET')return json(res,{players:items.map(p=>({...p,...avatars.info(p.id)})),decades:[...new Set(items.map(p=>p.decade).filter(Number.isFinite))].sort(),models:Object.keys(models).map(id=>({id,label:models[id].label??id,usingPlan:planModelIds.has(id)})),databaseNotice:database.notice,countryNotice:database.countryNotice});
     if(path==='/api/sessions'&&req.method==='POST'){
      if(sessions.size>=MAX_SESSIONS)throw err('本机已达到会话上限，请重启服务',409);
      const config=normalizeConfig(await body(req),models);
      if(authPending&&config.seats.some(x=>planModelIds.has(x.model)))throw err('请先完成订阅授权',409);
-     const draft=createDraft({pool,teamCount:config.teamCount,rosterSize:config.rosterSize,mode:config.mode,budget:config.budget,decades:config.seats.some(x=>x.era)?Object.fromEntries(config.seats.map((x,i)=>[i,x.era?[x.era]:config.decades.length?config.decades:null])):config.decades.length?{all:config.decades}:null,groupCounts:config.groupCounts});
+     const draft=createDraft({pool,teamCount:config.teamCount,rosterSize:config.rosterSize,mode:config.mode,budget:config.budget,decades:config.seats.some(x=>x.era)?Object.fromEntries(config.seats.map((x,i)=>[i,x.era?[x.era]:config.decades.length?config.decades:null])):config.decades.length?{all:config.decades}:null,groupCounts:config.groupCounts,countryPools:config.seats.map(x=>x.countryPool)});
      const s={id:randomUUID(),config,draft,abort:new AbortController(),modelConfigs:Object.fromEntries(config.seats.filter(x=>x.type==='llm').map(x=>[x.model,models[x.model]])),phase:'draft',matches:[],requests:new Map(),transfers:[],coachViews:{},botBusy:false};
      sessions.set(s.id,s);void runDraft(s);return json(res,view(s),201);
     }
@@ -364,14 +366,14 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
      if(action==='retry'){if(s.phase!=='draft'||s.botBusy)throw err('当前无法重试',409);void runDraft(s);return json(res,view(s));}
      if(action==='expand'){
       if(s.phase!=='ready'||s.config.teamCount>=4)throw err('仅可在开赛前将两队或三队扩军',409);
-      if(s.config.mode==='budget'||s.config.decades.length||s.config.seats.some(x=>x.era))throw err('扩军模式仅支持无年代限制且无预算的自由选秀');
+      if(s.config.mode==='budget'||s.config.decades.length||s.config.seats.some(x=>x.era||x.countryPool!=='all'))throw err('扩军模式仅支持无年代、国籍限制且无预算的自由选秀');
       const target=data.rosterSize??s.config.rosterSize;
       if(!Number.isInteger(target)||target<s.config.rosterSize||target>12)throw err('扩军目标人数不得少于原阵容且最多12人');
       const freeCount=data.freeCount??Math.max(0,target-s.config.teamCount-1);
       if(!Number.isInteger(freeCount)||freeCount<0||freeCount+s.config.teamCount>target)throw err('新队自由选秀数量不合法');
       if(Object.keys(pool).length<(s.config.teamCount+1)*target)throw err('球员库人数不足');
       const planned=normalizeConfig({...s.config,teamCount:s.config.teamCount+1,rosterSize:target,seats:[...s.config.seats,data.seat]},models);
-      const seat=planned.seats.at(-1);if(seat.era)throw err('扩军球队不可限定年代');
+      const seat=planned.seats.at(-1);if(seat.era||seat.countryPool!=='all')throw err('扩军球队不可限定年代或国籍');
       s.error=null;s.phase='expanding';void runExpansion(s,seat,target,freeCount);return json(res,view(s),202);
      }
      if(action==='expansion-pick'){

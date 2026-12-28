@@ -60,3 +60,16 @@ test('local avatar endpoint only serves catalog WebP files, gracefully handles m
   const root=await fetch(base+'/');assert.match(root.headers.get('content-security-policy'),/default-src 'self'/);
  }finally{await new Promise(resolve=>server.close(resolve));rmSync(tmp,{recursive:true,force:true})}
 });
+test('private avatar overrides are preferred to bundled art, invalid override uses bundled',()=>{
+ const tmp=mkdtempSync(join(tmpdir(),'arena-avatar-fallback-')),local=join(tmp,'custom'),bundled=join(tmp,'bundle');mkdirSync(local);mkdirSync(bundled);
+ const file='lebron-2012-13.webp';
+ try{
+  writeFileSync(join(bundled,file),fixture);
+  const photos=createLocalAvatars(local,database.players,bundled);
+  assert.equal(photos.info('LeBron').avatarUrl,'/avatars/'+file);assert.deepEqual(photos.read(file),fixture);
+  const alternate=Buffer.from(fixture);alternate[25]^=1;
+  writeFileSync(join(local,file),alternate);
+  assert.deepEqual(photos.read(file),alternate);
+  writeFileSync(join(local,file),'invalid image'.repeat(2));assert.deepEqual(photos.read(file),fixture);
+ }finally{rmSync(tmp,{recursive:true,force:true})}
+});

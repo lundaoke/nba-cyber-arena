@@ -6,7 +6,49 @@
     "allnba": "https://www.nba.com/news/history-all-nba-teams",
     "allnba2026": "https://www.nba.com/news/2025-26-all-nba-teams-announced",
     "team_history": "docs/PLAYER_DATABASE.md",
-    "curated": "人工战术和模拟估计，未逐人历史统计标定"
+    "curated": "人工战术和模拟估计，未逐人历史统计标定",
+    "nba_international_2026": "https://pr.nba.com/international-players-2025-26-nba-rosters/",
+    "nba_international_2020": "https://pr.nba.com/2020-21-nba-rosters-international-players/",
+    "nba_europe_alltime": "https://pr.nba.com/all-time-nba-european-team/",
+    "nba_europe_history": "https://www.nba.com/magic/gallery/ranking-50-greatest-european-players-nba-history-20200807",
+    "fiba_hall": "https://about.fiba.basketball/en/fiba-hall-of-fame/hall-of-famers",
+    "nba_historic_profiles": "https://www.nba.com/history/legends",
+    "nba_player_profiles": "https://www.nba.com/players",
+    "usa_player_directory": "https://www.usab.com/players",
+    "hakeem_country": "https://www.nba.com/news/history-nba-legend-hakeem-olajuwon",
+    "hakeem_usa": "https://www.usab.com/players/hakeem-olajuwon",
+    "ewing_usa": "https://www.usab.com/players/patrick-ewing",
+    "duncan_usa": "https://www.usab.com/players/tim-duncan",
+    "kyrie_usa": "https://www.usab.com/players/kyrie-irving",
+    "embiid_usa": "https://www.usab.com/players/joel-embiid?os=v",
+    "embiid_citizenship": "https://www.nba.com/news/76ers-star-joel-embiid-now-us-citizen",
+    "ibaka_fiba": "https://www.fiba.basketball/en/players/152860-serge-ibaka",
+    "ibaka_origin": "https://www.fiba.basketball/en/news/a-record-african-olympians",
+    "rick_fox_fiba": "https://www.fiba.basketball/en/history/201-fiba-basketball-world-cup/2508/players/107677-rick-fox",
+    "nash_fiba": "https://www.fiba.basketball/en/news/2020-class-of-fiba-hall-of-fame-steve-nash",
+    "parker_fiba": "https://www.fiba.basketball/en/players/127517-tony-parker",
+    "bell_fiba": "https://www.fiba.basketball/en/players/143109-raja-bell",
+    "hartenstein_fiba": "https://www.fiba.basketball/en/players/204568-isaiah-hartenstein",
+    "towns_fiba": "https://www.fiba.basketball/en/players/191921-karl-anthony-towns",
+    "sabonis_origin": "https://www.nba.com/celtics/draft/profile-domantas-sabonis",
+    "mutombo_origin": "https://www.fiba.basketball/en/news/fiba-fiba-and-ffbb-donate-to-dikembe-mutombo-foundation",
+    "mutombo_usa": "https://www.fiba.basketball/en/news/usa-mutombo-earns-praise-of-president-bush",
+    "giannis_country": "https://www.nba.com/gamenotes/heat.pdf",
+    "wilkins_origin": "https://www.nba.com/bulls/news/samsmith/where-does-pau-rank-among-top-international-players-history",
+    "og_country": "https://www.nba.com/player/1628384/og-anunoby/bio",
+    "nash_nationality": "https://www.fiba.basketball/en/players/109715-steve-nash",
+    "ginobili_nationality": "https://www.fiba.basketball/en/players/128018-emanuel-david-ginobili",
+    "horford_fiba": "https://www.fiba.basketball/en/players/169433-al-horford",
+    "thompson_fiba": "https://www.fiba.basketball/en/players/167657-tristan-thompson",
+    "sabonis_fiba": "https://www.fiba.basketball/en/players/181629-domantas-sabonis",
+    "ewing_fiba": "https://www.fiba.basketball/en/players/190394-patrick-ewing",
+    "kerr_usa": "https://www.nba.com/warriors/news/kerr-head-coach-20140519",
+    "kukoc_fiba": "https://about.fiba.basketball/en/fiba-hall-of-fame/hall-of-famers/toni-kukoc",
+    "siakam_fiba": "https://www.fiba.basketball/en/news/siakam-just-waiting-for-opportunity-to-play-for-cameroon",
+    "splitter_fiba": "https://www.fiba.basketball/en/players/136714-tiago-splitter",
+    "diaw_fiba": "https://www.fiba.basketball/en/players/133270-boris-diaw",
+    "schrempf_fiba": "https://about.fiba.basketball/en/fiba-hall-of-fame/hall-of-famers/detlef-schrempf",
+    "longley_fiba": "https://www.fiba.basketball/en/players/104895-lucien-longley"
   },
   "players": {
     "Chris Paul": {
@@ -67,7 +109,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Kobe": {
       "n": "Kobe",
@@ -128,7 +181,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "LeBron": {
       "n": "LeBron",
@@ -190,7 +254,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Durant": {
       "n": "Durant",
@@ -251,7 +326,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Wilt": {
       "n": "Wilt",
@@ -311,7 +397,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "West": {
       "n": "West",
@@ -372,7 +469,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Butler": {
       "n": "Butler",
@@ -434,7 +542,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Reggie": {
       "n": "Reggie",
@@ -495,7 +614,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Bird": {
       "n": "Bird",
@@ -556,7 +686,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Giannis": {
       "n": "Giannis",
@@ -617,7 +758,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "GRC",
+      "nationalities": [
+        "GRC",
+        "NGA"
+      ],
+      "birthCountry": "GRC",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_international_2026",
+        "giannis_country"
+      ]
     },
     "Malone": {
       "n": "Malone",
@@ -678,7 +830,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Hakeem": {
       "n": "Hakeem",
@@ -738,7 +901,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA",
+        "NGA"
+      ],
+      "birthCountry": "NGA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "hakeem_country",
+        "hakeem_usa"
+      ]
     },
     "Curry": {
       "n": "Curry",
@@ -798,7 +972,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Jordan": {
       "n": "Jordan",
@@ -859,7 +1044,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Pippen": {
       "n": "Pippen",
@@ -921,7 +1117,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Garnett": {
       "n": "Garnett",
@@ -982,7 +1189,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Shaq": {
       "n": "Shaq",
@@ -1042,7 +1260,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Magic": {
       "n": "Magic",
@@ -1103,7 +1332,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Harden": {
       "n": "Harden",
@@ -1164,7 +1404,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Klay": {
       "n": "Klay",
@@ -1225,7 +1476,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "PG13": {
       "n": "PG13",
@@ -1287,7 +1549,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "McGrady": {
       "n": "McGrady",
@@ -1348,7 +1621,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Duncan": {
       "n": "Duncan",
@@ -1409,7 +1693,16 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": "VIR",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "duncan_usa"
+      ]
     },
     "Robinson": {
       "n": "Robinson",
@@ -1470,7 +1763,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Oscar": {
       "n": "Oscar",
@@ -1531,7 +1835,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Ray Allen": {
       "n": "Ray Allen",
@@ -1592,7 +1907,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Kawhi": {
       "n": "Kawhi",
@@ -1654,7 +1980,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Dirk": {
       "n": "Dirk",
@@ -1715,7 +2052,16 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "DEU",
+      "nationalities": [
+        "DEU"
+      ],
+      "birthCountry": "DEU",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_europe_alltime"
+      ]
     },
     "Kareem": {
       "n": "Kareem",
@@ -1775,7 +2121,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Payton": {
       "n": "Payton",
@@ -1836,7 +2193,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Dwyane Wade": {
       "n": "Dwyane Wade",
@@ -1898,7 +2266,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Dr J": {
       "n": "Dr J",
@@ -1959,7 +2338,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Tatum": {
       "n": "Tatum",
@@ -2020,7 +2410,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "AD": {
       "n": "AD",
@@ -2081,7 +2482,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Russell": {
       "n": "Russell",
@@ -2141,7 +2553,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Jokic": {
       "n": "Jokic",
@@ -2201,7 +2624,16 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "SRB",
+      "nationalities": [
+        "SRB"
+      ],
+      "birthCountry": "SRB",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_international_2026"
+      ]
     },
     "Love": {
       "n": "Love",
@@ -2262,7 +2694,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.2人工估计保持"
+      "ratingBasis": "v0.2人工估计保持",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Carmelo Anthony": {
       "n": "Carmelo Anthony",
@@ -2323,7 +2766,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Nate Archibald": {
       "n": "Nate Archibald",
@@ -2383,7 +2837,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Paul Arizin": {
       "n": "Paul Arizin",
@@ -2443,7 +2908,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Charles Barkley": {
       "n": "Charles Barkley",
@@ -2503,7 +2979,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Rick Barry": {
       "n": "Rick Barry",
@@ -2563,7 +3050,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Elgin Baylor": {
       "n": "Elgin Baylor",
@@ -2624,7 +3122,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Dave Bing": {
       "n": "Dave Bing",
@@ -2685,7 +3194,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Bob Cousy": {
       "n": "Bob Cousy",
@@ -2745,7 +3265,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Dave Cowens": {
       "n": "Dave Cowens",
@@ -2805,7 +3336,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Billy Cunningham": {
       "n": "Billy Cunningham",
@@ -2866,7 +3408,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Dave DeBusschere": {
       "n": "Dave DeBusschere",
@@ -2926,7 +3479,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Clyde Drexler": {
       "n": "Clyde Drexler",
@@ -2987,7 +3551,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Patrick Ewing": {
       "n": "Patrick Ewing",
@@ -3047,7 +3622,17 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": "JAM",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "ewing_usa",
+        "ewing_fiba"
+      ]
     },
     "Walt Frazier": {
       "n": "Walt Frazier",
@@ -3107,7 +3692,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "George Gervin": {
       "n": "George Gervin",
@@ -3168,7 +3764,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Hal Greer": {
       "n": "Hal Greer",
@@ -3229,7 +3836,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "John Havlicek": {
       "n": "John Havlicek",
@@ -3290,7 +3908,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Elvin Hayes": {
       "n": "Elvin Hayes",
@@ -3351,7 +3980,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Allen Iverson": {
       "n": "Allen Iverson",
@@ -3412,7 +4052,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Sam Jones": {
       "n": "Sam Jones",
@@ -3473,7 +4124,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Jason Kidd": {
       "n": "Jason Kidd",
@@ -3533,7 +4195,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Damian Lillard": {
       "n": "Damian Lillard",
@@ -3593,7 +4266,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Jerry Lucas": {
       "n": "Jerry Lucas",
@@ -3654,7 +4338,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Moses Malone": {
       "n": "Moses Malone",
@@ -3714,7 +4409,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Pete Maravich": {
       "n": "Pete Maravich",
@@ -3775,7 +4481,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Bob McAdoo": {
       "n": "Bob McAdoo",
@@ -3836,7 +4553,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Kevin McHale": {
       "n": "Kevin McHale",
@@ -3897,7 +4625,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "George Mikan": {
       "n": "George Mikan",
@@ -3957,7 +4696,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Earl Monroe": {
       "n": "Earl Monroe",
@@ -4018,7 +4768,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Steve Nash": {
       "n": "Steve Nash",
@@ -4078,7 +4839,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "CAN",
+      "nationalities": [
+        "CAN",
+        "ZAF"
+      ],
+      "birthCountry": "ZAF",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nash_fiba",
+        "nash_nationality"
+      ]
     },
     "Robert Parish": {
       "n": "Robert Parish",
@@ -4138,7 +4910,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Bob Pettit": {
       "n": "Bob Pettit",
@@ -4199,7 +4982,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Paul Pierce": {
       "n": "Paul Pierce",
@@ -4259,7 +5053,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Willis Reed": {
       "n": "Willis Reed",
@@ -4319,7 +5124,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Dennis Rodman": {
       "n": "Dennis Rodman",
@@ -4380,7 +5196,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Dolph Schayes": {
       "n": "Dolph Schayes",
@@ -4441,7 +5268,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Bill Sharman": {
       "n": "Bill Sharman",
@@ -4502,7 +5340,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "John Stockton": {
       "n": "John Stockton",
@@ -4562,7 +5411,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Isiah Thomas": {
       "n": "Isiah Thomas",
@@ -4622,7 +5482,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Nate Thurmond": {
       "n": "Nate Thurmond",
@@ -4682,7 +5553,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Wes Unseld": {
       "n": "Wes Unseld",
@@ -4742,7 +5624,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Bill Walton": {
       "n": "Bill Walton",
@@ -4802,7 +5695,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Russell Westbrook": {
       "n": "Russell Westbrook",
@@ -4862,7 +5766,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Lenny Wilkens": {
       "n": "Lenny Wilkens",
@@ -4922,7 +5837,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "Dominique Wilkins": {
       "n": "Dominique Wilkins",
@@ -4983,7 +5909,17 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": "FRA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "wilkins_origin",
+        "usa_player_directory"
+      ]
     },
     "James Worthy": {
       "n": "James Worthy",
@@ -5044,7 +5980,18 @@
         "nba75",
         "allnba"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "horace_grant": {
       "n": "horace_grant",
@@ -5105,7 +6052,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "toni_kukoc": {
       "n": "toni_kukoc",
@@ -5166,7 +6124,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "HRV",
+      "nationalities": [
+        "HRV"
+      ],
+      "birthCountry": "HRV",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_europe_history",
+        "fiba_hall",
+        "kukoc_fiba"
+      ]
     },
     "ron_harper": {
       "n": "ron_harper",
@@ -5227,7 +6196,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "steve_kerr": {
       "n": "steve_kerr",
@@ -5288,7 +6268,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": "LBN",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "usa_player_directory",
+        "kerr_usa"
+      ]
     },
     "luc_longley": {
       "n": "luc_longley",
@@ -5348,7 +6339,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "AUS",
+      "nationalities": [
+        "AUS"
+      ],
+      "birthCountry": "AUS",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "fiba_hall",
+        "longley_fiba"
+      ]
     },
     "jeff_hornacek": {
       "n": "jeff_hornacek",
@@ -5409,7 +6411,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "bryon_russell": {
       "n": "bryon_russell",
@@ -5469,7 +6482,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "greg_ostertag": {
       "n": "greg_ostertag",
@@ -5529,7 +6553,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "kenny_smith": {
       "n": "kenny_smith",
@@ -5589,7 +6624,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "sam_cassell": {
       "n": "sam_cassell",
@@ -5649,7 +6695,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "robert_horry": {
       "n": "robert_horry",
@@ -5710,7 +6767,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "mario_elie": {
       "n": "mario_elie",
@@ -5771,7 +6839,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "otis_thorpe": {
       "n": "otis_thorpe",
@@ -5832,7 +6911,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "john_starks": {
       "n": "john_starks",
@@ -5892,7 +6982,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "anthony_mason": {
       "n": "anthony_mason",
@@ -5953,7 +7054,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "charles_oakley": {
       "n": "charles_oakley",
@@ -6014,7 +7126,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "shawn_kemp": {
       "n": "shawn_kemp",
@@ -6074,7 +7197,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "detlef_schrempf": {
       "n": "detlef_schrempf",
@@ -6135,7 +7269,17 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "DEU",
+      "nationalities": [
+        "DEU"
+      ],
+      "birthCountry": "DEU",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_europe_history",
+        "schrempf_fiba"
+      ]
     },
     "hersey_hawkins": {
       "n": "hersey_hawkins",
@@ -6195,7 +7339,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "nate_mcmillan": {
       "n": "nate_mcmillan",
@@ -6256,7 +7411,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "tony_parker": {
       "n": "tony_parker",
@@ -6316,7 +7482,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "FRA",
+      "nationalities": [
+        "FRA",
+        "BEL",
+        "USA"
+      ],
+      "birthCountry": "BEL",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "parker_fiba"
+      ]
     },
     "manu_ginobili": {
       "n": "manu_ginobili",
@@ -6377,7 +7554,19 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "ARG",
+      "nationalities": [
+        "ARG",
+        "ITA"
+      ],
+      "birthCountry": "ARG",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "fiba_hall",
+        "ginobili_nationality"
+      ]
     },
     "bruce_bowen": {
       "n": "bruce_bowen",
@@ -6437,7 +7626,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "avery_johnson": {
       "n": "avery_johnson",
@@ -6497,7 +7697,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "derek_fisher": {
       "n": "derek_fisher",
@@ -6557,7 +7768,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "rick_fox": {
       "n": "rick_fox",
@@ -6617,7 +7839,16 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "CAN",
+      "nationalities": [
+        "CAN"
+      ],
+      "birthCountry": "CAN",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "rick_fox_fiba"
+      ]
     },
     "lamar_odom": {
       "n": "lamar_odom",
@@ -6678,7 +7909,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "pau_gasol": {
       "n": "pau_gasol",
@@ -6739,7 +7981,16 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "ESP",
+      "nationalities": [
+        "ESP"
+      ],
+      "birthCountry": "ESP",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_europe_alltime"
+      ]
     },
     "chauncey_billups": {
       "n": "chauncey_billups",
@@ -6799,7 +8050,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "richard_hamilton": {
       "n": "richard_hamilton",
@@ -6859,7 +8121,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "tayshaun_prince": {
       "n": "tayshaun_prince",
@@ -6919,7 +8192,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "rasheed_wallace": {
       "n": "rasheed_wallace",
@@ -6980,7 +8264,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "ben_wallace": {
       "n": "ben_wallace",
@@ -7040,7 +8335,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "rajon_rondo": {
       "n": "rajon_rondo",
@@ -7100,7 +8406,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "kendrick_perkins": {
       "n": "kendrick_perkins",
@@ -7160,7 +8477,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "james_posey": {
       "n": "james_posey",
@@ -7220,7 +8548,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "shawn_marion": {
       "n": "shawn_marion",
@@ -7281,7 +8620,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "amare_stoudemire": {
       "n": "amare_stoudemire",
@@ -7342,7 +8692,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "raja_bell": {
       "n": "raja_bell",
@@ -7403,7 +8764,16 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "VIR",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": "VIR",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "bell_fiba"
+      ]
     },
     "boris_diaw": {
       "n": "boris_diaw",
@@ -7464,7 +8834,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "FRA",
+      "nationalities": [
+        "FRA"
+      ],
+      "birthCountry": "FRA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_europe_history",
+        "fiba_hall",
+        "diaw_fiba"
+      ]
     },
     "shane_battier": {
       "n": "shane_battier",
@@ -7525,7 +8906,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "mario_chalmers": {
       "n": "mario_chalmers",
@@ -7585,7 +8977,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "chris_andersen": {
       "n": "chris_andersen",
@@ -7645,7 +9048,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "tristan_thompson": {
       "n": "tristan_thompson",
@@ -7706,7 +9120,17 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "CAN",
+      "nationalities": [
+        "CAN"
+      ],
+      "birthCountry": "CAN",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_international_2020",
+        "thompson_fiba"
+      ]
     },
     "jr_smith": {
       "n": "jr_smith",
@@ -7767,7 +9191,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "iman_shumpert": {
       "n": "iman_shumpert",
@@ -7828,7 +9263,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "andre_iguodala": {
       "n": "andre_iguodala",
@@ -7889,7 +9335,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "andrew_bogut": {
       "n": "andrew_bogut",
@@ -7949,7 +9406,17 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "AUS",
+      "nationalities": [
+        "AUS"
+      ],
+      "birthCountry": "AUS",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "fiba_hall"
+      ]
     },
     "shaun_livingston": {
       "n": "shaun_livingston",
@@ -8010,7 +9477,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "draymond_green": {
       "n": "draymond_green",
@@ -8071,7 +9549,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "kevon_looney": {
       "n": "kevon_looney",
@@ -8131,7 +9620,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "andrew_wiggins": {
       "n": "andrew_wiggins",
@@ -8192,7 +9692,16 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "CAN",
+      "nationalities": [
+        "CAN"
+      ],
+      "birthCountry": "CAN",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_international_2026"
+      ]
     },
     "danny_green": {
       "n": "danny_green",
@@ -8253,7 +9762,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "tiago_splitter": {
       "n": "tiago_splitter",
@@ -8313,7 +9833,19 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "BRA",
+      "nationalities": [
+        "BRA",
+        "ESP"
+      ],
+      "birthCountry": "BRA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "fiba_hall",
+        "splitter_fiba"
+      ]
     },
     "kyle_lowry": {
       "n": "kyle_lowry",
@@ -8373,7 +9905,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "fred_vanvleet": {
       "n": "fred_vanvleet",
@@ -8434,7 +9977,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "marc_gasol": {
       "n": "marc_gasol",
@@ -8494,7 +10048,16 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "ESP",
+      "nationalities": [
+        "ESP"
+      ],
+      "birthCountry": "ESP",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_europe_history"
+      ]
     },
     "serge_ibaka": {
       "n": "serge_ibaka",
@@ -8555,7 +10118,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "ESP",
+      "nationalities": [
+        "ESP",
+        "COG"
+      ],
+      "birthCountry": "COG",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "ibaka_fiba",
+        "ibaka_origin"
+      ]
     },
     "jrue_holiday": {
       "n": "jrue_holiday",
@@ -8616,7 +10190,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "khris_middleton": {
       "n": "khris_middleton",
@@ -8677,7 +10262,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "brook_lopez": {
       "n": "brook_lopez",
@@ -8737,7 +10333,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "pj_tucker": {
       "n": "pj_tucker",
@@ -8798,7 +10405,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "aaron_gordon": {
       "n": "aaron_gordon",
@@ -8859,7 +10477,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "kentavious_caldwell_pope": {
       "n": "kentavious_caldwell_pope",
@@ -8920,7 +10549,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "bruce_brown": {
       "n": "bruce_brown",
@@ -8981,7 +10621,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "michael_porter_jr": {
       "n": "michael_porter_jr",
@@ -9042,7 +10693,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "derrick_white": {
       "n": "derrick_white",
@@ -9103,7 +10765,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "al_horford": {
       "n": "al_horford",
@@ -9164,7 +10837,17 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "DOM",
+      "nationalities": [
+        "DOM"
+      ],
+      "birthCountry": "DOM",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_international_2026",
+        "horford_fiba"
+      ]
     },
     "kristaps_porzingis": {
       "n": "kristaps_porzingis",
@@ -9225,7 +10908,16 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "LVA",
+      "nationalities": [
+        "LVA"
+      ],
+      "birthCountry": "LVA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_international_2026"
+      ]
     },
     "payton_pritchard": {
       "n": "payton_pritchard",
@@ -9285,7 +10977,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "alex_caruso": {
       "n": "alex_caruso",
@@ -9346,7 +11049,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "luguentz_dort": {
       "n": "luguentz_dort",
@@ -9407,7 +11121,16 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "CAN",
+      "nationalities": [
+        "CAN"
+      ],
+      "birthCountry": "CAN",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_international_2026"
+      ]
     },
     "isaiah_hartenstein": {
       "n": "isaiah_hartenstein",
@@ -9467,7 +11190,17 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "DEU",
+      "nationalities": [
+        "DEU",
+        "USA"
+      ],
+      "birthCountry": "USA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "hartenstein_fiba"
+      ]
     },
     "cason_wallace": {
       "n": "cason_wallace",
@@ -9528,7 +11261,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "og_anunoby": {
       "n": "og_anunoby",
@@ -9589,7 +11333,17 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "GBR",
+      "nationalities": [
+        "GBR"
+      ],
+      "birthCountry": "GBR",
+      "countryBasis": "profile_affiliation",
+      "countrySourceRefs": [
+        "nba_international_2026",
+        "og_country"
+      ]
     },
     "mikal_bridges": {
       "n": "mikal_bridges",
@@ -9650,7 +11404,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "josh_hart": {
       "n": "josh_hart",
@@ -9711,7 +11476,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "mitchell_robinson": {
       "n": "mitchell_robinson",
@@ -9771,7 +11547,18 @@
         "team_history",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "shai_gilgeous_alexander": {
       "n": "shai_gilgeous_alexander",
@@ -9832,7 +11619,16 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "CAN",
+      "nationalities": [
+        "CAN"
+      ],
+      "birthCountry": "CAN",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_international_2026"
+      ]
     },
     "victor_wembanyama": {
       "n": "victor_wembanyama",
@@ -9893,7 +11689,16 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "FRA",
+      "nationalities": [
+        "FRA"
+      ],
+      "birthCountry": "FRA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_international_2026"
+      ]
     },
     "luka_doncic": {
       "n": "luka_doncic",
@@ -9954,7 +11759,16 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "SVN",
+      "nationalities": [
+        "SVN"
+      ],
+      "birthCountry": "SVN",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_international_2026"
+      ]
     },
     "cade_cunningham": {
       "n": "cade_cunningham",
@@ -10015,7 +11829,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "jaylen_brown": {
       "n": "jaylen_brown",
@@ -10076,7 +11901,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "donovan_mitchell": {
       "n": "donovan_mitchell",
@@ -10137,7 +11973,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "jalen_brunson": {
       "n": "jalen_brunson",
@@ -10197,7 +12044,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "tyrese_maxey": {
       "n": "tyrese_maxey",
@@ -10258,7 +12116,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "jamal_murray": {
       "n": "jamal_murray",
@@ -10319,7 +12188,16 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "CAN",
+      "nationalities": [
+        "CAN"
+      ],
+      "birthCountry": "CAN",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_international_2026"
+      ]
     },
     "jalen_johnson": {
       "n": "jalen_johnson",
@@ -10380,7 +12258,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "jalen_duren": {
       "n": "jalen_duren",
@@ -10440,7 +12329,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "chet_holmgren": {
       "n": "chet_holmgren",
@@ -10501,7 +12401,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "anthony_edwards": {
       "n": "anthony_edwards",
@@ -10562,7 +12473,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "tyrese_haliburton": {
       "n": "tyrese_haliburton",
@@ -10622,7 +12544,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "devin_booker": {
       "n": "devin_booker",
@@ -10683,7 +12616,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "karl_anthony_towns": {
       "n": "karl_anthony_towns",
@@ -10744,7 +12688,17 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "DOM",
+      "nationalities": [
+        "DOM",
+        "USA"
+      ],
+      "birthCountry": "USA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "towns_fiba"
+      ]
     },
     "joel_embiid": {
       "n": "joel_embiid",
@@ -10804,7 +12758,19 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA",
+        "CMR",
+        "FRA"
+      ],
+      "birthCountry": "CMR",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "embiid_usa",
+        "embiid_citizenship"
+      ]
     },
     "domantas_sabonis": {
       "n": "domantas_sabonis",
@@ -10864,7 +12830,19 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "LTU",
+      "nationalities": [
+        "LTU",
+        "USA"
+      ],
+      "birthCountry": "USA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "sabonis_origin",
+        "nba_international_2026",
+        "sabonis_fiba"
+      ]
     },
     "evan_mobley": {
       "n": "evan_mobley",
@@ -10925,7 +12903,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "jalen_williams": {
       "n": "jalen_williams",
@@ -10986,7 +12975,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "dwight_howard": {
       "n": "dwight_howard",
@@ -11046,7 +13046,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "vince_carter": {
       "n": "vince_carter",
@@ -11107,7 +13118,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "derrick_rose": {
       "n": "derrick_rose",
@@ -11167,7 +13189,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "yao_ming": {
       "n": "yao_ming",
@@ -11227,7 +13260,17 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "CHN",
+      "nationalities": [
+        "CHN"
+      ],
+      "birthCountry": "CHN",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "fiba_hall"
+      ]
     },
     "chris_bosh": {
       "n": "chris_bosh",
@@ -11288,7 +13331,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "chris_webber": {
       "n": "chris_webber",
@@ -11349,7 +13403,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "dikembe_mutombo": {
       "n": "dikembe_mutombo",
@@ -11409,7 +13474,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "COD",
+      "nationalities": [
+        "COD",
+        "USA"
+      ],
+      "birthCountry": "COD",
+      "countryBasis": "profile_affiliation",
+      "countrySourceRefs": [
+        "mutombo_origin",
+        "mutombo_usa"
+      ]
     },
     "blake_griffin": {
       "n": "blake_griffin",
@@ -11469,7 +13545,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "demar_derozan": {
       "n": "demar_derozan",
@@ -11530,7 +13617,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "kyrie_irving": {
       "n": "kyrie_irving",
@@ -11591,7 +13689,17 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA",
+        "AUS"
+      ],
+      "birthCountry": "AUS",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "kyrie_usa"
+      ]
     },
     "lamarcus_aldridge": {
       "n": "lamarcus_aldridge",
@@ -11652,7 +13760,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "rudy_gobert": {
       "n": "rudy_gobert",
@@ -11712,7 +13831,16 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "FRA",
+      "nationalities": [
+        "FRA"
+      ],
+      "birthCountry": "FRA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_international_2026"
+      ]
     },
     "penny_hardaway": {
       "n": "penny_hardaway",
@@ -11773,7 +13901,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "grant_hill": {
       "n": "grant_hill",
@@ -11834,7 +13973,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "chris_mullin": {
       "n": "chris_mullin",
@@ -11895,7 +14045,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "tim_hardaway": {
       "n": "tim_hardaway",
@@ -11955,7 +14116,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "mark_price": {
       "n": "mark_price",
@@ -12015,7 +14187,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "kevin_johnson": {
       "n": "kevin_johnson",
@@ -12075,7 +14258,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "mitch_richmond": {
       "n": "mitch_richmond",
@@ -12135,7 +14329,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "glen_rice": {
       "n": "glen_rice",
@@ -12195,7 +14400,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "brandon_roy": {
       "n": "brandon_roy",
@@ -12256,7 +14472,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "gilbert_arenas": {
       "n": "gilbert_arenas",
@@ -12317,7 +14544,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "bam_adebayo": {
       "n": "bam_adebayo",
@@ -12378,7 +14616,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "pascal_siakam": {
       "n": "pascal_siakam",
@@ -12439,7 +14688,17 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "CMR",
+      "nationalities": [
+        "CMR"
+      ],
+      "birthCountry": "CMR",
+      "countryBasis": "profile_affiliation",
+      "countrySourceRefs": [
+        "nba_international_2026",
+        "siakam_fiba"
+      ]
     },
     "deaaron_fox": {
       "n": "deaaron_fox",
@@ -12499,7 +14758,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "ja_morant": {
       "n": "ja_morant",
@@ -12559,7 +14829,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "trae_young": {
       "n": "trae_young",
@@ -12619,7 +14900,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "zion_williamson": {
       "n": "zion_williamson",
@@ -12679,7 +14971,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "elton_brand": {
       "n": "elton_brand",
@@ -12740,7 +15043,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "zach_randolph": {
       "n": "zach_randolph",
@@ -12801,7 +15115,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "joe_johnson": {
       "n": "joe_johnson",
@@ -12862,7 +15187,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "lauri_markkanen": {
       "n": "lauri_markkanen",
@@ -12923,7 +15259,16 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "FIN",
+      "nationalities": [
+        "FIN"
+      ],
+      "birthCountry": "FIN",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "nba_international_2026"
+      ]
     },
     "brandon_ingram": {
       "n": "brandon_ingram",
@@ -12984,7 +15329,18 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     },
     "cooper_flagg": {
       "n": "cooper_flagg",
@@ -13045,7 +15401,19 @@
         "allnba",
         "curated"
       ],
-      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定"
+      "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_historic_profiles",
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     }
-  }
+  },
+  "countryNotice": "篮球归属按已知成年国家队优先，其次公开球员资料；国籍字段为已知信息，不保证护照完整；出生地仅录入已掌握记录。游戏分池不等同国际篮联正式资格认定。"
 }
