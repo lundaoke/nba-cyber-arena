@@ -7,7 +7,7 @@ import { validatePlan } from './coach.mjs';
 
 const MAX_RESPONSE = 1_000_000;
 const SECRETS = /^(?:seed|initialSeed|futureSeed|rng|prng|rngState|randomState|randomSeed|futureRandom|apiKey|apiKeyEnv|authorization|credentials?|token|secret|password|headersEnv)$/i;
-const COACH_FIELDS = ['eligibleOwnNames','playmakers','rules','reason','side','quarter','clock','score','ball','teamFouls','momentum','runs','timeoutsUsed','ownRoster','opponentRoster','ownStats','opponentStats','ownEnergy','opponentEnergy','ownSeconds','opponentSeconds','lineups','recent'];
+const COACH_FIELDS = ['eligibleOwnNames','playmakers','rules','reason','side','quarter','clock','score','ball','teamFouls','momentum','runs','timeoutsUsed','ownRoster','opponentRoster','ownStats','opponentStats','ownEnergy','opponentEnergy','ownSeconds','opponentSeconds','lineups','recent','seriesHistory'];
 // Preserve public data while rejecting internal randomness and credentials.
 function publicData(value) {
  if (Array.isArray(value)) return value.map(publicData);

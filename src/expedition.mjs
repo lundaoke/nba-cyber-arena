@@ -193,7 +193,7 @@ const PLAYER_EVENTS=[
  {id:'bigbird',player:'Bird',name:'大鸟时刻',description:'中远投与传球临时加强。',chance:.28,patch:{r:[0,7,7,1],pass:4}},
  {id:'diesel',player:'Shaq',name:'禁区统治',description:'篮下、低位、篮板和身体对抗加强；罚球不额外变强。',chance:.28,patch:{r:[7,0,0,8],d:[0,5,5,0],reb:5,draw:4}},
  {id:'fundamental',player:'Duncan',name:'稳如磐石',description:'内线防守、篮板和低位基本功加强。',chance:.28,patch:{r:[2,3,0,4],d:[0,6,7,2],reb:5}},
- {id:'hundred',player:'Wilt',name:'百分先生',description:'篮下、低位与耐力临时加强，挑战个人得分极限。',chance:.28,patch:{r:[8,2,0,6],reb:4,stam:8}},
+ {id:'hundred',player:'Wilt',name:'百分先生',description:'篮下和低位临时加强，本场开局体力恢复至100%、耐力满格，挑战个人得分极限。',chance:.28,patch:{r:[8,2,0,6],reb:4}},
  {id:'rings',player:'Russell',name:'指环王的防线',description:'协防、护筐、篮板及防守判断加强。',chance:.28,patch:{d:[3,7,8,5],reb:7}},
  {id:'mamba',player:'Kobe',name:'曼巴时刻',description:'上场失利后的中远投、突破与控球加强。',condition:'loss',chance:.50,patch:{r:[5,8,5,3],handle:4,draw:4}},
  {id:'splash',player:'Curry',name:'三分雨',description:'外线投射、控球和投篮倾向加强，仍由引擎决定命中。',chance:.28,patch:{r:[0,3,10,0],handle:3,w:[0,0,8,0]}},
@@ -217,6 +217,7 @@ function patchEvent(a,event){
   if(Array.isArray(delta)){p[key]=p[key].map((v,i)=>v+delta[i]);}
   else p[key]=Math.min(110,p[key]+delta);
  }
+ if(event.id==='hundred')p.stam=100;
  return p;
 }
 function regularRound(s){return s.route.slice(0,s.round+1).filter(r=>!r.hidden).length}
@@ -330,7 +331,7 @@ function conclude(s,won,stage){
 }
 export function expeditionView(s){
  const own=s.roster.map(id=>publicCard(s.pool[id])),op=s.opponent,pairs=mirrorPairs(s);
- for(const p of own)p.openingEnergy=openingEnergy(s.matches,p,0,s.restBoost);
+ const ev=new Set(activeEvents(s).map(e=>e.id));for(const p of own){p.openingEnergy=openingEnergy(s.matches,p,0,s.restBoost);if(ev.has('flu')&&p.id==='Jordan')p.openingEnergy=Math.min(65,p.openingEnergy);if(ev.has('hundred')&&p.id==='Wilt')p.openingEnergy=100;}
  if(s.phase==='ready')for(const p of own){const pair=pairs.find(x=>x.ownId===p.id);if(pair)p.mirrorRole=pair.trueSide===0?'real':'clone'}
  return {revision:s.revision,phase:s.phase,seed:s.seed,engineVersion:s.engineVersion,difficulty:s.difficulty,round:s.round+1,
   route:s.route.map((r,i)=>({index:i+1,kind:r.kind,label:r.hidden&&i>s.round?'隐藏挑战':r.kind==='boss'?s.bosses[r.bossId].name:r.season+' 最佳'+['','一','二','三'][r.tier]+'阵',hidden:!!r.hidden})),
@@ -426,7 +427,7 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
   insist(s.phase==='ready','当前无法开赛');const op=s.opponent,pairs=mirrorPairs(s),teams=mirrorGame(s,[battleRoster(s),op.players],pairs);assertMatch(...teams,op.kind==='easter',lateMirror(s));
   const gameSeed=Math.floor(random(s)*0xffffffff)+1;
   const eventIds=new Set(activeEvents(s).map(e=>e.id));
-  const initialEnergyByPlayer=Object.fromEntries(teams.flatMap((t,side)=>t.map(p=>{const energy=side?100:openingEnergy(s.matches,p,0,s.restBoost);return [p.n,side===0&&eventIds.has('flu')&&identity(p)===identity(s.pool.Jordan)?Math.min(65,energy):energy]})));
+  const initialEnergyByPlayer=Object.fromEntries(teams.flatMap((t,side)=>t.map(p=>{const energy=side?100:openingEnergy(s.matches,p,0,s.restBoost);return [p.n,side===0&&eventIds.has('flu')&&identity(p)===identity(s.pool.Jordan)?Math.min(65,energy):side===0&&eventIds.has('hundred')&&identity(p)===identity(s.pool.Wilt)?100:energy]})));
   const result=await runner({teams,seed:gameSeed,rules:s.rules,initialEnergyByPlayer,coaches:[matchCoach(s,0,s.style,'normal'),matchCoach(s,1,op.style,s.difficulty)]});
   insist(result?.winner===0||result?.winner===1,'比赛未正常结束');
   const teamStats=summarize(result);
@@ -456,3 +457,13 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
  s.revision++;return s;
 }
 export const historicalCatalog=()=>historical.teams.map(({members,reserves,...t})=>({...t,rosterSize:members.length}));
+
+/** Standalone historical-team entry point. Standard duels never permit duplicate identities. */
+export function historicalDuelRosters(ids,stock=database.players){
+ insist(Array.isArray(ids)&&ids.length===2&&ids[0]!==ids[1],'请选择两支不同历史球队');
+ const pool=makePool(stock),bosses=ids.map(id=>bossById[id]);
+ insist(bosses.every(b=>b&&b.kind!=='easter'),'请选择历史球队或梦之队，隐藏彩蛋仅限征途');
+ const teams=bosses.map(b=>b.members.map(id=>historicalCard(pool[id],b)));
+ assertMatch(...teams);
+ return {teams,names:bosses.map(b=>b.name),ids:[...ids]};
+}

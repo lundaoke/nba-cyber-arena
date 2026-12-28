@@ -14,12 +14,21 @@
       <div class="hero"><div class="hero-copy"><div class="eyebrow">HISTORICAL ALL-STAR SHOWDOWN</div><h2>你的球队，<br>你的篮球王朝<span>。</span></h2><p>跨时代球员同场竞技。真人、内置教练或任意已配置的 LLM 组队，战术交给教练，胜负交给比赛引擎。</p><div class="hero-tags"><span>独立教练</span><span>可追溯随机种子</span><span>多人循环赛</span></div></div><div class="court-art" aria-hidden="true"><div class="court-center"></div><div class="court-basket"></div><div class="court-line"></div><div class="court-text"><b id="pool-count">—</b><span>球员资料库</span></div></div></div>
       <div class="grid-lobby"><section class="panel"><div class="panel-title"><div><div class="eyebrow">MATCH CONFIGURATION</div><h3>选择赛制</h3></div><span class="tag">必填</span></div>
       <label>球队数量<select id="team-count"><option value="2">2 队 · 单场对抗</option><option value="3">3 队 · 循环赛</option><option value="4">4 队 · 循环赛</option></select></label>
+      <label>对抗赛制（仅两队）<select id="series-best-of"><option value="0">常规单场 / 循环赛</option><option value="3">三局两胜</option><option value="5">五局三胜</option><option value="7">七局四胜</option></select></label>
+      <label id="series-pause-wrap" class="check" hidden><input id="pause-between" type="checkbox" checked> 系列赛每场结束后暂停</label>
       <label>每对球队交锋次数<select id="rounds"><option value="1">1 场 · 单循环</option><option value="2">2 场 · 双循环</option><option value="3">3 场 · 三循环</option></select></label><label>每队人数<select id="roster-size"><option value="5">5 · 仅首发</option><option value="8">8 · 短轮换</option><option value="10" selected>10 · 首发 + 替补</option><option value="12">12 · 完整阵容</option></select></label>
-      <label>选秀模式<select id="draft-mode"><option value="snake">蛇形选秀</option><option value="alternate">顺序轮流选</option><option value="grouped">分组选秀（交替批量选）</option><option value="budget">价值分预算选秀</option></select></label>
-      <label id="budget-wrap" hidden>每队价值分上限<input id="budget" type="number" min="2.5" max="120" step=".5" value="40"></label>
+      <label>选秀模式<select id="draft-mode"><option value="snake">蛇形选秀</option><option value="alternate">顺序轮流选</option><option value="grouped">分组选秀（交替批量选）</option><option value="budget">价值分预算选秀</option><option value="auction">竞价拍卖选秀</option></select></label>
+      <label id="draft-time-label">每次限时选人<select id="draft-seconds"><option value="0">不限时</option><option value="15">15 秒</option><option value="30">30 秒</option><option value="60">60 秒</option></select></label>
+      <label id="budget-wrap" hidden>每队预算分上限<input id="budget" type="number" min="2.5" max="120" step=".5" value="40"></label>
       <label class="check"><input id="conquest-mode" type="checkbox"> 夺将赛制</label><p class="muted">每场胜方可夺取败方一名球员并释放一人，败方从自由球员补齐阵容（跨时代转会允许）。</p><label>球员池预设<select id="country-preset"><option value="all">自定义球员池（默认全球）</option><option value="usa-world">美国队 vs 国际队（两队）</option></select></label><p class="muted" id="country-notice"></p><label>全局选秀年代<select id="decade"><option value="">所有时代</option></select></label>
       <p class="muted" id="mode-desc">每轮反转球队顺序，降低签位优势。</p>
       </section><section class="panel"><div class="panel-title"><div><div class="eyebrow">TEAM COACHES</div><h3>安排教练</h3></div><span class="tag">真人 / AI</span></div><div id="seat-list"></div><p class="muted">API 或本地模型请先配置 config/models.json；ChatGPT 订阅可通过下方授权接入。每支球队可使用独立模型或内置 NPC，并可分别设置不同年代、美国或国际球员池。国际池不限年代。</p></section></div>
+      <section class="panel" id="historical-panel">
+        <div class="panel-title"><div><h3>经典阵容对决</h3><p class="muted">直接选择两支经典或幻想阵容，无需选秀。沿用上方前两队教练与对抗赛制设置。</p></div><span class="tag">历史 / 幻想</span></div>
+        <div class="coach-grid"><label>第一支阵容<select id="historical-a"></select></label><label>第二支阵容<select id="historical-b"></select></label></div>
+        <p id="historical-preview" class="muted" role="status">正在读取可用阵容…</p>
+        <button id="historical-create" class="primary" type="button" disabled>进入阵容对决</button>
+      </section>
       <section class="panel" aria-labelledby="rules-title">
         <div class="panel-title"><div><div class="eyebrow">OFFICIATING</div><h3 id="rules-title">对抗与判罚</h3></div><span class="tag">开始选秀后锁定</span></div>
         <fieldset id="rules-controls" aria-labelledby="rules-title">
@@ -52,7 +61,13 @@
     <section id="draft" hidden>
       <div class="section-head"><div><div class="eyebrow">DRAFT ROOM</div><h2>球员选秀室</h2><p id="draft-status" class="muted"></p></div><button class="secondary" id="new-draft">新建赛事</button></div>
       <p id="draft-rules" class="rules-summary"></p>
+      <p id="draft-timer" class="muted" role="status" hidden></p>
       <div class="progress"><div id="draft-progress"></div></div><div id="rosters" class="roster-grid"></div>
+      <section class="panel" id="auction-panel" hidden>
+        <div class="panel-title"><div><h3 id="auction-title">竞价拍卖</h3><p class="muted" id="auction-status" role="status"></p></div><span class="tag">公平竞价</span></div>
+        <div id="auction-player"></div>
+        <form id="auction-form" hidden><div class="inline"><label>出价（预算分）<input id="auction-amount" name="amount" type="number" min="0.5" step=".5" required></label><button type="submit" class="primary" id="auction-bid">确认出价</button><button id="auction-pass" type="button" class="secondary">放弃本轮竞价</button></div><p id="auction-limits" class="muted"></p></form>
+      </section>
       <section id="scout-recommend" class="panel scout-recommend" hidden>
         <div class="panel-title"><div><h3 id="recommend-title">本队推荐</h3><p class="muted">根据全部合法候选、阵容缺口和专项能力推荐，不受下方筛选影响，不替你自动选人。</p></div><button id="toggle-recommend" class="secondary" type="button" aria-expanded="true" aria-controls="recommend-list">收起推荐</button></div>
         <div id="recommend-list" class="recommend-list"></div>
@@ -79,11 +94,15 @@
        <p class="muted">原球队保护三人，新球队自由选人后从每支旧队夺取一人；先被夺的球队优先补员，最后新队补员。全部完成后才更新阵容。</p>
        <form id="expansion-start" class="coach-form"><div class="coach-grid"><label>新球队名称<input name="name" maxlength="30" required></label><label>新队教练<select name="coach"></select></label><label>扩军后每队人数<select name="target"></select></label><label>新队自由选人数<input name="freeCount" type="number" step="1" min="0"></label></div><button type="submit" class="secondary">开始扩军</button></form>
        <div id="expansion-choice"></div><div id="expansion-history"></div>
+      </section><section id="trade-panel" class="panel" hidden>
+        <div class="panel-title"><div><h3>开赛前球员交易</h3><p class="muted">真人发起一换一交易，系统在双方约束下原子校验。对手为真人需双方同意；内置 NPC 按等价条件审批。</p></div><span class="tag">双方同意</span></div>
+        <form id="trade-form"><div class="coach-grid"><label>发起球队<select name="from" id="trade-from"></select></label><label>送出球员<select name="offerId" id="trade-offer"></select></label><label>换入对方球员<select name="requestId" id="trade-request"></select></label></div><label class="check"><input type="checkbox" id="trade-confirm" required> <span id="trade-confirm-caption">双方真人教练已同意这笔交换</span></label><button type="submit" class="secondary">确认交易</button></form><p id="trade-result" class="muted" role="status"></p>
       </section><div id="start-panel" class="panel" hidden><div class="section-head"><div><h3>阵容就绪</h3><p class="muted">系统按队伍两两对抗生成赛程。真人可在教练决策节点调整轮换和战术。</p></div></div><div class="inline"><label>比赛随机种子<input id="seed" type="number" value="12345" min="1" max="4294967295"></label><label class="check"><input id="manual" type="checkbox" checked> 真人执教节点暂停（可手动确定战术）</label><button id="start" class="primary">开始比赛 →</button></div></div>
     </section>
     <section id="game" hidden>
       <div class="section-head"><div><div class="eyebrow">GAME CENTER</div><h2>比赛中心</h2><p id="game-status" class="muted"></p></div><button class="secondary" id="restart">新建赛事</button></div>
       <p id="game-rules-summary" class="rules-summary"></p>
+      <section class="panel" id="series-panel" hidden><div class="panel-title"><div><h3 id="series-title">系列赛</h3><p id="series-progress" class="muted" role="status"></p></div></div><button id="series-next" class="primary" type="button" hidden>继续系列赛 →</button><div id="series-mvp"></div></section>
       <div id="live"></div>
       <details id="live-recent" hidden><summary>最近回合与战术</summary><ol id="live-plays" class="history"></ol></details>
       <div id="coach-requests"></div><div id="conquest"></div><div id="transfers"></div>
@@ -92,7 +111,7 @@
     </section>
       <section class="panel" id="interview-panel" hidden><div class="panel-title"><div><h3>教练采访</h3><p class="muted">采访已配置的 LLM 教练，回答基于真实选秀、比赛记录，不影响比赛引擎或随机数。</p></div><span class="tag">独立只读</span></div><form id="interview-form" class="coach-form"><label>采访球队<select id="interview-team"></select></label><div class="interview-presets" id="interview-presets"><button type="button" data-question="这次选秀的选人思路是什么？">选人理由</button><button type="button" data-question="为什么刚才进行换人和阵容调整？">换人</button><button type="button" data-question="刚才为什么叫暂停，调整了什么战术？">暂停</button><button type="button" data-question="你是如何考虑进攻和防守对位的？">对位</button><button type="button" data-question="请复盘上半场的篮球战术和表现。">半场复盘</button><button type="button" data-question="请复盘本场比赛的战术、球员表现和胜负原因。">赛后复盘</button></div><label>自由提问（篮球相关）<input id="interview-question" maxlength="1000" placeholder="刚才为什么改变防守战术？" required></label><button type="submit" id="interview-send" class="secondary">采访教练</button></form><div id="interview-answer" hidden class="interview-answer" aria-live="polite"></div></section>
   </main><footer><span>NBA CYBER ARENA</span> 历史假想比赛 · 球员数据为模拟估计值，不代表官方能力评级。</footer>
-  <template id="seat-template"><div class="seat"><span class="seat-number">01</span><div class="seat-fields"><input class="seat-name" maxlength="30" aria-label="队伍名称"><select class="seat-type" aria-label="教练类型"><option value="human">真人教练</option><option value="npc-easy">NPC · 简单</option><option value="npc-normal">NPC · 普通</option><option value="npc-hard">NPC · 困难</option></select><select class="seat-pool" aria-label="球员池"><option value="all">全球球员池</option><option value="usa">美国队</option><option value="international">国际队 · 不限年代</option></select><select class="seat-era" aria-label="选秀时代"><option value="">跟随全局时代</option></select><select class="seat-style" aria-label="自动执教偏好"><option value="balanced">均衡战术</option><option value="space">外线空间</option><option value="post">低位进攻</option></select></div></div></template>
+  <template id="seat-template"><div class="seat"><span class="seat-number">01</span><div class="seat-fields"><input class="seat-name" maxlength="30" aria-label="队伍名称"><select class="seat-type" aria-label="教练类型"><option value="human">真人教练</option><option value="npc-easy">NPC · 简单</option><option value="npc-normal">NPC · 普通</option><option value="npc-hard">NPC · 困难</option></select><select class="seat-pool" aria-label="球员池"><option value="all">全球球员池</option><option value="usa">美国队</option><option value="international">国际队 · 不限年代</option></select><select class="seat-era" aria-label="选秀时代"><option value="">跟随全局时代</option></select><select class="seat-style" aria-label="自动执教偏好"><option value="balanced">均衡战术</option><option value="space">外线空间</option><option value="post">低位进攻</option><option value="defense">防守优先</option><option value="twin-towers">双塔阵容</option><option value="creator">组织核心驱动</option><option value="star">球星驱动</option></select></div></div></template>
   <dialog id="plan-welcome" aria-labelledby="plan-welcome-title"><div class="panel"><h3 id="plan-welcome-title">正在使用 ChatGPT 订阅</h3><p>本应用中符合条件的模型请求将使用你的 ChatGPT 订阅额度或积分。你可随时在 <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">ChatGPT 用量设置</a> 管理权限和用量。</p><form method="dialog"><button class="primary">知道了</button></form></div></dialog>
   <dialog id="scout-dialog" aria-labelledby="scout-dialog-title"><div class="scout-dialog-inner"><div class="panel-title"><h3 id="scout-dialog-title">球探资料</h3><form method="dialog"><button class="secondary" aria-label="关闭球探资料">关闭</button></form></div><div id="scout-dialog-body"></div></div></dialog>
   <dialog id="custom-player-dialog" aria-labelledby="custom-player-title">

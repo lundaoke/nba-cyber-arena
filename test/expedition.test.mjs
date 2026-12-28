@@ -151,3 +151,14 @@ test('late identity mirror uses distinct IDs, preserves legend roster, optional 
  for(let i=0;i<4;i++)assert.ok(Math.abs(Math.abs(c.r[i]/r.r[i]-1)-.05)<.012);
  assert.deepEqual(s.pool.Jordan,original);assert.equal(new Set(match.flat().map(p=>p.n)).size,match.flat().length);
 });
+test('Wilt event restores maximum opening energy and endurance without mutating player data',async()=>{
+ let found=false;
+ for(let seed=1;seed<=40&&!found;seed++){
+  let s=await draft(seed);const boss=s.route.find(row=>row.kind==='boss'&&s.bosses[row.bossId].members.includes('Wilt'));if(!boss)continue;
+  s.cards.summon=1;s=await act(s,'summon',{id:'Wilt',bossId:boss.bossId});
+  const event=expeditionView(s).activeEvents.find(e=>e.id==='hundred');if(!event)continue;let energy,actual;const base=structuredClone(s.pool.Wilt);
+  s=await act(s,'play',{}, {runner:async args=>{energy=args.initialEnergyByPlayer.Wilt;actual=args.teams[0].find(p=>p.n==='Wilt');return fake(0,1)(args)}});
+  assert.equal(energy,100);assert.equal(actual.stam,100);assert.deepEqual(s.pool.Wilt,base);found=true;
+ }
+ assert.ok(found);
+});

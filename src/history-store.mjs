@@ -3,6 +3,7 @@ import { closeSync, constants, existsSync, fstatSync, fsyncSync, linkSync, lstat
   mkdirSync, openSync, readFileSync, readdirSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { gameMvp } from './mode-awards.mjs';
 
 const UUID='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const UUID_PATTERN=new RegExp('^'+UUID+'$');
@@ -87,7 +88,7 @@ function projectRules(input){
 }
 function projectConfig(config={}){
  if(!recordObject(config))config={};
- const out={...scalarFields(config,['teamCount','rosterSize','mode','budget','rounds','conquest']),...projectRules(config.rules)};
+ const out={...scalarFields(config,['teamCount','rosterSize','mode','budget','rounds','seriesBestOf','conquest']),...projectRules(config.rules)};
  if(numbers(config.decades))out.decades=numbers(config.decades);
  if(numbers(config.groupCounts))out.groupCounts=numbers(config.groupCounts);
  // No model object, endpoint, model profile/account, key, credentials or raw
@@ -134,14 +135,14 @@ function makeRecord(input){
  if(new Set(teams.flatMap(t=>t.players.map(p=>p.n))).size!==teams[0].players.length+teams[1].players.length)throw Error('Duplicate player across historical teams');
  const result=projectResult(input.result,teams);
  const record={schemaVersion:SCHEMA_VERSION,id,sessionId:input.sessionId,matchIndex:input.matchIndex,playedAt:stamp.toISOString(),
-  teams,config:projectConfig(input.config),result};
+  teams,config:projectConfig(input.config),result,mvp:gameMvp({teams:teams.map(t=>t.players),result})};
  if(input.pair!==undefined)record.pair=pair(input.pair,'league pair');
  return record;
 }
 function historySummary(r){
  return {id:r.id,sessionId:r.sessionId,matchIndex:r.matchIndex,playedAt:r.playedAt,
   teams:r.teams.map(t=>({name:t.name,playerCount:t.players.length})),score:[...r.result.score],
-  winner:r.result.winner,version:r.result.version,seed:r.result.seed,mode:r.config.mode??null,
+  winner:r.result.winner,version:r.result.version,seed:r.result.seed,mode:r.config.mode??null,mvp:r.mvp??gameMvp({teams:r.teams.map(t=>t.players),result:r.result}),
   ...(r.pair?{pair:[...r.pair]}:{})};
 }
 const pathEqual=(a,b)=>process.platform==='win32'?a.toLowerCase()===b.toLowerCase():a===b;
