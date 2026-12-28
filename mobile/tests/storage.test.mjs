@@ -72,7 +72,7 @@ test('offline expedition rejects racing or stale commands and preserves replays 
   assert.equal(run.revision,1);
   assert.ok(!Object.hasOwn(run,'pool'));
   await assert.rejects(first.action(id,hire),{status:409});
-  for(let i=0;i<5;i++)run=await first.action(id,{revision:run.revision,type:'draft',id:run.offer[0].id});
+  while(run.phase==='draft')run=await first.action(id,{revision:run.revision,type:'draft',id:run.offer[0].id});
   assert.equal(run.phase,'ready');
   run=await first.action(id,{revision:run.revision,type:'play'});
   const game=await second.match(id,0);
@@ -92,8 +92,8 @@ async function startDraft(store){
   const run=await store.create({seed:42});
   return act(store,run,'hireCoach',{id:run.coachOffer.find(c=>c.id!=='grandma').id});
 }
-async function draftFive(store,run){
-  for(let i=0;i<5&&run.phase==='draft';i++)run=await act(store,run,'draft',{id:run.offer[0].id});
+async function draftRoster(store,run){
+  while(run.phase==='draft')run=await act(store,run,'draft',{id:run.offer[0].id});
   assert.equal(run.phase,'ready');
   return run;
 }
@@ -112,13 +112,13 @@ test('offline draft keeps the other two candidates and the single redraw budget 
   run=await act(reopened,run,'refreshOne',{id:run.offer[0].id});
   assert.ok(run.offer.every(p=>run.top15.includes(p.id)));
   assert.equal(run.singleRefreshes,start.refreshes-2);
-  const core=run.offer[0].id;const finished=await draftFive(store,run);
+  const core=run.offer[0].id;const finished=await draftRoster(store,run);
   assert.equal(finished.draftedStar,core);
 });
 
 test('offline live checkpoints survive restart, settle once and retain the entire replay after recruiting',async()=>{
   const db=memory(),first=createStores(db).expedition;
-  const ready=await draftFive(first,await startDraft(first));
+  const ready=await draftRoster(first,await startDraft(first));
   const {id}=ready;
   const expected=await expeditionAction(db.get('runs',id).state,{revision:ready.revision,type:'play'});
   let run=await act(first,ready,'liveStart');
@@ -153,9 +153,12 @@ test('offline live checkpoints survive restart, settle once and retain the entir
   assert.equal(run.postOffer.length,2);assert.ok(run.postCard);
   assert.deepEqual(await final.match(id,0),expected.matches[0]);
   const offer=run.postOffer,card=run.postCard;
-  run=await act(final,run,'refreshOne',{id:offer[1].id});
-  assert.deepEqual(run.postOffer.slice(0,1),offer.slice(0,1));
-  assert.notEqual(run.postOffer[1].id,offer[1].id);assert.equal(run.postCard,card);
+  assert.equal(run.singleRefreshes,Number(run.matches[0].winner===0));
+  if(run.singleRefreshes){
+   run=await act(final,run,'refreshOne',{id:offer[1].id});
+   assert.deepEqual(run.postOffer.slice(0,1),offer.slice(0,1));
+   assert.notEqual(run.postOffer[1].id,offer[1].id);assert.equal(run.postCard,card);
+  }else await assert.rejects(act(final,run,'refreshOne',{id:offer[1].id}),{status:409});
   const saved=await reopened.get(id);
   assert.equal(saved.singleRefreshes,0);
   await assert.rejects(act(reopened,saved,'refreshOne',{id:saved.postOffer[0].id}),{status:409});
@@ -181,7 +184,7 @@ test('legacy version-1 run resumes without redrafting and its old replay survive
   const loaded=await store.get(id);
   assert.deepEqual(loaded.offer,draft.offer);
   assert.deepEqual(db.get('runs',id),old,'reading a legacy run must not rewrite its state');
-  let run=await draftFive(store,loaded);
+  let run=await draftRoster(store,loaded);
   run=await act(store,run,'play');
   while(run.phase==='reward')run=await act(store,run,'reward',{card:run.reward[0]});
   const replay=await store.match(id,0);

@@ -3,7 +3,7 @@ export const HEART_LIMIT=3;
 export const heartMode=s=>s.heartMode===true;
 export const completedRegular=s=>s.matches.filter(m=>!m.hidden&&(heartMode(s)?m.seriesComplete:true));
 export const seriesGames=s=>s.matches.filter(m=>m.round===s.round+1&&!!m.hidden===!!s.route[s.round]?.hidden);
-export const regularGameNumber=s=>s.matches.filter(m=>!m.hidden).length+1;
+export const regularGameNumber=s=>s.matches.filter(m=>!m.hidden&&!m.warmup).length+1;
 export function seriesStatus(s){
  if(!heartMode(s))return null;
  const stage=s.route[s.round];

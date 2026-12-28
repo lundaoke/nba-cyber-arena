@@ -403,3 +403,6 @@ dialog::backdrop{background:#070c0de0}
 #exp-challenge-info[hidden]{display:none!important}
 #exp-challenge-info>summary{cursor:pointer;font-size:.85rem;color:var(--accent2);font-weight:600}
 @media(max-width:600px){.exp-head{gap:8px}.exp-head h1{font-size:19px;white-space:nowrap}.exp-head svg{width:30px;height:30px;flex:none}.exp-head-tools{gap:4px}.exp-head-tools a{font-size:12px}.exp-head-tools .app-help-trigger{font-size:12px;padding:5px 8px}}
+
+/* Visible candidate links and above-the-fold completion controls. */
+.pair-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;padding:5px 0;color:var(--text);overflow-wrap:anywhere}.pair-row span{color:#ffbd69}.pair-row strong{font-weight:600}.candidate-synergies>details{margin-top:6px}.reward-top,.review-actions{margin:8px 0 12px;flex-wrap:wrap}.reward-top button,.review-actions .primary{flex:1;min-width:0;white-space:normal}.reward-top strong{color:#a8d4ca}

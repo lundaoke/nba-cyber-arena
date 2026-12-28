@@ -77,7 +77,7 @@ async function expeditionReference(interactive=false){
     await act({type:'draft',id});
     picks.push(id);
   }
-  assert.equal(picks.length,5);
+  assert.equal(run.roster.length,12);assert.equal(picks.length,run.draftTarget);
   if(!interactive){
     await act({type:'play'});
     const replay=await request(path+'/matches/0');
@@ -97,7 +97,7 @@ async function expeditionReference(interactive=false){
   assert.equal(run.phase,'review');
   await act({type:'reviewContinue'});
   assert.equal(run.phase,'postgame');
-  await swapFirst('postOffer');
+  if(run.singleRefreshes)await swapFirst('postOffer');
   const signing=run.postOffer[0].id;
   await act({type:'postPick',id:signing,release:run.roster.length>=run.rosterLimit?run.roster.at(-1).id:null});
   assert.ok(idsOf(run.roster).includes(signing));

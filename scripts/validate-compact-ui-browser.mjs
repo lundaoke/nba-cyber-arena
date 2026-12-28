@@ -59,8 +59,16 @@ try{
    await page.locator('#exp-seed').fill('42');
    await page.locator('#exp-new').click();
    await page.locator('[data-act=hireCoach]').first().click();
-   for(let i=0;i<5;i++){await page.locator('[data-act=draft]').first().click();await page.waitForTimeout(170)}
+   let pairsSeen=0;
+   for(let i=0;i<12;i++){
+    await page.locator('[data-act=draft]').first().waitFor();
+    pairsSeen+=await page.locator('.exp-pick .candidate-synergies .pair-row:visible').count();
+    await page.locator('[data-act=draft]').first().click();await page.waitForTimeout(200);
+   }
+   assert.ok(pairsSeen>0,'candidate partner names not visible');
    await page.locator('[data-act=play]').waitFor();
+   assert.match(await page.locator('#exp-sub').innerText(),/热身赛/);
+   assert.match(await page.locator('#exp-decision').innerText(),/阵容 12\/12 人/);
    const scout=page.locator('.scout-panel').first();
    if(await scout.count()){await closed(scout);await scout.locator('summary').click();assert.ok(await scout.locator('.insight').count()>0);await scout.locator('summary').click();}
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('系列内疲劳；对手结束后'));
@@ -74,10 +82,21 @@ try{
     await page.waitForTimeout(350);
    }
    await page.locator('[data-act=reviewContinue]').waitFor();
+   assert.match(await page.locator('[data-act=reviewContinue]').innerText(),/结束本轮/);
+   assert.ok(await page.locator('[data-act=reviewContinue]').evaluate(e=>e.getBoundingClientRect().top<document.querySelector('.box-score').getBoundingClientRect().top));
+   assert.equal(await page.locator('.heart-icons').getAttribute('aria-label'),'3 / 3 颗心');
    const rec=page.locator('.review-insights').first();await closed(rec);await rec.locator('summary').click();
    assert.ok(await rec.locator('.insight').count()>0);await fit();
    await page.locator('[data-act=reviewContinue]').click();await page.locator('[data-act=postCard]').waitFor();
    assert.equal(await page.locator('[data-act=postPick]').count(),2);
+   assert.ok(await page.locator('.reward-top [data-act=postSkip]').isVisible());
+   assert.match(await page.locator('.reward-top').innerText(),/随机换人 [01] 次/);
+   const redraw=page.locator('[data-act=refreshOne]').first();
+   if(await redraw.isEnabled()){
+    const id=await redraw.getAttribute('data-id');await redraw.click();
+    await page.waitForFunction(old=>document.querySelector('[data-act=refreshOne]')?.dataset.id!==old,id);
+    assert.match(await page.locator('.reward-top').innerText(),/随机换人 0 次/);
+   }
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('球员和技能卡只可领取一项'));
    await fit();assert.equal(errors.length,0,errors.join(';'));
    console.log(mobile?'mobile '+width:'desktop '+width,'help, collapsed setup and scout/review, draft, actual match, mixed-reward and viewport PASS');

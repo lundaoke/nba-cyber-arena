@@ -65,7 +65,7 @@ async function play(store){
  let r=await store.create({seed:41,challenge:'underdog'});
  assert.equal(r.challenge.id,'underdog');
  r=await store.action(r.id,{revision:r.revision,type:'hireCoach',id:r.coachOffer.find(x=>x.id!=='grandma').id});
- for(let i=0;i<5;i++)r=await store.action(r.id,{revision:r.revision,type:'draft',id:r.offer[0].id});
+ while(r.phase==='draft')r=await store.action(r.id,{revision:r.revision,type:'draft',id:r.offer[0].id});
  assert.equal((await store.hall()).summary.main.games,0);
  r=await store.action(r.id,{revision:r.revision,type:'play'});
  return r;
