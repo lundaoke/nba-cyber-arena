@@ -786,8 +786,7 @@ $('exp-new').addEventListener('click',async()=>{
  if(busy)return;busy=true;error(null);
  try{
   const raw=$('exp-seed').value;
-  state=await api('/api/expeditions',{legendStories:true,gmDecisionMode:$('exp-gm-events').checked?'interactive':'off',difficulty:$('difficulty').value,seriesFormat:$('exp-series-format').value,conquestEnabled:$('exp-conquest').checked,opponentBoostEnabled:$('exp-opponent-boost').checked,poolPreset:$('exp-player-pool').value,challenge:$('exp-challenge').value,template:$('exp-challenge').value==='no-superstar'?null:$('core-template').value||null,...(raw?{seed:Number(raw)}:{})});render();
- if(match)$('exp-sub').textContent+=state.simulation==='spatial'?' · 空间追踪':' · 经典模拟';
+  state=await api('/api/expeditions',{legendStories:true,gmDecisionMode:$('exp-gm-events').checked?'interactive':'off',difficulty:$('difficulty').value,simulation:$('exp-simulation').value,seriesFormat:$('exp-series-format').value,conquestEnabled:$('exp-conquest').checked,opponentBoostEnabled:$('exp-opponent-boost').checked,poolPreset:$('exp-player-pool').value,challenge:$('exp-challenge').value,template:$('exp-challenge').value==='no-superstar'?null:$('core-template').value||null,...(raw?{seed:Number(raw)}:{})});render();
  }catch(e){error(e)}finally{busy=false}
 });
 $('exp-home-btn').addEventListener('click',()=>{if(!busy)void home()});
