@@ -87,7 +87,7 @@ try{
    await fit();
    const story=page.locator('.legend-story');await story.first().waitFor();assert.match(await story.innerText(),/虚构传奇篇章/);await page.locator('[data-act=storyReply]').first().click();
    const play=page.locator('[data-act=play]');await play.click();
-   await page.waitForFunction(()=>!!document.querySelector('#tactic-read')?.textContent.match(/推进|战术执行|防守回应|机会选择|出手/));
+   await page.locator('#tactic-read').filter({hasText:/推进|战术执行|防守回应|机会选择|出手/}).waitFor();
    await page.locator('#coach-current .coach-current-plan').first().waitFor();
    assert.equal(await page.locator('#coach-current .coach-current-plan').count(),2);
    assert.match(await page.locator('#coach-current').innerText(),/进攻.*防守/s);
@@ -114,7 +114,8 @@ try{
    const redraw=page.locator('[data-act=refreshOne]').first();
    if(await redraw.isEnabled()){
     const id=await redraw.getAttribute('data-id');await redraw.click();
-    await page.waitForFunction(old=>document.querySelector('[data-act=refreshOne]')?.dataset.id!==old,id);
+    for(let j=0;j<60&&await page.locator('[data-act=refreshOne]').first().getAttribute('data-id')===id;j++)await page.waitForTimeout(100);
+    assert.notEqual(await page.locator('[data-act=refreshOne]').first().getAttribute('data-id'),id);
     assert.match(await page.locator('.reward-top').innerText(),/随机换人 0 次/);
    }
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('球员和技能卡只可领取一项'));
