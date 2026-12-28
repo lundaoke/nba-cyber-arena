@@ -14,7 +14,7 @@
       <div class="home-modes">
         <a class="mode-entry mode-expedition" href="/expedition"><span class="mode-entry-index">01</span><span class="mode-copy"><strong>传奇征途</strong><span>首轮传奇核心、四轮补强，挑战历史强队和传奇 Boss。</span></span><span class="mode-arrow" aria-hidden="true">→</span></a>
         <button id="home-free" class="mode-entry" type="button" disabled><span class="mode-entry-index">02</span><span class="mode-copy"><strong>自由组队对战</strong><span>自定球队数量、选秀方式与比赛规则，组队对抗。</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
-        <button id="home-historical" class="mode-entry" type="button" disabled><span class="mode-entry-index">03</span><span class="mode-copy"><strong>历史球队对战</strong><span>直接选择经典历史或幻想阵容，无需自由选秀。</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
+        <button id="home-historical" class="mode-entry" type="button" disabled><span class="mode-entry-index">03</span><span class="mode-copy"><strong>历史球队对战</strong><span>经典对决预设或自选历史、年代与幻想阵容，无需自由选秀。</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
       </div>
       <div class="home-tools" aria-label="游戏工具">
         <button id="home-model" class="home-tool" type="button"><strong>模型设置</strong><span>管理联网教练</span><span aria-hidden="true">→</span></button>
@@ -34,6 +34,7 @@
       <p class="muted" id="mode-desc">每轮反转球队顺序，降低签位优势。</p>
       </section>      <section class="panel" id="historical-panel" hidden>
         <div class="panel-title"><div><h3>经典阵容对决</h3><p class="muted">直接选择两支经典或幻想阵容，无需选秀。选定后配置双方教练和系列赛规则。</p></div><span class="tag">历史 / 幻想</span></div>
+        <label>快捷对决<select id="historical-matchup"><option value="">自定义经典阵容</option></select></label><p id="matchup-note" class="muted" aria-live="polite"></p>
         <div class="coach-grid"><label>第一支阵容<select id="historical-a"></select></label><label>第二支阵容<select id="historical-b"></select></label></div>
         <p id="historical-preview" class="muted" role="status">正在读取可用阵容…</p>
       </section>

@@ -1,5 +1,7 @@
 /** Campaign-only historical coaching archetypes. These are game interpretations, not measured abilities. */
 import {coachAbilities,coachAbilityCards,DIRECTIVE_FOCUS} from './coach-attributes.mjs';
+import {coachBondCatalog,bondRotationPreference,applyCoachBonds} from './coach-bonds.mjs';
+export {coachBondCatalog,coachBondsForRoster,coachBondReport} from './coach-bonds.mjs';
 import { validatePlan } from './coach.mjs';
 import { canCallPlays, authorizedBook } from './playbook.mjs';
 const row=(id,name,en,tag,offense,focus,defense,pace,crash,rotation,fit,description,easter=false)=>Object.freeze({id,name,en,tag,offense,focus,defense,pace,crash,rotation,fit,description,easter});
@@ -26,6 +28,7 @@ export const COACH_POOL=Object.freeze([
  row('tomjanovich','鲁迪·汤姆贾诺维奇','Rudy Tomjanovich','内外平衡','post','post','help',0,'balanced','standard','big','围绕内线与外线射手形成内外呼应'),
  row('karl','乔治·卡尔','George Karl','高速进攻','rim','roll','press',1,'crash','deep','versatile','加快攻守转换并采用积极施压'),
  row('budenholzer','迈克·布登霍尔泽','Mike Budenholzer','空间护筐','perimeter','pop','drop',0,'retreat','deep','shoot','强调空间与护筐，常规使用较深轮换'),
+ row('lue','泰伦·卢','Tyronn Lue','临场攻坚','balanced','isolation','help',0,'balanced','adaptive','star','灵活调整阵容，围绕持球核心和末段对位组织进攻'),
  row('walton','卢克·沃顿','Luke Walton','彩蛋 · 平均主义','balanced','handoff','stay',0,'balanced','equal','versatile','游戏化平均轮换：优先均衡出场时间和角色参与',true),
  row('grandma','奥尼尔的奶奶','Shaq’s Grandma','彩蛋 · 把球给鲨鱼','post','post','drop',-1,'crash','short','big','赠送奥尼尔；己方鲨鱼增强10%（罚球+25个百分点），对方鲨鱼降低10%，末段固定真身',true)
 ]);
@@ -47,7 +50,7 @@ export const GM_DIRECTIVES=Object.freeze([
  {id:'offensive',name:'加强进攻构建',description:'根据阵容和对手防守选择合理进攻侧重点'}
 ]);
 const poolById=Object.fromEntries(COACH_POOL.map(x=>[x.id,x]));
-export function coachCard(id,focus=null){const c=poolById[id];if(!c)throw Error('未知历史教练');return {id:c.id,name:c.name,en:c.en,tag:c.tag,description:c.description,abilities:coachAbilityCards(id,focus),focus,rotation:{short:'核心轮换',standard:'常规轮换',deep:'深度轮换',adaptive:'灵活轮换',equal:'均衡轮换'}[c.rotation],easter:c.easter,specialAbility:c.id==='walton'?{name:'全民皆兵',description:'每场随机最多3名身价≤2.0的己方角色球员本场属性+10%（上限100）；均衡出场时间并重用角色球员，关键时间不完全围绕巨星。'}:c.id==='grandma'?{name:'把球给鲨鱼',description:'征途赠送奥尼尔，固定真身，己方奥尼尔+10%、罚球+25个百分点、对手奥尼尔−10%；重用奥尼尔。'}:null}}
+export function coachCard(id,focus=null){const c=poolById[id];if(!c)throw Error('未知历史教练');return {id:c.id,name:c.name,en:c.en,tag:c.tag,description:c.description,bonds:coachBondCatalog(c.id),abilities:coachAbilityCards(id,focus),focus,rotation:{short:'核心轮换',standard:'常规轮换',deep:'深度轮换',adaptive:'灵活轮换',equal:'均衡轮换'}[c.rotation],easter:c.easter,specialAbility:c.id==='walton'?{name:'全民皆兵',description:'每场随机最多3名身价≤2.0的己方角色球员本场属性+10%（上限100）；均衡出场时间并重用角色球员，关键时间不完全围绕巨星。'}:c.id==='grandma'?{name:'把球给鲨鱼',description:'征途赠送奥尼尔，固定真身，己方奥尼尔+10%、罚球+25个百分点、对手奥尼尔−10%；重用奥尼尔。'}:null}}
 export const defaultCoachId='popovich';
 export function coachProfile(id){return poolById[id??defaultCoachId]??poolById[defaultCoachId]}
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
@@ -62,7 +65,7 @@ function specialty(p,fit){
  return mean([...p.r,...p.d,p.pass,p.handle,p.reb]);
 }
 function quality(p){return mean([...p.r,...p.d,p.pass,p.handle,p.reb,p.stam])}
-function selectFive(view,coach,directive,openingStar,a){
+function selectFive(view,coach,directive,openingStar,a,focus){
  const eligible=view.ownRoster.map((p,i)=>({p,i})).filter(x=>view.eligibleOwnNames.includes(x.p.n));
  if(eligible.length<5)throw Error('没有五名合法出场球员');
  const coeff={short:[.25,.05,11],standard:[.55,.23,4],deep:[1.02,.45,0],adaptive:[.76,.30,2],equal:[.95,1.65,0]}[coach.rotation];
@@ -84,6 +87,7 @@ function selectFive(view,coach,directive,openingStar,a){
    if(directive==='three')v+=(r(p,2)-75)*.5;
    v+=Math.max(0,quality(p)-78)*Math.max(0,a.stars.effective-70)*.013;
    if(urgency)v+=quality(p)*(.12+(a.clutch.effective-70)*.003);
+   if(!focus)v+=bondRotationPreference(coach.id,p,view,directive);
    if(coach.id==='grandma'&&p.n==='Shaq')v+=26;
    if(p.n==='favor-lebron-michael-curry')v+=55;
    const value=rec.score+v,m=mask|bit,old=next.get(m);
@@ -114,7 +118,7 @@ export function createExpeditionCoach(id,directive='trust',openingStar=null,focu
  const c=coachProfile(id);if(!GM_DIRECTIVES.some(x=>x.id===directive))throw Error('未知总经理指令');
  const focus=focusOverride===undefined?DIRECTIVE_FOCUS[directive]:focusOverride,a=coachAbilities(c.id,focus);
  return async view=>{
-  const lineup=selectFive(view,c,directive,openingStar,a),line=lineup.map(n=>view.ownRoster.find(p=>p.n===n));
+  const lineup=selectFive(view,c,directive,openingStar,a,focus),line=lineup.map(n=>view.ownRoster.find(p=>p.n===n));
   const ball=[...line].sort((a,b)=>b.pass*.6+b.handle*.4-(a.pass*.6+a.handle*.4));
   const lead=view.score[view.side]-view.score[1-view.side],late=view.quarter>=4&&view.clock<=360;
   let emphasis=c.offense,playFocus=c.focus,pace=c.pace,crash=c.crash;
@@ -166,6 +170,6 @@ export function createExpeditionCoach(id,directive='trust',openingStar=null,focu
   const plan={lineup,pace,emphasis,playFocus,defense,crash,handler:ball[0].n,secondary:ball[1].n,matchups,playerTactics:tactics,
    timeoutRun:Math.max(4,Math.round((c.rotation==='adaptive'?6:c.rotation==='short'?10:8)-(a.morale.effective-80)*.09)),timeoutDeficit:Math.max(6,Math.round((c.rotation==='adaptive'?9:13)-(a.adaptability.effective-80)*.10)),timeoutCooldown:Math.max(80,Math.round(120-(a.morale.effective-80)*1.2)),
    lateFoul:late&&lead<0&&lead>=-(a.clutch.effective>=94?8:6),reason:c.name+' · '+GM_DIRECTIVES.find(x=>x.id===directive).name+' · '+c.tag+(focus?' · 机动强化 '+coachAbilityCards(id,focus).find(x=>x.focused).name:'')};
-  return validatePlan(plan,view);
+  return validatePlan(focus?plan:applyCoachBonds(c.id,plan,view,directive),view);
  }
 }

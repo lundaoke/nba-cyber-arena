@@ -6,7 +6,7 @@ import {createDraft,getDraftView,pickPlayer,countryEligibility} from './src/draf
 import {historicalDuelRosters} from './src/expedition.mjs';
 import {gameMvp,campaignMvp,openingEnergy} from './src/mode-awards.mjs';
 import {MODE_STYLES,modeNpcCoach,modeNpcPick,npcTradeAccept} from './src/mode-coaches.mjs';
-import {COACH_POOL,coachCard,createExpeditionCoach} from './src/expedition-coaches.mjs';
+import {COACH_POOL,coachCard,coachBondsForRoster,createExpeditionCoach} from './src/expedition-coaches.mjs';
 import {COACH_ATTRIBUTES,waltonBoostRoster} from './src/coach-attributes.mjs';
 import {createAuction,getAuctionView,auctionAction,npcAuctionAction} from './src/auction.mjs';
 import {resolveTrade} from './src/trade.mjs';

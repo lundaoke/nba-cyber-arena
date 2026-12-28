@@ -28,7 +28,7 @@ try{
    await page.locator('[data-control-mode=smart]').click();assert.equal(await page.locator('#rules-controls').isVisible(),false);
    await page.locator('#historical-a').selectOption('celtics-1986');await page.locator('#historical-b').selectOption('warriors-2017');
    const coach=page.locator('.seat-coach').first();await coach.selectOption('historical:popovich');
-   const preview=page.locator('.seat-coach-preview').first();await preview.locator('summary').click();assert.match(await preview.innerText(),/巨星使用/);
+   const preview=page.locator('.seat-coach-preview').first();await preview.locator(':scope > .coach-abilities > summary').click();assert.match(await preview.innerText(),/巨星使用/);
    await page.locator('#historical-create').click();await page.locator('#manager-ready [data-manager-focus]').waitFor();
    assert.match(await page.locator('#manager-ready').innerText(),/波波维奇/);
    await page.locator('#manager-ready [data-manager-focus]').selectOption('stars');

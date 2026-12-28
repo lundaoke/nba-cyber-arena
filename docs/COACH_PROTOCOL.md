@@ -68,3 +68,5 @@
 ## 球员特质和配对
 
 球员公开卡提供 `traits`，比赛教练视图提供 `potentialSynergies`、`synergyCatalog`。选秀候选的特质及己方已有球员用于搭配参考。潜在配对并不意味着每个回合生效；依实际行动由引擎自动结算，教练仅提交已有结构化战术字段，不得提交羁绊强制命令。回放 `synergies` 记录组合、作用阶段、参与者及实际在场阵容。
+
+历史主教练由服务端应用专属羁绊策略，在现有 lineup、handler、secondary、playerTactics、playFocus 等合法字段内实现；教练卡新增 `bonds` 目录，征途公开视图 `coachBonds` 只说明阵容匹配，已结算 `coachReport.bonds[].decisions` 是实际策略采用次数。计划仍由 `validatePlan` 检查；`reason` 已有字符串字段记录采用的羁绊，无新增可控制判罚或概率的接口。详见 [历史教练专属羁绊](COACH_ATTRIBUTES.md)。

@@ -734,6 +734,687 @@
           }
         }
       }
+    },
+    {
+      "id": "cavaliers-2016",
+      "name": "2015–16 冠军骑士",
+      "season": "2015–16",
+      "kind": "historical",
+      "duelOnly": true,
+      "style": "star",
+      "description": "泰伦·卢执教的冠军阵容：詹姆斯组织、欧文单打、乐福拉开空间。十名主要轮换；按赛季与年龄估计能力。",
+      "members": [
+        "kyrie_irving",
+        "jr_smith",
+        "LeBron",
+        "Love",
+        "tristan_thompson",
+        "iman_shumpert",
+        "richard_jefferson",
+        "matthew_dellavedova",
+        "channing_frye",
+        "timofey_mozgov"
+      ],
+      "reserves": [],
+      "sources": [
+        "https://www.nba.com/cavaliers/features/five-keys-warriors-160613",
+        "https://www.nba.com/cavaliers/features/cavalist-finals1-200413",
+        "https://www.nba.com/news/2016-17-season-preview-cleveland-cavaliers"
+      ],
+      "coachId": "lue",
+      "rosterDate": "2016-06-02",
+      "editions": {
+        "kyrie_irving": {
+          "age": 24,
+          "note": "第二持球核心，恢复突破与单打，减少独立组织负荷",
+          "patch": {
+            "r": [
+              91,
+              94,
+              85,
+              57
+            ],
+            "d": [
+              78,
+              54,
+              51,
+              80
+            ],
+            "handle": 96,
+            "reb": 60,
+            "stam": 90,
+            "ft": 0.885,
+            "w": [
+              38,
+              33,
+              28,
+              1
+            ],
+            "pass": 87
+          }
+        },
+        "jr_smith": {
+          "age": 30,
+          "note": "定点及移动接球三分，外线防守",
+          "patch": {
+            "r": [
+              77,
+              83,
+              90,
+              55
+            ],
+            "d": [
+              84,
+              69,
+              60,
+              82
+            ],
+            "handle": 77,
+            "reb": 62,
+            "stam": 90,
+            "ft": 0.634,
+            "w": [
+              22,
+              16,
+              61,
+              1
+            ],
+            "pass": 64
+          }
+        },
+        "LeBron": {
+          "age": 31,
+          "note": "总决赛组织和突破核心，更强调篮下和转换；三分相较2013下调",
+          "patch": {
+            "r": [
+              98,
+              83,
+              79,
+              95
+            ],
+            "d": [
+              94,
+              91,
+              89,
+              93
+            ],
+            "handle": 95,
+            "reb": 90,
+            "stam": 98,
+            "ft": 0.731,
+            "w": [
+              55,
+              15,
+              17,
+              13
+            ],
+            "pass": 99
+          }
+        },
+        "Love": {
+          "age": 27,
+          "note": "从森林狼第一核心转为第三核心，外线和篮板",
+          "patch": {
+            "r": [
+              82,
+              82,
+              87,
+              80
+            ],
+            "d": [
+              65,
+              77,
+              68,
+              70
+            ],
+            "reb": 93,
+            "stam": 88,
+            "ft": 0.822,
+            "w": [
+              23,
+              18,
+              46,
+              13
+            ],
+            "pass": 80
+          }
+        },
+        "tristan_thompson": {
+          "age": 25,
+          "note": "进攻篮板、掩护顺下及换防",
+          "patch": {
+            "r": [
+              85,
+              56,
+              20,
+              73
+            ],
+            "d": [
+              82,
+              89,
+              86,
+              88
+            ],
+            "handle": 62,
+            "reb": 95,
+            "stam": 94,
+            "ft": 0.616,
+            "w": [
+              72,
+              5,
+              0,
+              23
+            ],
+            "pass": 65
+          }
+        },
+        "iman_shumpert": {
+          "age": 25,
+          "note": "外线防守和低使用率定点接应",
+          "patch": {
+            "r": [
+              74,
+              68,
+              73,
+              56
+            ],
+            "d": [
+              88,
+              75,
+              65,
+              88
+            ],
+            "handle": 75,
+            "reb": 70,
+            "stam": 87,
+            "ft": 0.784,
+            "w": [
+              40,
+              22,
+              36,
+              2
+            ],
+            "pass": 67
+          }
+        },
+        "richard_jefferson": {
+          "age": 35,
+          "note": "老将侧翼，减少爆发力，保留经验与定点投射",
+          "patch": {
+            "r": [
+              77,
+              72,
+              82,
+              60
+            ],
+            "d": [
+              77,
+              72,
+              65,
+              80
+            ],
+            "handle": 71,
+            "reb": 67,
+            "stam": 77,
+            "ft": 0.667,
+            "w": [
+              40,
+              13,
+              44,
+              3
+            ],
+            "pass": 67
+          }
+        },
+        "matthew_dellavedova": {
+          "age": 25,
+          "note": "替补持球人、拼抢与接球投篮",
+          "patch": {
+            "r": [
+              70,
+              73,
+              85,
+              44
+            ],
+            "d": [
+              83,
+              61,
+              53,
+              85
+            ],
+            "handle": 80,
+            "reb": 58,
+            "stam": 87,
+            "ft": 0.864,
+            "w": [
+              29,
+              16,
+              54,
+              1
+            ],
+            "pass": 81
+          }
+        },
+        "channing_frye": {
+          "age": 33,
+          "note": "空间型内线，外弹三分",
+          "patch": {
+            "r": [
+              71,
+              79,
+              88,
+              62
+            ],
+            "d": [
+              59,
+              74,
+              72,
+              74
+            ],
+            "handle": 57,
+            "reb": 72,
+            "stam": 77,
+            "ft": 0.8,
+            "w": [
+              21,
+              11,
+              65,
+              3
+            ],
+            "pass": 63
+          }
+        },
+        "timofey_mozgov": {
+          "age": 29,
+          "note": "替补传统中锋，低位终结及护筐",
+          "patch": {
+            "r": [
+              78,
+              65,
+              25,
+              75
+            ],
+            "d": [
+              53,
+              78,
+              82,
+              66
+            ],
+            "handle": 51,
+            "reb": 80,
+            "stam": 80,
+            "ft": 0.716,
+            "w": [
+              61,
+              13,
+              0,
+              26
+            ],
+            "pass": 56
+          }
+        }
+      }
+    },
+    {
+      "id": "warriors-2016",
+      "name": "2015–16 勇士 · 73胜",
+      "season": "2015–16",
+      "kind": "historical",
+      "duelOnly": true,
+      "style": "space",
+      "description": "73胜、无杜兰特的勇士；库里/汤普森无球投射，格林策应。十名主要轮换，按赛季与年龄估计能力。",
+      "members": [
+        "Curry",
+        "Klay",
+        "harrison_barnes",
+        "draymond_green",
+        "andrew_bogut",
+        "andre_iguodala",
+        "shaun_livingston",
+        "leandro_barbosa",
+        "marreese_speights",
+        "festus_ezeli"
+      ],
+      "reserves": [],
+      "sources": [
+        "https://www.nba.com/warriors/news-blogs/warriors-73-wins-20210413",
+        "https://cdn.nba.com/teams/uploads/sites/1610612744/2023/12/2324-gsw-media-guide.pdf#page=325",
+        "https://www.nba.com/news/2016-pacific-player-movement"
+      ],
+      "coachId": "kerr",
+      "rosterDate": "2016-06-02",
+      "editions": {
+        "Curry": {
+          "age": 28,
+          "note": "402记三分的常规赛MVP，历史赛季基准",
+          "patch": {
+            "ft": 0.908
+          }
+        },
+        "Klay": {
+          "age": 26,
+          "note": "高产无球射手、外线防守",
+          "patch": {
+            "ft": 0.873
+          }
+        },
+        "harrison_barnes": {
+          "age": 24,
+          "note": "低使用率空间锋线与小球四号位",
+          "patch": {
+            "r": [
+              84,
+              79,
+              84,
+              72
+            ],
+            "d": [
+              83,
+              81,
+              72,
+              82
+            ],
+            "handle": 76,
+            "reb": 77,
+            "stam": 89,
+            "ft": 0.761,
+            "w": [
+              37,
+              21,
+              36,
+              6
+            ],
+            "pass": 67
+          }
+        },
+        "draymond_green": {
+          "age": 26,
+          "note": "防守枢纽、短顺下组织和换防",
+          "patch": {
+            "r": [
+              83,
+              75,
+              83,
+              72
+            ],
+            "d": [
+              96,
+              96,
+              96,
+              96
+            ],
+            "stam": 96,
+            "ft": 0.696,
+            "pass": 95
+          }
+        },
+        "andrew_bogut": {
+          "age": 31,
+          "note": "传球、护筐与掩护，减少常规负荷",
+          "patch": {
+            "r": [
+              80,
+              61,
+              20,
+              73
+            ],
+            "d": [
+              63,
+              89,
+              93,
+              78
+            ],
+            "handle": 60,
+            "reb": 89,
+            "stam": 82,
+            "ft": 0.48,
+            "w": [
+              68,
+              10,
+              0,
+              22
+            ],
+            "pass": 80
+          }
+        },
+        "andre_iguodala": {
+          "age": 32,
+          "note": "替补组织、防守尖兵与小球收官",
+          "patch": {
+            "r": [
+              82,
+              78,
+              78,
+              70
+            ],
+            "d": [
+              92,
+              85,
+              78,
+              92
+            ],
+            "handle": 82,
+            "reb": 73,
+            "stam": 86,
+            "ft": 0.614,
+            "w": [
+              45,
+              19,
+              32,
+              4
+            ],
+            "pass": 87
+          }
+        },
+        "shaun_livingston": {
+          "age": 30,
+          "note": "高个替补控卫，中距离背身少投三分",
+          "patch": {
+            "r": [
+              84,
+              90,
+              36,
+              86
+            ],
+            "d": [
+              82,
+              79,
+              65,
+              83
+            ],
+            "handle": 83,
+            "reb": 69,
+            "stam": 84,
+            "ft": 0.86,
+            "w": [
+              30,
+              43,
+              1,
+              26
+            ],
+            "pass": 82
+          }
+        },
+        "leandro_barbosa": {
+          "age": 33,
+          "note": "第二阵容快速突破与外线投射",
+          "patch": {
+            "r": [
+              81,
+              78,
+              82,
+              53
+            ],
+            "d": [
+              70,
+              60,
+              50,
+              72
+            ],
+            "handle": 80,
+            "reb": 54,
+            "stam": 79,
+            "ft": 0.839,
+            "w": [
+              41,
+              19,
+              38,
+              2
+            ],
+            "pass": 71
+          }
+        },
+        "marreese_speights": {
+          "age": 28,
+          "note": "替补投篮内线与中距离外弹",
+          "patch": {
+            "r": [
+              81,
+              85,
+              77,
+              78
+            ],
+            "d": [
+              56,
+              75,
+              73,
+              66
+            ],
+            "handle": 59,
+            "reb": 82,
+            "stam": 80,
+            "ft": 0.825,
+            "w": [
+              32,
+              30,
+              20,
+              18
+            ],
+            "pass": 62
+          }
+        },
+        "festus_ezeli": {
+          "age": 26,
+          "note": "篮下终结、篮板与护筐",
+          "patch": {
+            "r": [
+              83,
+              55,
+              20,
+              73
+            ],
+            "d": [
+              57,
+              83,
+              86,
+              70
+            ],
+            "handle": 48,
+            "reb": 85,
+            "stam": 82,
+            "ft": 0.53,
+            "w": [
+              69,
+              8,
+              0,
+              23
+            ],
+            "pass": 56
+          }
+        }
+      }
+    },
+    {
+      "id": "era-1990",
+      "name": "1990年代精选",
+      "season": "1990年代代表赛季",
+      "kind": "fantasy",
+      "duelOnly": true,
+      "style": "balanced",
+      "description": "本游戏预设：代表赛季始于1990–1999的十名球员，历史阵容假想对战。",
+      "members": [
+        "Payton",
+        "Jordan",
+        "Pippen",
+        "Malone",
+        "Hakeem",
+        "penny_hardaway",
+        "Reggie",
+        "Charles Barkley",
+        "Robinson",
+        "Shaq"
+      ],
+      "reserves": [],
+      "sources": []
+    },
+    {
+      "id": "era-2000",
+      "name": "2000年代精选",
+      "season": "2000年代代表赛季",
+      "kind": "fantasy",
+      "duelOnly": true,
+      "style": "balanced",
+      "description": "本游戏预设：代表赛季始于2000–2009的十名球员，詹姆斯使用2008–09估计版本。",
+      "members": [
+        "Chris Paul",
+        "Kobe",
+        "lebron@2008–09",
+        "Garnett",
+        "Duncan",
+        "Steve Nash",
+        "Dwyane Wade",
+        "McGrady",
+        "Dirk",
+        "yao_ming"
+      ],
+      "reserves": [],
+      "sources": []
+    },
+    {
+      "id": "all-usa",
+      "name": "历代美国精选",
+      "season": "跨时代美国",
+      "kind": "fantasy",
+      "duelOnly": true,
+      "style": "balanced",
+      "description": "本游戏预设：仅美国国籍球员的跨时代阵容。",
+      "members": [
+        "Magic",
+        "Jordan",
+        "LeBron",
+        "Duncan",
+        "Shaq",
+        "Curry",
+        "Kobe",
+        "Bird",
+        "Durant",
+        "Russell"
+      ],
+      "reserves": [],
+      "sources": []
+    },
+    {
+      "id": "all-world",
+      "name": "历代国际精选",
+      "season": "跨时代国际",
+      "kind": "fantasy",
+      "duelOnly": true,
+      "style": "balanced",
+      "description": "本游戏预设：具有非美国国籍的跨时代阵容，双国籍球员符合国际队资格。",
+      "members": [
+        "Steve Nash",
+        "luka_doncic",
+        "Giannis",
+        "Dirk",
+        "Jokic",
+        "shai_gilgeous_alexander",
+        "manu_ginobili",
+        "pau_gasol",
+        "Hakeem",
+        "joel_embiid"
+      ],
+      "reserves": [],
+      "sources": []
     }
   ],
   "extraPlayers": [
@@ -971,5 +1652,194 @@
       ],
       2.5
     ]
+  ],
+  "duelExtraPlayers": [
+    [
+      "richard_jefferson",
+      "Richard Jefferson",
+      "理查德·杰弗森",
+      "2015–16",
+      "wing",
+      [
+        2,
+        3
+      ],
+      0.5
+    ],
+    [
+      "matthew_dellavedova",
+      "Matthew Dellavedova",
+      "马修·德拉维多瓦",
+      "2015–16",
+      "guard",
+      [
+        0,
+        1
+      ],
+      0.5
+    ],
+    [
+      "channing_frye",
+      "Channing Frye",
+      "钱宁·弗莱",
+      "2015–16",
+      "big",
+      [
+        3,
+        4
+      ],
+      0.5
+    ],
+    [
+      "timofey_mozgov",
+      "Timofey Mozgov",
+      "蒂莫菲·莫兹戈夫",
+      "2015–16",
+      "center",
+      [
+        4
+      ],
+      0.5
+    ],
+    [
+      "harrison_barnes",
+      "Harrison Barnes",
+      "哈里森·巴恩斯",
+      "2015–16",
+      "wing",
+      [
+        2,
+        3
+      ],
+      1
+    ],
+    [
+      "leandro_barbosa",
+      "Leandro Barbosa",
+      "莱昂德罗·巴博萨",
+      "2015–16",
+      "guard",
+      [
+        0,
+        1
+      ],
+      1
+    ],
+    [
+      "marreese_speights",
+      "Marreese Speights",
+      "马利斯·斯贝茨",
+      "2015–16",
+      "big",
+      [
+        3,
+        4
+      ],
+      0.5
+    ],
+    [
+      "festus_ezeli",
+      "Festus Ezeli",
+      "费斯图斯·埃泽利",
+      "2015–16",
+      "center",
+      [
+        4
+      ],
+      0.5
+    ]
+  ],
+  "matchups": [
+    {
+      "id": "finals-2016",
+      "name": "2016 总决赛重演",
+      "ids": [
+        "cavaliers-2016",
+        "warriors-2016"
+      ],
+      "description": "冠军骑士 vs 73胜勇士，真实赛季对阵；无杜兰特。",
+      "coaches": [
+        "lue",
+        "kerr"
+      ]
+    },
+    {
+      "id": "cavs-universe",
+      "name": "骑士挑战宇宙勇",
+      "ids": [
+        "cavaliers-2016",
+        "warriors-2017"
+      ],
+      "description": "2016冠军骑士挑战2017杜兰特版勇士，跨赛季假想对决。",
+      "coaches": [
+        "lue",
+        "kerr"
+      ]
+    },
+    {
+      "id": "bulls-universe",
+      "name": "72胜公牛大战宇宙勇",
+      "ids": [
+        "bulls-1996",
+        "warriors-2017"
+      ],
+      "description": "三角进攻、侧翼铁闸 vs 极致空间。",
+      "coaches": [
+        "jackson",
+        "kerr"
+      ]
+    },
+    {
+      "id": "shaq-universe",
+      "name": "OK湖人大战宇宙勇",
+      "ids": [
+        "lakers-2001",
+        "warriors-2017"
+      ],
+      "description": "低位统治挑战现代三分空间。",
+      "coaches": [
+        "jackson",
+        "kerr"
+      ]
+    },
+    {
+      "id": "dream-duel",
+      "name": "梦一队 vs 梦八队",
+      "ids": [
+        "dream-1992",
+        "dream-2008"
+      ],
+      "description": "按当年奥运年龄与生涯阶段对决。",
+      "coaches": [
+        "daly",
+        null
+      ]
+    },
+    {
+      "id": "era-duel",
+      "name": "90年代 vs 2000年代",
+      "ids": [
+        "era-1990",
+        "era-2000"
+      ],
+      "description": "乔丹、奥拉朱旺、奥尼尔与科比、邓肯、2009詹姆斯的年代对决。",
+      "coaches": [
+        "jackson",
+        "popovich"
+      ]
+    },
+    {
+      "id": "nation-duel",
+      "name": "历代美国 vs 国际",
+      "ids": [
+        "all-usa",
+        "all-world"
+      ],
+      "description": "美国历史巨星 vs 国际球员；具有非美国国籍的双国籍球员允许代表国际队。",
+      "coaches": [
+        null,
+        null
+      ]
+    }
   ]
 }

@@ -1,6 +1,6 @@
 import {database} from '../../src/data.mjs';
 import {synergyCatalog} from '../../src/traits.mjs';
-import {historicalCatalog} from '../../src/expedition.mjs';
+import {historicalCatalog,historicalMatchups} from '../../src/expedition.mjs';
 import {COACH_POOL,coachCard} from '../../src/expedition-coaches.mjs';
 import {COACH_ATTRIBUTES} from '../../src/coach-attributes.mjs';
 import {reviewMatch} from '../../src/expedition-scout.mjs';
@@ -79,7 +79,8 @@ const initial=openStorage().then(async db=>{
     if(path==='/api/custom-players'&&method==='GET')
       return {enabled:true,players:custom.map(p=>publicCustomPlayer(p,{includeValueScore:true}))};
     if(path.startsWith('/api/custom-players')&&method==='POST')return edit(path,data);
-    if(path==='/api/expedition-bosses')return historicalCatalog();
+    if(path==='/api/expedition-bosses')return historicalCatalog({duels:true});
+    if(path==='/api/historical-matchups'&&method==='GET')return historicalMatchups();
     if(path==='/api/expedition-hall'&&method==='GET')return db.expedition.hall();
     if(path==='/api/expeditions')return method==='GET'?db.expedition.list():db.expedition.create(data);
     const exp=path.match(/^\/api\/expeditions\/([\da-f-]+)(?:\/(action|matches)(?:\/(\d+))?)?$/);

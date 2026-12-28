@@ -196,14 +196,17 @@ function pairingMarkup(cards){
  return combos.length?'<details class="candidate-synergies synergy-list"><summary>可用羁绊（同场动作触发） · '+combos.map(x=>esc(x.label)).join('、')+'</summary>'+combos.map(x=>'<p><b>'+esc(x.label)+'</b>：'+esc(x.summary)+'</p>').join('')+'</details>':'';
 }
 const pairingText=(rows,display)=> (rows??[]).map(x=>'羁绊 '+(x.label??x.id)+'：'+display(x.actor)+' + '+display(x.partner)).join('；');
+function coachBondMarkup(rows,caption='师徒羁绊 · 战术倾向'){
+ return rows?.length?'<div class="coach-bond-list"><small>'+esc(caption)+'</small>'+rows.map(b=>'<details class="coach-bond"><summary>'+esc(b.label)+(b.playerNames?.length?' · '+esc(b.playerNames.join('、')):'')+(Number.isInteger(b.decisions)?' · 实际采用 '+b.decisions+' 次':'')+'</summary><p>'+esc(b.description)+'</p></details>').join('')+'</div>':'';
+}
 function coachSkills(coach){
  if(!coach?.abilities?.length)return '';
- return '<details class="coach-abilities"><summary>主教练能力（游戏估计）</summary>'+(coach.specialAbility?'<p>'+esc(coach.specialAbility.name)+' · '+esc(coach.specialAbility.description)+'</p>':'')+'<div>'+coach.abilities.map(a=>'<span title="'+esc(a.description)+'">'+esc(a.name)+' <b>'+esc(a.grade)+'</b>'+(a.focused?' <em>机动加强'+(a.baseGrade!==a.grade?'（'+esc(a.baseGrade)+'→'+esc(a.grade)+'）':'')+'</em>':'')+'</span>').join('')+'</div></details>';
+ return '<details class="coach-abilities"><summary>主教练能力（游戏估计）</summary>'+(coach.specialAbility?'<p>'+esc(coach.specialAbility.name)+' · '+esc(coach.specialAbility.description)+'</p>':'')+'<div>'+coach.abilities.map(a=>'<span title="'+esc(a.description)+'">'+esc(a.name)+' <b>'+esc(a.grade)+'</b>'+(a.focused?' <em>机动加强'+(a.baseGrade!==a.grade?'（'+esc(a.baseGrade)+'→'+esc(a.grade)+'）':'')+'</em>':'')+'</span>').join('')+'</div>'+coachBondMarkup(coach.bonds)+'</details>';
 }
 function team(){
  const cards=Object.entries(state.cards).filter(([,n])=>n).map(([k,n])=>'<span>'+cardLabel(k)+' × '+n+'　'+descriptions[k]+'</span>').join('');
  show('我的球队 · '+state.roster.length+'/'+(state.rosterLimit??12),
-  '<p>'+esc(state.coach?.name)+' · '+esc(state.coach?.tag)+'</p>'+coachSkills(state.coach)+positionMix()+pairingMarkup(state.roster)+
+  '<p>'+esc(state.coach?.name)+' · '+esc(state.coach?.tag)+'</p>'+coachSkills(state.coach)+coachBondMarkup(state.coachBonds,'已具备师徒组合（待战术采用）')+positionMix()+pairingMarkup(state.roster)+
   (cards?'<div class="inventory">'+cards+'</div>':'')+
   choices([...state.roster,...(state.guest?[state.guest]:[])],'')+
   (state.eliminated.length?'<p>已淘汰　'+esc(state.eliminated.map(p=>p.name).join('、'))+'</p>':'')+
@@ -268,7 +271,7 @@ function preparation(){
   (events.length?'<p class="events">'+events.join('　')+'</p>':'')+
   (state.scout?.threats?.length?'<div class="threat-chips">'+state.scout.threats.map(t=>'<span>'+esc(t.title)+'</span>').join('')+'</div>':'')+
   '<div class="actions"><label>战术 '+directives()+'</label>'+button('开赛 →','play','class="primary"')+(op.kind==='easter'?button('跳过加赛','skipHidden'):'')+'</div><small>'+(state.seatRules?'阵容 '+state.roster.length+'/'+state.rosterLimit+' 席 · 失利减1席'+(state.lossSeats===2?'，净负≥10分减2席':'')+' · 首发淘汰概率 '+Math.round(state.starterLossChance*100)+'% · 不足8人结束':(state.autoBench.length?'赛后临时球员离队 1 人 · ':'')+'失利淘汰 1 人')+'</small></div>'+
-  scoutPanel(state.scout)+coachSkills(state.coach)+
+  scoutPanel(state.scout)+coachSkills(state.coach)+coachBondMarkup(state.coachBonds,'已具备师徒组合（待战术采用）')+
   (extras.length?'<div class="actions">'+extras.join('')+'</div>':'')+mirrors;
 }
 function summary(){
@@ -398,7 +401,7 @@ async function replay(index){
   const match=await api('/api/expeditions/'+state.id+'/matches/'+index),r=match.result,c=match.coachReport;
   const names=new Map(match.teams.flat().map(p=>[p.id,p.name]));
   const report=c?'<details><summary>主教练 · '+esc(c.coach.name)+'　'+esc(c.directive?.name)+' · '+c.decisions+' 次决策</summary>'+
-   '<p>首发　'+esc(c.starters.join('、'))+'</p>'+
+   '<p>首发　'+esc(c.starters.join('、'))+'</p>'+coachBondMarkup(c.bonds,'本场师徒羁绊')+
    (c.orders??[]).map(o=>'<small>'+clock(o)+' · '+esc(state.gmDirectives.find(d=>d.id===o.directive)?.name)+'</small>').join('')+
    ['focuses','defenses'].map(key=>'<p>'+esc(Object.entries(c[key]??{}).map(([k,n])=>k+' × '+n).join('、'))+'</p>').join('')+'</details>':'';
   const history=(r.history??[]).map(h=>'<p>'+clock(h)+'　'+esc(h.score.join(':'))+'　'+(h.event==='timeout'?'暂停':(h.events??[]).map(e=>esc(e.trace?.map(x=>x.replace(/:([^:]+)$/,(_,n)=>':'+(names.get(n)??n))).join(' → ')??(e.reason||e.event))).join('；'))+(h.synergies?.length?' · '+esc(pairingText(h.synergies,n=>names.get(n)??n)):'')+'</p>').join('');
