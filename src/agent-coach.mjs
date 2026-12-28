@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { validatePlan } from './coach.mjs';
 const common=readFileSync(new URL('../agents/COACH.md',import.meta.url),'utf8');
 export function createExternalCoach({command,args=[],profile='team-1',timeoutMs=60000}){
- if(!command||!['team-1','team-2','team-3'].includes(profile))throw Error('Invalid command or profile');
+ if(!command||!['team-1','team-2','team-3','team-4'].includes(profile))throw Error('Invalid command or profile');
  const role=readFileSync(new URL('../agents/'+profile+'.md',import.meta.url),'utf8');
  return view=>new Promise((resolve,reject)=>{
   const cp=spawn(command,args,{shell:false,stdio:['pipe','pipe','pipe']});

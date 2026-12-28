@@ -144,3 +144,21 @@ test('game cancel propagates through ChatGPT plan adapter and forbids a new requ
  const a=createLLMAgent({provider:'chatgpt-plan',model:'mock',signal:abort.signal,planClient:{streamResponse:async({signal})=>{calls++;seen=signal;return new Promise(()=>{})}}});
  const pending=a('draft',{});abort.abort();await assert.rejects(pending,{code:'request_aborted'});assert.equal(seen.aborted,true);await assert.rejects(a('draft',{}),{code:'request_aborted'});assert.equal(calls,1);
 });
+test('all four seats use generic coach instructions and actual view, optional style is explicit',async()=>{
+ const instructions=[];
+ for(let i=1;i<=4;i++){
+  const coach=createLLMCoach({...config,profile:'team-'+i,fetch:async(_,options)=>{
+   const messages=JSON.parse(options.body).messages;instructions.push(messages[0].content.replace(/第[1-4]队/g,'第N队'));
+   assert.doesNotMatch(messages[0].content,/保罗|韦斯特|詹姆斯|杜兰特|伯德|库里|乔丹|奥尼尔|奥斯卡|佩顿|贾巴尔|约基奇|data\/rosters\.json/);
+   assert.deepEqual(JSON.parse(messages[1].content).view.ownRoster,roster);
+   return output(JSON.stringify(plan));
+  }});await coach(view);
+ }
+ assert.equal(new Set(instructions).size,1);
+ const space=createLLMCoach({...config,profile:'team-3',coachStyle:'space',fetch:async(_,o)=>{
+  assert.match(JSON.parse(o.body).messages[0].content,/外线空间偏好/);return output(JSON.stringify(plan));
+ }});await space(view);
+ const draft=createLLMDraftAgent({...config,coachStyle:'post',fetch:async(_,o)=>{
+  assert.match(JSON.parse(o.body).messages[0].content,/内线偏好/);return output('{"playerId":"A"}');
+ }});assert.deepEqual(await draft({available:[{n:'A'}]}),{playerId:'A'});
+});

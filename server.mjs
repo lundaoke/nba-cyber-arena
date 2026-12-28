@@ -67,7 +67,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
  const avatars=avatarDir?createLocalAvatars(avatarDir,pool):createLocalAvatars(avatarOverrideDir,pool,fileURLToPath(new URL('./web/avatars/',import.meta.url)));
  const planModelIds=new Set();
  const resetPlanModels=()=>{for(const id of planModelIds)delete models[id];planModelIds.clear()};
- const modelFor=(s,i)=>({...s.modelConfigs[s.config.seats[i].model],profile:'team-'+(i+1),signal:s.abort.signal});
+ const modelFor=(s,i)=>({...s.modelConfigs[s.config.seats[i].model],profile:'team-'+(i+1),coachStyle:s.config.seats[i].style,signal:s.abort.signal});
  const setPlanModels=async runtime=>{
   const profileId=(await runtime.getSession())?.id;
   const entries=await runtime.listModels({profileId});if(!Array.isArray(entries))throw err('无法读取订阅可用模型');
@@ -223,7 +223,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
     }
     if(seats[team].type==='llm'){
       const {createLLMAgent}=await import('./src/llm.mjs');
-      const agent=createLLMAgent({...models[seats[team].model],profile:"team-"+(team+1),signal:s.abort.signal});s.expansion={...p,thinking:true};
+      const agent=createLLMAgent({...models[seats[team].model],profile:"team-"+(team+1),coachStyle:seats[team].style,signal:s.abort.signal});s.expansion={...p,thinking:true};
       try{return await agent({task:'expansion-'+stage,system:'Choose exactly '+count+' legal player IDs in {playerIds:[...]}. Consider fit and value. Return JSON only.',view:{stage,team,from,ownRoster:working[team].map(id=>pool[id]),protectedByTeam,options:options.map(id=>pool[id])},validate});}
       finally{s.expansion=null;}
     }

@@ -167,13 +167,17 @@ export function createLLMAgent(config) {
 }
 
 const COACH_CONTRACT = 'Choose exactly five distinct eligible names from ownRoster.n. Return lineup:[5 names], pace:-1|0|1, emphasis:balanced|perimeter|post|rim, defense:stay|help|drop|switch, crash:balanced|crash|retreat, handler and secondary names on court, matchups:{opponentName:ownDefenderName} (all defenders distinct, or {}), timeoutRun/timeoutDeficit/timeoutCooldown nonnegative numbers, lateFoul boolean, optional playerTactics:{ownActiveName:{role:balanced|organize|spacer|cutter|roller|post,usage:low|normal|high,attackTarget?:opponentName}}, reason short string. Free text is explanatory only; no unsupported tactical commands. Use eligibleOwnNames when present; six-foul last-player exception is enforced by the engine. Ejected players may never appear.';
+function coachPreference(style){
+ const preferences={balanced:'均衡战术：从阵容和当前比赛机会自主选择进攻与防守。',space:'外线空间偏好：实际阵容具有足够投射与传球时优先拉开空间，依据防守和效率调整。',post:'内线偏好：实际阵容有低位和护筐优势时考虑内线优势，依据对手和效率调整。'};
+ return preferences[style??'balanced']??preferences.balanced;
+}
 export function createLLMCoach(config){
  const agent=createLLMAgent(config);
  const profile=config.profile??'team-1';
  if(!['team-1','team-2','team-3','team-4'].includes(profile))throw configError('Invalid coach profile');
  const common=readFileSync(new URL('../agents/COACH.md',import.meta.url),'utf8');
- const role=profile==='team-4'?'第四队主教练，独立使用公开数据决策。':readFileSync(new URL('../agents/'+profile+'.md',import.meta.url),'utf8');
- return view=>agent({task:'coach',view:Object.fromEntries(COACH_FIELDS.filter(k=>k in view).map(k=>[k,view[k]])),system:common+'\n'+role+'\n'+COACH_CONTRACT,validate:plan=>validatePlan(plan,view)});
+ const role=readFileSync(new URL('../agents/'+profile+'.md',import.meta.url),'utf8');
+ return view=>agent({task:'coach',view:Object.fromEntries(COACH_FIELDS.filter(k=>k in view).map(k=>[k,view[k]])),system:common+'\n'+role+'\n'+coachPreference(config.coachStyle)+'\n'+COACH_CONTRACT,validate:plan=>validatePlan(plan,view)});
 }
 export function createLLMDraftAgent(config){
  const agent=createLLMAgent(config);
@@ -181,7 +185,7 @@ export function createLLMDraftAgent(config){
    const cards=view.available??view.availablePlayers;
    if(!Array.isArray(cards))throw configError('Draft public view requires available cards');
    const ids=cards.map(p=>typeof p==='string'?p:p.n??p.id??p.playerId);
-   return agent({task:'draft',view,system:'Select the best available player for roster balance, role, positional fit, value budget and draft rules. Return exactly {"playerId":"<available ID>"} with no other keys.',validate:pick=>{
+   return agent({task:'draft',view,system:coachPreference(config.coachStyle)+'\nSelect the best available player for roster balance, role, positional fit, value budget and draft rules. Return exactly {"playerId":"<available ID>"} with no other keys.',validate:pick=>{
      if(Object.keys(pick).length!==1||typeof pick.playerId!=='string'||!ids.includes(pick.playerId))throw invalid('Illegal draft pick');
      return pick;
    }});
