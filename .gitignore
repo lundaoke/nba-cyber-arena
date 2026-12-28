@@ -4,3 +4,6 @@ validation-current.json
 outputs/
 .env
 config/models.json
+
+# Private optional player portrait pack; never commit images.
+web/avatars/

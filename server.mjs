@@ -1,13 +1,14 @@
 import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { createLocalAvatars } from './src/avatars.mjs';
 import { database } from './src/data.mjs';
 import { playGame, summarize } from './src/simulate.mjs';
 import { ruleCoach, validatePlan } from './src/coach.mjs';
 import { createDraft, getDraftView, pickPlayer } from './src/draft.mjs';
 import { npcCoach, npcPick } from './src/npc.mjs';
-const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js']]);
+const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js']]);
 const mime = {'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8'};
 const difficulties = new Set(['easy','normal','hard']);
 const MAX_SESSIONS=32, MAX_BODY=128*1024;
@@ -34,7 +35,7 @@ function modelConfig() {
  return Array.isArray(parsed.seats)?Object.fromEntries(parsed.seats.map((x,i)=>[x.profile??'model-'+(i+1),x])):parsed.models??parsed;
 }
 function catalogItem(p) {
- return {id:p.n,cn:p.cn,fullName:p.fullName??p.n,season:p.season,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,r:p.r,d:p.d,pass:p.pass,reb:p.reb};
+ return {id:p.n,cn:p.cn,fullName:p.fullName??p.n,season:p.season,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,r:p.r,d:p.d,pass:p.pass,reb:p.reb};
 }
 function asPlayer(p,pool){return typeof p==='string'?pool[p]:p?.player??pool[p?.id]??pool[p?.n]??p}
 function normalizeConfig(input, models) {
@@ -56,11 +57,12 @@ function normalizeConfig(input, models) {
  });
  return {teamCount,rosterSize,rounds,mode,budget:mode==='budget'?budget:undefined,decades,groupCounts,seats,conquest:input.conquest===true};
 }
-export function createArenaServer({pool=database.players,models=modelConfig(),planFactory}={}) {
+export function createArenaServer({pool=database.players,models=modelConfig(),planFactory,avatarDir=fileURLToPath(new URL('./web/avatars/',import.meta.url))}={}) {
  models={...models};
  let planRuntime,planInit,authNotice=null,authPending=false,authExpires=0;
  const sessions=new Map();
  const items=Object.values(pool).map(catalogItem);
+ const avatars=createLocalAvatars(avatarDir,pool);
  const planModelIds=new Set();
  const resetPlanModels=()=>{for(const id of planModelIds)delete models[id];planModelIds.clear()};
  const modelFor=(s,i)=>({...s.modelConfigs[s.config.seats[i].model],profile:'team-'+(i+1),signal:s.abort.signal});
@@ -293,6 +295,12 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
       const content=readFileSync(new URL('./web/'+name,import.meta.url));
       res.writeHead(200,{'Content-Type':mime[name.split('.').at(-1)],'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"});res.end(content);return;
     }
+    if(req.method==='GET'&&path.startsWith('/avatars/')){
+      const file=path.slice('/avatars/'.length);
+      const data=avatars.read(file);
+      if(!data)throw err('头像文件不存在',404);
+      res.writeHead(200,{'Content-Type':'image/webp','Content-Length':data.length,'Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'});res.end(data);return;
+    }
     if(path==='/auth/callback'&&req.method==='GET'){
       const runtime=await getPlan(req);
       try{
@@ -331,7 +339,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
       }
       throw err('页面不存在',404);
     }
-    if(path==='/api/catalog'&&req.method==='GET')return json(res,{players:items,decades:[...new Set(items.map(p=>p.decade).filter(Number.isFinite))].sort(),models:Object.keys(models).map(id=>({id,label:models[id].label??id,usingPlan:planModelIds.has(id)})),databaseNotice:database.notice});
+    if(path==='/api/catalog'&&req.method==='GET')return json(res,{players:items.map(p=>({...p,...avatars.info(p.id)})),decades:[...new Set(items.map(p=>p.decade).filter(Number.isFinite))].sort(),models:Object.keys(models).map(id=>({id,label:models[id].label??id,usingPlan:planModelIds.has(id)})),databaseNotice:database.notice});
     if(path==='/api/sessions'&&req.method==='POST'){
      if(sessions.size>=MAX_SESSIONS)throw err('本机已达到会话上限，请重启服务',409);
      const config=normalizeConfig(await body(req),models);
