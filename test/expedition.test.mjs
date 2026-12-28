@@ -162,3 +162,31 @@ test('Wilt event restores maximum opening energy and endurance without mutating 
  }
  assert.ok(found);
 });
+
+test('summon offers and transactions share identity and reserve eligibility; no self-replacement or card loss',async()=>{
+ let s=await draft(42);const final=s.route.at(-1).bossId;s.cards.summon=3;
+ s=await act(s,'summon',{id:'Jordan',bossId:final});
+ const frozen=structuredClone(s);
+ assert.ok(!expeditionView(s).summonOptions.flatMap(b=>b.players).some(p=>p.id==='Jordan'));
+ for(const release of [null,'Jordan',s.roster[0]])await assert.rejects(act(s,'summon',{id:'Jordan',bossId:final,release}),/已在阵容中/);
+ assert.deepEqual(s,frozen);
+ // Different-season ID representing the same person is also ineligible.
+ const alias='Jordan-season-alias';s.pool[alias]={...s.pool.Jordan,n:alias,canonicalId:identity(s.pool.Jordan)};
+ s.bosses[final].members=s.bosses[final].members.map(id=>id==='Jordan'?alias:id);
+ assert.ok(!expeditionView(s).summonOptions.flatMap(b=>b.players).some(p=>p.id===alias));
+ const sameIdentity=structuredClone(s);await assert.rejects(act(s,'summon',{id:alias,bossId:final,release:'Jordan'}),/已在阵容中/);assert.deepEqual(s,sameIdentity);
+ s.roster=s.roster.filter(id=>id!=='Jordan');s.eliminated.push('Jordan');s.cards.revive=1;
+ assert.ok(!expeditionView(s).summonOptions.flatMap(b=>b.players).some(p=>p.id===alias));
+ const eliminated=structuredClone(s);await assert.rejects(act(s,'summon',{id:alias,bossId:final}),/已被淘汰/);assert.deepEqual(s,eliminated);
+ s=await act(s,'restore',{id:'Jordan'});assert.ok(s.roster.includes('Jordan'));assert.equal(s.cards.revive,0);assert.equal(s.cards.summon,2);
+ let early;for(let i=1;i<200;i++){early=await draft(i);if(early.route.some(r=>r.bossId==='bulls-1996'))break}
+ early.cards.summon=1;early.bosses['bulls-1996'].reserves=[];
+ assert.ok(!expeditionView(early).summonOptions.flatMap(b=>b.players).some(p=>p.id==='Jordan'));
+ const noReserve=structuredClone(early);await assert.rejects(act(early,'summon',{id:'Jordan',bossId:'bulls-1996'}),/无合法历史替补/);assert.deepEqual(early,noReserve);
+ // Max-roster legitimate replacement remains possible.
+ let full=await draft(42);full.cards.recruit=4;full.cards.summon=1;
+ for(let i=0;i<4;i++){full=await act(full,'recruitOpen');full=await act(full,'recruit',{id:full.recruitOffer[0]})}
+ const boss=full.route.at(-1).bossId,release=full.roster[0];
+ assert.ok(expeditionView(full).summonOptions.find(b=>b.id===boss).players.some(p=>p.id==='Jordan'));
+ full=await act(full,'summon',{id:'Jordan',bossId:boss,release});assert.equal(full.roster.length,12);assert.ok(full.roster.includes('Jordan')&&!full.roster.includes(release));assert.equal(full.cards.summon,0);
+});

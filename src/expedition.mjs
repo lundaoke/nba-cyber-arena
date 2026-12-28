@@ -292,16 +292,18 @@ function activeEvents(s){
  const event=genericEvent(s);return event?[{id:event.id,name:event.name,description:event.description}]:[];
 }
 function ready(s){s.phase='ready';scheduleEvents(s);s.opponent=nextOpponent(s);if(s.realLock&&!mirrorPairs(s).some(p=>p.ownId===s.realLock))s.realLock=null}
-function applyRecruit(s,id,release,player=s.pool[id]){
+function recruitRoster(s,id,release,player=s.pool[id]){
  insist(release==null||release!==s.shielded,'被保护球员本场不能替换');
  insist(player,'球员不存在');
+ // Check identity before release: giving up the same person is not a recruitment.
+ insist(!s.roster.some(k=>identity(s.pool[k])===identity(player)),'球员已在阵容中');
+ insist(!s.eliminated.some(k=>identity(s.pool[k])===identity(player)),'球员已被淘汰，需要复活卡');
  const copy=[...s.roster];
  if(copy.length>=MAX_ROSTER){insist(copy.includes(release),'阵容已满，必须指定替换球员');copy.splice(copy.indexOf(release),1)}
  else if(release!=null){insist(copy.includes(release),'无效替换球员');copy.splice(copy.indexOf(release),1)}
- insist(!copy.some(k=>identity(s.pool[k])===identity(player)),'球员已在阵容中');
- insist(!s.eliminated.some(k=>identity(s.pool[k])===identity(player)),'球员已被淘汰，需要复活卡');
- copy.push(id);s.roster=copy;
+ copy.push(id);return copy;
 }
+function applyRecruit(s,id,release){s.roster=recruitRoster(s,id,release)}
 function recruitChoices(s,previous=[],count=3){
  const all=listCandidates(s,new Set(previous.map(id=>identity(s.pool[id]))));
  const selected=[];const area=Math.min(10,3+Math.floor(s.round/2));
@@ -314,27 +316,45 @@ function recruitChoices(s,previous=[],count=3){
 }
 function openRecruit(s,useScout=false){insist(s.cards.recruit>0,'没有招募卡');insist(!s.recruitOffer,'已经打开招募候选');if(useScout){insist(s.cards.scout>0,'没有球探卡');s.cards.scout--}s.recruitOffer=recruitChoices(s,[],useScout?5:3)}
 function futureBosses(s){return Object.fromEntries(s.route.slice(s.round+(s.phase==='reward'?1:0)).filter(r=>r.kind==='boss'&&!r.hidden).map(r=>[r.bossId,s.bosses[r.bossId]]))}
-function summon(s,id,bossId,release){
+// Shared pure validation/planning for both public offers and the actual transaction.
+function planSummon(s,id,bossId,release){
+ insist(s.phase==='ready','仅可在赛前征召');
  insist(s.cards.summon>0,'没有传奇征召卡');
  const future=futureBosses(s),target=future[bossId];
  insist(target?.members.includes(id),'必须选择未挑战的Boss当前阵容球员');
- const person=identity(s.pool[id]);
- const prospective=clone(s);applyRecruit(prospective,id,release);
- const occupied=new Set(prospective.roster.map(k=>identity(prospective.pool[k])));
- for(const b of Object.values(futureBosses(prospective))){
-  const stageIndex=prospective.route.findIndex((r,i)=>i>=prospective.round&&r.bossId===b.id);if(lateMirror(prospective,stageIndex))continue;
-  for(let i=0;i<b.members.length;i++){
-   const current=prospective.pool[b.members[i]];
+ const person=identity(s.pool[id]),roster=recruitRoster(s,id,release);
+ const lebron=person===identity(s.pool.LeBron);
+ if(lebron)insist(!s.route[s.round]?.hidden,'当前是詹姆斯隐藏挑战，请先完成或跳过');
+ const occupied=new Set(roster.map(k=>identity(s.pool[k]))),changes={};
+ for(const b of Object.values(future)){
+  const stageIndex=s.route.findIndex((r,i)=>i>=s.round&&r.bossId===b.id);if(lateMirror(s,stageIndex))continue;
+  if(!b.members.some(k=>identity(s.pool[k])===person))continue;
+  const next={...b,members:[...b.members],reserves:[...b.reserves]};
+  for(let i=0;i<next.members.length;i++){
+   const current=s.pool[next.members[i]];
    if(identity(current)!==person)continue;
-   const used=new Set(b.members.map(k=>identity(prospective.pool[k])));
-   const legal=b.reserves.map(k=>prospective.pool[k]).filter(p=>!used.has(identity(p))&&!occupied.has(identity(p)));
+   const used=new Set(next.members.map(k=>identity(s.pool[k])));
+   const legal=next.reserves.map(k=>s.pool[k]).filter(p=>!used.has(identity(p))&&!occupied.has(identity(p)));
    const sub=[...legal].sort((a,c)=>similar(current,a,b.season)-similar(current,c,b.season)||a.n.localeCompare(c.n))[0];
    insist(sub,'Boss '+b.name+' 无合法历史替补，征召未执行');
-   b.reserves=b.reserves.filter(k=>k!==sub.n);b.members[i]=sub.n;
+   next.reserves=next.reserves.filter(k=>k!==sub.n);next.members[i]=sub.n;
   }
+  changes[b.id]=next;
  }
+ return {roster,changes,lebron};
+}
+function summonOptions(s){
+ if(s.phase!=='ready'||!s.cards.summon)return [];
+ const releases=[...(s.roster.length<MAX_ROSTER?[null]:[]),...s.roster.filter(id=>id!==s.shielded)];
+ return Object.values(futureBosses(s)).map(b=>({id:b.id,name:b.name,players:b.members.filter(id=>releases.some(release=>{
+  try{planSummon(s,id,b.id,release);return true}catch{return false}
+ })).map(k=>publicCard(s.pool[k]))})).filter(b=>b.players.length);
+}
+function summon(s,id,bossId,release){
+ const plan=planSummon(s,id,bossId,release),prospective=clone(s);
+ prospective.roster=plan.roster;Object.assign(prospective.bosses,plan.changes);
  // A LeBron recruit bypasses the optional same-person Easter encounter.
- if(person===identity(prospective.pool.LeBron)){insist(!prospective.route[prospective.round]?.hidden,'当前是詹姆斯隐藏挑战，请先完成或跳过');prospective.route=prospective.route.filter((r,i)=>!r.hidden||i<prospective.round)}
+ if(plan.lebron)prospective.route=prospective.route.filter((r,i)=>!r.hidden||i<prospective.round);
  prospective.cards.summon--;prospective.lastNotice='征召成功；所有尚未挑战的相关Boss已同步补位';
  ready(prospective);
  return prospective;
@@ -365,7 +385,7 @@ export function expeditionView(s){
   route:s.route.map((r,i)=>({index:i+1,kind:r.kind,label:r.hidden&&i>s.round?'隐藏挑战':r.kind==='boss'?s.bosses[r.bossId].name:r.season+' 最佳'+['','一','二','三'][r.tier]+'阵',hidden:!!r.hidden})),
   roster:own,guest:s.guest?publicCard(s.guest):null,favorTriggered:s.favorTriggered,eliminated:s.eliminated.map(id=>publicCard(s.pool[id])),easterTriggered:s.easterTriggered,mainWon:s.mainWon,autoBench:[...s.autoBench],draftRound:s.draftRound,refreshes:s.refreshes,offer:s.offer.map(id=>publicCard(s.pool[id])),
   cards:clone(s.cards),restBoost:s.restBoost,shielded:s.shielded,realLock:s.realLock,mirrors:pairs,reward:[...s.reward],rewardKind:s.rewardKind,activeEvents:activeEvents(s),style:s.style,rules:s.rules,recruitOffer:s.recruitOffer?.map(id=>publicCard(s.pool[id]))??null,
-  summonOptions:s.cards.summon?Object.values(futureBosses(s)).map(b=>({id:b.id,name:b.name,players:b.members.map(k=>publicCard(s.pool[k]))})):[],
+  summonOptions:summonOptions(s),
   opponent:op?{...op,players:op.players.map(p=>{const card=publicCard(p),pair=pairs.find(x=>x.opponentId===p.n);if(pair&&s.phase==='ready')card.mirrorRole=pair.trueSide===1?'real':'clone';return card})}:null,lastNotice:s.lastNotice,
   campaignMvp:campaignMvp(s.matches),matches:s.matches.map((m,i)=>({index:i,round:m.round,opponent:m.opponent,score:m.result.score,winner:m.result.winner,seed:m.result.seed,teamStats:m.teamStats,mvp:m.mvp,coachReport:m.coachReport,events:m.events,eliminated:m.eliminated,hidden:m.hidden}))};
 }
