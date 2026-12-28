@@ -109,8 +109,10 @@ try{
    if(await scout.count()){await closed(scout);await scout.locator('summary').click();assert.ok(await scout.locator('.insight').count()>0);await scout.locator('summary').click();}
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('系列内疲劳；对手结束后'));
    await fit();
-   const story=page.locator('.legend-story');await story.first().waitFor();assert.match(await story.innerText(),/虚构传奇篇章/);await page.locator('[data-act=storyReply]').first().click();await page.locator('[data-act=storyReply]').first().waitFor({state:'detached'});
-   const play=page.locator('[data-act=play]');await play.click();
+   const play=page.locator('[data-act=play]');assert.equal(await page.locator('#exp-decision .legend-story').count(),0);await play.click();
+   const story=page.locator('#exp-dialog .legend-story');await story.first().waitFor();assert.match(await story.innerText(),/虚构传奇篇章/);
+   await page.locator('#exp-dialog [data-act=close]').click();assert.ok(await play.isVisible());
+   await play.click();await page.locator('[data-act=startStory]').first().click();await page.locator('[data-act=startStory]').first().waitFor({state:'detached'});
    if(spatial){
     await page.locator('#exp-tracking .tracking-player').first().waitFor();
     assert.equal(await page.locator('#exp-tracking .tracking-player').count(),10);

@@ -128,3 +128,16 @@ test('quarter-end story uses the preserved run, without changing the advanced ga
   assert.deepEqual(gameAtDecision(JSON.parse(JSON.stringify(snapshot)),cp).run,run);
  }
 });
+test('opening modal replies and begins match atomically; cancel/no action or invalid response leaves draft intact',async()=>{
+ const s=await draft({gmDecisionMode:'interactive'}),chapter=expeditionView(s).story,original=JSON.stringify(s);
+ await assert.rejects(act(s,'liveStart',{storyKey:'wrong',storyChoice:'respect'}),/剧情/);
+ await assert.rejects(act(s,'liveStart',{storyKey:chapter.key,storyChoice:'unknown'}),/未知剧情/);
+ assert.equal(JSON.stringify(s),original);
+ for(const choice of ['respect','skip']){
+  const next=await act(s,'liveStart',{storyKey:chapter.key,storyChoice:choice});
+  assert.equal(next.phase,'live');assert.equal(next.storyReplies[chapter.key].id,choice);
+  assert.equal(next.revision,s.revision+1);
+  await assert.rejects(expeditionAction(next,{revision:s.revision,type:'liveStart',storyKey:chapter.key,storyChoice:choice}),/刷新/);
+ }
+ assert.equal(JSON.stringify(s),original);
+});

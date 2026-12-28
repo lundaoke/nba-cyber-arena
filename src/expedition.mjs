@@ -828,6 +828,12 @@ function coachReport(s,result,teams){
  const counts=key=>Object.fromEntries([...new Set(plans.map(p=>p[key]))].filter(Boolean).map(x=>[x,plans.filter(p=>p[key]===x).length]));
  return {bonds:coachBondReport(s.coachId??defaultCoachId,teams[0],plans),coach:coachCard(s.coachId??defaultCoachId,DIRECTIVE_FOCUS[s.directive??'trust']??null),directive:GM_DIRECTIVES.find(x=>x.id===(s.directive??'trust')),starters:plans[0]?.lineup.map(name)??[],decisions:plans.length,focuses:counts('playFocus'),defenses:counts('defense'),rotation:teams[0].map((p,i)=>({name:p.cn??p.n,seconds:result.seconds?.[0]?.[i]??0})).sort((a,b)=>b.seconds-a.seconds)};
 }
+function applyStoryReply(s,key,choice){
+ const story=storyView(s);insist(s.phase==='ready'&&story&&!story.reply&&!seriesGames(s).length&&key===story.key,'当前没有待回应的赛前剧情');
+ const option=story.options.find(o=>o.id===choice);insist(option||choice==='skip','未知剧情回应');
+ s.storyReplies[story.key]={id:option?.id??'skip',label:option?.label??'略过',line:option?.line??'以比赛作答。'};
+ if(option?.directive)s.directive=option.directive;
+}
 /** Pure state transition: caller commits returned copy with compare-and-swap. */
 export async function expeditionAction(previous,action,{runner=playGame}={}){
  insist(previous.schema===EXPEDITION_VERSION,'不支持的征途存档版本');
@@ -868,9 +874,7 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
   insist(s.phase==='draft'&&s.refreshes>0,'没有开局刷新机会');
   const old=s.offer.map(id=>identity(s.pool[id]));openDraft(s,new Set(old));s.refreshes--;
  }else if(k==='storyReply'){
-  const story=storyView(s);insist(s.phase==='ready'&&story&&!story.reply&&!seriesGames(s).length&&action.key===story.key,'当前没有待回应的赛前剧情');
-  const option=story.options.find(o=>o.id===action.choice);insist(option||action.choice==='skip','未知剧情回应');
-  s.storyReplies[story.key]={id:option?.id??'skip',label:option?.label??'略过',line:option?.line??'以比赛作答。'};if(option?.directive)s.directive=option.directive;
+  applyStoryReply(s,action.key,action.choice);
  }else if(k==='legendRecruitOpen'){
   drawLegendRecruit(s,action.card);
  }else if(k==='directive'){
@@ -953,6 +957,7 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
   if(seatRules(s)&&k!=='liveNext')insist(s.roster.length>=MIN_ROSTER,'常规名单不足8人');
   const interactive=k!=='play',op=s.opponent;
   if(k==='liveStart'||k==='play'){
+   if(action.storyChoice!==undefined)applyStoryReply(s,action.storyKey,action.storyChoice);
    if(storyMode(s)&&!seriesGames(s).length){const story=storyView(s);if(story&&!story.reply){if(interactive)insist(false,'请先回应或跳过赛前剧情');else s.storyReplies[story.key]={id:'skip',label:'略过',line:'以比赛作答。'};}}
    if(s.gmDecisionMode==='interactive'){s.gmDecisionLog=[];s.gmDecision=null;s.gmDecisionAuto=false;}
   }
