@@ -130,3 +130,14 @@ export function recommendPlayers(available,roster=[],{remainingBudget=null,roste
  }
  return result;
 }
+
+// Card-side advisory only; the engine derives and checks its own live pairings.
+export function pairingOptions(cards=[],definitions=[]){
+ const members=cards.filter(Boolean).map(p=>({id:p.id??p.n,traits:new Set((p.traits??[]).map(t=>t.id))}));
+ return definitions.filter(d=>members.some(a=>a.id&&a.traits.has(d.actorTrait)&&members.some(b=>
+   b.id&&a.id!==b.id&&b.traits.has(d.partnerTrait))));
+}
+export function visibleTraits(card){
+ const list=card?.traits??[];
+ return list.filter(t=>t.id!=='brain'&&!(t.id==='spacer'&&list.some(x=>x.id==='shooter')));
+}

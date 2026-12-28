@@ -1,4 +1,5 @@
 import {eligibleIndices} from './engine.mjs';
+import {playerTraits,synergyCatalog,potentialSynergies} from './traits.mjs';
 import {canCallPlays,courtBrain,validPlaybook,authorizedBook} from './playbook.mjs';
 /** Coach interface. A coach sees public game facts, never the RNG state. */
 const setPlays=['roll','pop','handoff','offball','post','isolation'];
@@ -14,6 +15,8 @@ export function publicView(state, teams, side, reason) {
     eligibleOwnNames:eligibleIndices(state.stats[side]).map(i=>teams[side][i].n),ownRoster:teams[side], opponentRoster:teams[1-side],
     playmakers:teams[side].filter(canCallPlays).map(p=>p.n),
     courtBrains:Object.fromEntries(teams[side].map(p=>[p.n,courtBrain(p)])),
+    traits:Object.fromEntries(teams[side].map(p=>[p.n,playerTraits(p)])),
+    potentialSynergies:potentialSynergies(teams[side]),synergyCatalog:synergyCatalog(),
     ownStats:state.stats[side], opponentStats:state.stats[1-side],
     ownEnergy:state.energy[side], opponentEnergy:state.energy[1-side],
     ownSeconds:state.seconds[side], opponentSeconds:state.seconds[1-side],

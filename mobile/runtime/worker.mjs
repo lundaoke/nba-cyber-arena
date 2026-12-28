@@ -1,4 +1,5 @@
 import {database} from '../../src/data.mjs';
+import {synergyCatalog} from '../../src/traits.mjs';
 import {historicalCatalog} from '../../src/expedition.mjs';
 import {generateCustomPlayer, publicCustomPlayer, rollCustomTalent} from '../../src/custom-player.mjs';
 import {createSessions} from './sessions.mjs';
@@ -69,7 +70,7 @@ const initial=openStorage().then(async db=>{
       return {players:cards.map(p=>({...catalogItem(p),...avatarInfo(p.n)})),
         decades:[...new Set(cards.map(p=>p.decade).filter(Number.isFinite))].sort(),
         models:Object.keys(models).map(id=>({id,label:models[id].label,usingPlan:false})),
-        databaseNotice:database.notice,countryNotice:database.countryNotice};
+        databaseNotice:database.notice,countryNotice:database.countryNotice,synergyCatalog:synergyCatalog()};
     }
     if(path==='/api/mobile-model'&&method==='POST')return setModel(data);
     if(path==='/api/custom-players'&&method==='GET')

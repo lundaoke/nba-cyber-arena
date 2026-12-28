@@ -6,10 +6,11 @@ import { threePointWeight } from './shot-profile.mjs';
 import { reboundChance, transitionChance, transitionEdge } from './floor-balance.mjs';
 import { readProfile, lookWeight, deliveryWindow, windowRisk, gatherChance,
   primaryBlock, rotationChance, blockOutcomes, recoverOutlet, closeoutContest } from './execution.mjs';
+import { synergyLedger, hasTrait } from './traits.mjs';
 import { ENERGY_RATES, energyPercent, exert, liveEffort, openingEnergy, recover, recoveryOf, readiness } from './energy.mjs';
-export const MODEL_VERSION='0.3.10';
+export const MODEL_VERSION='0.3.11';
 export function eligibleIndices(stats){const normal=stats.map((x,i)=>({x,i})).filter(({x})=>x.pf<6&&!x.ejected).map(({i})=>i);if(normal.length>=5)return normal;const restored=stats.map((x,i)=>({x,i})).filter(({x})=>x.pf>=6&&!x.ejected).sort((a,b)=>(b.x.disqOrder??0)-(a.x.disqOrder??0)).slice(0,5-normal.length).map(({i})=>i);return normal.concat(restored)}
-export function createEngine(players,settings){
+export function createEngine(players,settings,{synergies=true}={}){
 const rules=normalizeRules(settings);
 if(!Array.isArray(players)||players.length!==2||players.some(t=>!Array.isArray(t)||t.length<5))throw Error('Require two rosters with at least 5 players each');
 const recovery=players.map(team=>team.map(recoveryOf));
@@ -186,7 +187,7 @@ function possessionForm(s){
  const stream={seed:(s.initialSeed^Math.imul(s.poss[0]+s.poss[1]+1,0x9e3779b9))>>>0||1};
  return s.energy.map(row=>row.map(percent=>readiness(percent,rand(stream))));
 }
-function decide(s,act,t,hi,map,plans,forced,trans,reb,entry=null,edge=0,form=possessionForm(s)){
+function decide(s,act,t,hi,map,plans,forced,trans,reb,entry=null,edge=0,form=possessionForm(s),links=null){
  const o=1-t,roster=players[t],opp=players[o],p=plans[t],d=plans[o],h=roster[hi],hs=act[t].indexOf(hi);
  const vision=h.pass*.60+h.handle*.40-(100-form[t][hi])*.10;
  const space=act[t].reduce((v,i)=>v+(roster[i].r[2]>=88&&roster[i].w[2]>=15?1:0),0);
@@ -228,7 +229,8 @@ function decide(s,act,t,hi,map,plans,forced,trans,reb,entry=null,edge=0,form=pos
  if(!entry&&["roll","pop","handoff","offball"].includes(action)){
   const screener=action==='offball'?roster[act[t][screenSlot]]:roster[partner];
   const screenEnergy=form[t][action==='offball'?act[t][screenSlot]:partner];
-  const chance=clamp(.50+(h.handle-82)*.004+(screener.pass-80)*.002+size(screener)*.035
+  const bonus=action==='roll'?links?.activate('brain-roll',t,h,screener,act[t].map(i=>roster[i]))??0:0;
+  const chance=clamp(.50+bonus+(h.handle-82)*.004+(screener.pass-80)*.002+size(screener)*.035
    -(100-screenEnergy)*.0025-(b.d[0]-80)*.004-(bPartner.d[0]-80)*.0014,.18,.85);
   screenSuccess=rand(s)<chance?1:0;
  }
@@ -332,7 +334,7 @@ const shotNames=["突破/篮下","中距离","三分","低位"];
 
 // The called play and the receiver are already fixed. Do not let the chooser
 // see the catch, the actual rotation, or the result of either block attempt.
-function finishRead(s,act,t,q,forced,edge,charge,form){
+function finishRead(s,act,t,q,forced,edge,charge,form,links=null){
  const o=1-t,a=players[t][q.i],opp=players[o],inside=q.k===0||q.k===3;
  const gather=q.details.reception==='gather',released=q.details.leftOpen===a.n;
  const grade=inside?2:0;
@@ -365,8 +367,18 @@ function finishRead(s,act,t,q,forced,edge,charge,form){
   q.contest=primaryContest;
   q.matchup=q.j===null?null:size(a)-size(opp[q.j]);
  }else{
-  const rotate=rotationChance({response:q.response,inside,level:level(helper),
+  let rotate=rotationChance({response:q.response,inside,level:level(helper),
    space:q.space,gather,edge,screen:q.screen===1});
+  if(links&&q.k===0&&q.offDribble){
+   // The actual primary defender and the selected rotating rim protector.
+   const defensive=links.activate('lockdown-rim',o,opp[q.j],opp[helper],act[o].map(i=>opp[i]));
+   // Use the actual helper's matchup, after any switch. A shooter elsewhere
+   // does not automatically occupy this helper; intentional doubles remain legal.
+   const slot=q.nextMap.indexOf(act[o].indexOf(helper));
+   const spaced=slot>=0?players[t][act[t][slot]]:null;
+   const offensive=q.response!=='double'?links.activate('slasher-space',t,a,spaced,act[t].map(i=>players[t][i])):0;
+   rotate=clamp(rotate+defensive-offensive,.015,.87);
+  }
   arrives=rand(s)<rotate;
   if(arrives)q.details.rotator=opp[helper].n;
   // A closeout on a jumper changes the contest. At the rim the helper
@@ -407,7 +419,13 @@ function play(s,plans,keep=true){
  const press=d.defense==='press';
  const lastMiss=s.prev==='drb'?s.lastMiss:null;
  s.lastMiss=null;
- const breakP=transitionChance({source:s.prev,pace:p.pace,press,...lastMiss});
+ const links=synergyLedger(synergies);
+ let breakP=transitionChance({source:s.prev,pace:p.pace,press,...lastMiss});
+ if(lastMiss&&!lastMiss.lastFT&&(p.pace??0)>=0&&lastMiss.reboundTeam===t){
+  const live=act[t].map(i=>roster[i]),rebounder=live.find(x=>x.n===lastMiss.rebounder);
+  const runner=live.filter(x=>x!==rebounder&&hasTrait(x,'runner')).sort((a,b)=>b.r[0]-a.r[0]||b.w[0]-a.w[0])[0];
+  breakP=clamp(breakP+links.activate('rebound-runner',t,rebounder,runner,live),0,1);
+ }
  let sc=24,trans=breakP>0&&rand(s)<breakP;
  const edge=lastMiss?transitionEdge(lastMiss):press?.85:.58;
  let done=false,tries=0,afterBoard=false,charge;
@@ -436,7 +454,7 @@ function play(s,plans,keep=true){
   events.push({event:team===t?'orb':'drb',team,p:players[team][idx].n,prob,...miss});
   s.prev=team===t?'orb':'drb';s.dead=false;
   if(team===t){sc=14;trans=false;afterBoard=true}
-  else s.lastMiss=miss;
+  else s.lastMiss={...miss,rebounder:players[team][idx].n,reboundTeam:team};
   return team===t;
  };
  const bad=(i,name,teamOnly=false)=>{if(teamOnly)s.teamTo[t]++;else s.stats[t][i].to++;events.push({event:"violation",team:t,p:teamOnly?"全队":roster[i].n,reason:name});s.prev="dead";s.dead=true;done=true};
@@ -488,7 +506,7 @@ function play(s,plans,keep=true){
    if(duration>sc&&sc<s.clock){elapse(sc);bad(hi,"24秒/14秒进攻时限违例",true);continue}
    if(s.clock<=1){elapse(s.clock);events.push({event:"buzzer"});done=true;continue}
    let forced=duration>=s.clock;let actual=Math.min(duration,s.clock);elapse(actual);sc-=actual;
-   let q=decide(s,act,t,hi,map,plans,forced,trans,afterBoard,null,trans?edge:0,form);
+   let q=decide(s,act,t,hi,map,plans,forced,trans,afterBoard,null,trans?edge:0,form,links);
    const index=(side,id)=>act[side].find(i=>players[side][i].n===id);
    if(q.details.screener)charge(t,index(t,q.details.screener),'screen');
    if(q.action==='handoff')charge(t,q.partnerIndex,'handoff');
@@ -504,7 +522,9 @@ function play(s,plans,keep=true){
     if(!read.pass)return false;
     if(read.pass.passRoute==='空切接球')charge(t,read.i,'cut');
     const passer=roster[read.handler],receiver=roster[read.i];
-    const window=deliveryWindow(rand(s),passer,read.contest,read.screen===1,forced,read.response==='double');
+    const bonus=read.k===2&&read.i===read.partnerIndex&&['pop','handoff','offball'].includes(read.action)?
+      links.activate('brain-shooter',t,passer,receiver,act[t].map(i=>roster[i])):0;
+    const window=deliveryWindow(rand(s),passer,read.contest,read.screen===1,forced,read.response==='double',bonus);
     const risk=windowRisk(read.pass.passRisk,window);
     read.pass.passRisk=risk;
     Object.assign(read.details,{passWindow:window,passRisk:risk});
@@ -526,7 +546,7 @@ function play(s,plans,keep=true){
    if(intercepted(q))continue;
    if(q.pass&&d.defense==='double'&&q.pass.receiver===d.doubleTarget){
     const entry=q;
-    q=decide(s,act,t,hi,map,plans,forced,trans,afterBoard,entry,trans?edge:0,form);
+    q=decide(s,act,t,hi,map,plans,forced,trans,afterBoard,entry,trans?edge:0,form,links);
     if(s.lastLineups!==names)q.details.onCourt=s.lastLineups;
     if(q.i!==entry.i){
      if(intercepted(q))continue;
@@ -536,7 +556,7 @@ function play(s,plans,keep=true){
     }
    }
    charge(t,q.i,q.k===0?(q.offDribble?'drive':'inside'):q.k===3?'post':'shot');
-   finishRead(s,act,t,q,forced,trans?edge:0,charge,form);
+   finishRead(s,act,t,q,forced,trans?edge:0,charge,form,links);
    const {i,j,k,contest,blockP,foulProb}=q,a=roster[i],b=opp[j],ps=s.stats[t][i];
    const whistle=rand(s);
    const foul=whistle<foulProb;
@@ -567,7 +587,7 @@ function play(s,plans,keep=true){
  if(tries>=12&&!done&&s.clock>0){const step=Math.min(s.clock,sc);tick(s,step,act);bad(act[t][0],"进攻时限违例",true)}
  s.ball=o;
  const gain=s.score[t]-before[t];s.momentum=s.momentum.map(x=>x*.87);if(gain){s.momentum[t]=clamp(s.momentum[t]+gain*.006,0,.035);s.momentum[o]*=.62;s.run[t]+=gain;s.run[o]=0}
- const rec={q:s.q,start:firstClock,clock:s.clock,team:t,before,score:[...s.score],lineup:names,events,momentum:[...s.momentum],qf:[...s.qf]};if(keep)s.history.push(rec);return rec;
+ const rec={q:s.q,start:firstClock,clock:s.clock,team:t,before,score:[...s.score],lineup:names,events,...(links.entries().length?{synergies:links.entries()}:{}),momentum:[...s.momentum],qf:[...s.qf]};if(keep)s.history.push(rec);return rec;
 }
 function advance(s){if(s.clock!==0)throw Error("quarter not over");if(s.q>=4&&s.score[0]!==s.score[1])return false;s.q++;s.clock=s.q<=4?720:300;s.qf=[0,0];s.lateF=[0,0];s.otTimeouts=[0,0];s.lastMiss=null;s.prev="dead";s.dead=true;s.ball=s.q===2||s.q===3?1-s.first:s.q===4?s.first:rand(s)<.5?0:1;s.momentum=s.momentum.map(x=>x*.55);s.run=[0,0];restAll(s,s.q===3?ENERGY_RATES.half:ENERGY_RATES.period);return true}
 function validate(s){for(let t=0;t<2;t++){if(s.energy[t].some(x=>!Number.isFinite(x)||x!==energyPercent(x)))throw Error("invalid player energy");

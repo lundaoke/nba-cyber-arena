@@ -247,3 +247,7 @@ dialog::backdrop{background:#070c0de0}
 .home-grid>*{min-width:0}
 #exp-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .exp-top>div:first-child{min-width:0}
+
+/* Multiple specialist badges must wrap without widening a mobile card. */
+.exp-pick .traits{flex-wrap:wrap;white-space:normal;min-width:0}
+.exp-pick .traits span:last-child{white-space:nowrap}

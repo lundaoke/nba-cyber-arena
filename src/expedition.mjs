@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { MODEL_VERSION } from './engine.mjs';
 import { advanceGame, playGame, summarize } from './simulate.mjs';
 import { npcCoach } from './npc.mjs';
+import { playerTraits,potentialSynergies,synergyCatalog } from './traits.mjs';
 import { canCallPlays, courtBrain } from './playbook.mjs';
 import { normalizeRules } from './officiating.mjs';
 import { database } from './data.mjs';
@@ -31,7 +32,7 @@ function seatYear(season){const match=String(season).match(/^([0-9]{4})/);return
 function year(p){return p.yearEnd||seatYear(p.season)}
 function publicCard(p){
  const skills=p.r&&p.d?{rim:p.r[0],mid:p.r[1],three:p.r[2],post:p.r[3],pass:p.pass,reb:p.reb,perimeter:p.d[0],rimDefense:p.d[2]}:null;
- return {id:p.n,canonicalId:identity(p),name:p.cn||p.fullName||p.n,fullName:p.fullName||p.n,season:p.season,positions:p.pos,role:p.profile?.role||p.role||'',ageAtEvent:p.ageAtEvent??null,valueScore:p.valueScore??.5,skills,handle:p.handle,playmaker:canCallPlays(p),courtBrain:courtBrain(p),ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,mirrorRole:p.mirrorRole??null,portraitId:p.portraitId??null}
+ return {id:p.n,canonicalId:identity(p),name:p.cn||p.fullName||p.n,fullName:p.fullName||p.n,season:p.season,positions:p.pos,role:p.profile?.role||p.role||'',ageAtEvent:p.ageAtEvent??null,valueScore:p.valueScore??.5,skills,handle:p.handle,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,mirrorRole:p.mirrorRole??null,portraitId:p.portraitId??null}
 }
 function validatePlayers(array,easter=false){
  const guest=array.filter(p=>p.n==='favor-lebron-michael-curry').length;
@@ -516,7 +517,7 @@ export function expeditionView(s){
  if(s.phase==='ready')for(const p of own){const pair=pairs.find(x=>x.ownId===p.id);if(pair)p.mirrorRole=pair.trueSide===0?'real':'clone'}
  return {revision:s.revision,phase:s.phase,coach:s.coachId?coachCard(s.coachId):s.phase==='coach'?null:coachCard(defaultCoachId),coachOffer:(s.coachOffer??[]).map(coachCard),gmDirectives:GM_DIRECTIVES,directive:s.directive??'trust',giftedShaq:!!s.giftedShaq,seed:s.seed,engineVersion:s.engineVersion,difficulty:s.difficulty,poolPreset:poolPreset(s.poolPreset),round:s.round+1,
   route:s.route.map((r,i)=>({index:i+1,kind:r.kind,label:r.hidden&&i>s.round?'隐藏挑战':r.kind==='boss'?s.bosses[r.bossId].name:r.season+' 最佳'+['','一','二','三'][r.tier]+'阵',hidden:!!r.hidden})),
-  roster:own,guest:s.guest?publicCard(s.guest):null,favorTriggered:s.favorTriggered,eliminated:s.eliminated.map(candidate),easterTriggered:s.easterTriggered,mainWon:s.mainWon,autoBench:[...s.autoBench],draftRound:s.draftRound,refreshes:s.refreshes,offer:s.offer.map(candidate),
+  roster:own,potentialSynergies:potentialSynergies(s.roster.map(id=>s.pool[id])),synergyCatalog:synergyCatalog(),guest:s.guest?publicCard(s.guest):null,favorTriggered:s.favorTriggered,eliminated:s.eliminated.map(candidate),easterTriggered:s.easterTriggered,mainWon:s.mainWon,autoBench:[...s.autoBench],draftRound:s.draftRound,refreshes:s.refreshes,offer:s.offer.map(candidate),
   cards:clone(s.cards),restBoost:s.restBoost,shielded:s.shielded,realLock:s.realLock,mirrors:pairs,reward:[...s.reward],rewardKind:s.rewardKind,activeEvents:activeEvents(s),style:s.style,rules:s.rules,recruitOffer:s.recruitOffer?.map(candidate)??null,
   top15:s.top15??[],starRound:starRound(s),draftedStar:s.draftedStar??null,draftPath:draftPath(s),coreSlot:s.coreSlot??s.template?.slot??null,singleRefreshes:singleRefreshes(s),
   template:s.template?publicCard(s.pool[s.template.id]):null,draftSlot:s.phase==='draft'?draftSlot(s):null,
@@ -589,8 +590,8 @@ function liveView(live){
   playmakers,courtBrains,lineup:live.snapshot.s.lastLineups,status:live.timeline?.at(-1)??playerStatus(live.snapshot.s)};
  const history=live.snapshot?.s.history??live.result.history;
  // Keep engine state and random rolls server-side. Resume replays just this segment.
- const frames=history.slice(live.offset).map(({q,start,clock,team,score,before,lineup,event,events})=>({
-  q,start,clock,team,score,before,lineup,event,
+ const frames=history.slice(live.offset).map(({q,start,clock,team,score,before,lineup,event,events,synergies})=>({
+  q,start,clock,team,score,before,lineup,event,...(synergies?.length?{synergies}:{}),
   events:events?.map(({event,p,handler,team,subtype,type,made,block,points,reason,steal,tactic,playCaller,playCallerLevel,playReason})=>({event,p,handler,team,subtype,type,made,block,points,reason,steal,tactic,playCaller,playCallerLevel,playReason}))
  }));
  return {frames,finished:!!live.result,names,playmakers,courtBrains,timeline:live.timeline};

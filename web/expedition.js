@@ -1,3 +1,4 @@
+import {visibleTraits,pairingOptions} from './scouting.js';
 import {avatarMarkup,installAvatarFallback} from './avatar-ui.js';
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -62,7 +63,7 @@ function button(text,action,attrs=''){
 const swappable=mode=>['draft','postPick','recruit'].includes(mode);
 function badges(p){
  return (p.courtBrain?'<span class="brain" title="'+esc(p.courtBrain.description)+'">'+esc(p.courtBrain.label)+'</span>':p.playmaker?'<span class="brain">球场大脑</span>':'')+
-  (p.temporary?'<span class="temporary">临时</span>':'');
+  (p.temporary?'<span class="temporary">临时</span>':'')+visibleTraits(p).map(t=>'<span class="trait-chip" title="'+esc(t.description)+'">'+esc(t.label)+'</span>').join('');
 }
 function positionMix(outgoing=null,incoming=null){
  const mix=positions.map((name,i)=>{
@@ -95,10 +96,15 @@ function show(title,html){
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;
 }
+function pairingMarkup(cards){
+ const combos=pairingOptions(cards,state.synergyCatalog??[]);
+ return combos.length?'<div class="synergy-list"><small>可用羁绊（同场动作触发）</small>'+combos.map(x=>'<span class="trait-chip synergy-chip" title="'+esc(x.summary)+'">'+esc(x.label)+'</span>').join('')+'</div>':'';
+}
+const pairingText=(rows,display)=> (rows??[]).map(x=>'羁绊 '+(x.label??x.id)+'：'+display(x.actor)+' + '+display(x.partner)).join('；');
 function team(){
  const cards=Object.entries(state.cards).filter(([,n])=>n).map(([k,n])=>'<span>'+labels[k]+' × '+n+'　'+descriptions[k]+'</span>').join('');
  show('我的球队 · '+state.roster.length+'/12',
-  '<p>'+esc(state.coach?.name)+' · '+esc(state.coach?.tag)+'</p>'+positionMix()+
+  '<p>'+esc(state.coach?.name)+' · '+esc(state.coach?.tag)+'</p>'+positionMix()+pairingMarkup(state.roster)+
   (cards?'<div class="inventory">'+cards+'</div>':'')+
   choices([...state.roster,...(state.guest?[state.guest]:[])],'')+
   (state.eliminated.length?'<p>已淘汰　'+esc(state.eliminated.map(p=>p.name).join('、'))+'</p>':'')+
@@ -188,8 +194,8 @@ function render(){
  $('exp-notice').textContent=notice??'';
  let html='';
  if(p==='coach')html='<div class="choices">'+state.coachOffer.map(c=>'<article class="pick"><div class="kicker">'+esc(c.tag)+'</div><h3>'+esc(c.name)+'</h3><small>'+esc(c.rotation)+'</small><p>'+esc(c.description)+'</p>'+button('签约','hireCoach','data-id="'+esc(c.id)+'" class="primary"')+'</article>').join('')+'</div>';
- else if(draft)html=choices(state.offer,'draft')+'<div class="actions">'+button('换一批 · '+state.refreshes,'refresh',state.refreshes?'':'disabled')+'</div>';
- else if(p==='ready')html=preparation();
+ else if(draft)html=pairingMarkup(state.roster)+choices(state.offer,'draft')+'<div class="actions">'+button('换一批 · '+state.refreshes,'refresh',state.refreshes?'':'disabled')+'</div>';
+ else if(p==='ready')html=pairingMarkup(state.roster)+preparation();
  else if(interval)html=intermission(interval);
  else if(match)html=liveBoard();
  else if(p==='review'){
@@ -275,7 +281,7 @@ async function replay(index){
    '<p>首发　'+esc(c.starters.join('、'))+'</p>'+
    (c.orders??[]).map(o=>'<small>'+clock(o)+' · '+esc(state.gmDirectives.find(d=>d.id===o.directive)?.name)+'</small>').join('')+
    ['focuses','defenses'].map(key=>'<p>'+esc(Object.entries(c[key]??{}).map(([k,n])=>k+' × '+n).join('、'))+'</p>').join('')+'</details>':'';
-  const history=(r.history??[]).map(h=>'<p>'+clock(h)+'　'+esc(h.score.join(':'))+'　'+(h.event==='timeout'?'暂停':(h.events??[]).map(e=>esc(e.trace?.map(x=>x.replace(/:([^:]+)$/,(_,n)=>':'+(names.get(n)??n))).join(' → ')??(e.reason||e.event))).join('；'))+'</p>').join('');
+  const history=(r.history??[]).map(h=>'<p>'+clock(h)+'　'+esc(h.score.join(':'))+'　'+(h.event==='timeout'?'暂停':(h.events??[]).map(e=>esc(e.trace?.map(x=>x.replace(/:([^:]+)$/,(_,n)=>':'+(names.get(n)??n))).join(' → ')??(e.reason||e.event))).join('；'))+(h.synergies?.length?' · '+esc(pairingText(h.synergies,n=>names.get(n)??n)):'')+'</p>').join('');
   show('比赛回放','<section id="exp-replay" tabindex="-1">'+boxScore({...match,...r})+report+
    '<details><summary>逐回合记录</summary><div class="exp-match-history">'+history+'</div></details></section>');
   $('exp-replay').focus({preventScroll:true});
@@ -350,7 +356,7 @@ function animateFrame(f,t,b){
  b.frame=f;
  const actor=state.live.names[e?.handler]??state.live.names[e?.p];
  const caption=!f.lineup?describe(f):progress<.85?(side?'对方':'我方')+'进攻'+(actor?' · '+actor:''):
-  (f.events??[]).map(event=>describe(f,event)).join('　');
+  (f.events??[]).map(event=>describe(f,event)).join('　')+(f.synergies?.length?'　'+pairingText(f.synergies,n=>state.live.names[n]??n):'');
  if($('call').textContent!==caption){
   $('call').textContent=caption;$('call').title=caption;$('call').scrollLeft=0;
  }

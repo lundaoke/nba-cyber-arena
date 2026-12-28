@@ -18,8 +18,8 @@ export function lookWeight(weight,open,heavy,profile){
   return weight*Math.exp(profile.notice*(open-.45*heavy));
 }
 
-export function deliveryWindow(roll,{pass,handle},contest,screen,forced,trap){
-  const timing=(pass-82)*.006+(handle-82)*.002+(screen?.055:0)-(forced?.12:0)-(trap?.06:0);
+export function deliveryWindow(roll,{pass,handle},contest,screen,forced,trap,pairTiming=0){
+  const timing=clamp(pairTiming,0,.035)+(pass-82)*.006+(handle-82)*.002+(screen?.055:0)-(forced?.12:0)-(trap?.06:0);
   const tight=clamp(.16+(contest-1)*.09-timing,.035,.55);
   const clear=clamp(.29-(contest-1)*.13+timing,.07,.65);
   return roll<tight?'tight':roll>1-clear?'clear':'normal';

@@ -12,6 +12,7 @@ import { generateCustomPlayer, publicCustomPlayer, rollCustomTalent, loadCustomP
 import { SKILLS, abilityLevel } from './web/scouting.js';
 import { createHistoryStore } from './src/history-store.mjs';
 import { npcCoach, npcPick } from './src/npc.mjs';
+import { playerTraits, synergyCatalog } from './src/traits.mjs';
 import { canCallPlays, courtBrain } from './src/playbook.mjs';
 import { createExpeditionStore } from './src/expedition-store.mjs';
 import { historicalCatalog,historicalDuelRosters } from './src/expedition.mjs';
@@ -46,8 +47,8 @@ function modelConfig() {
  return Array.isArray(parsed.seats)?Object.fromEntries(parsed.seats.map((x,i)=>[x.profile??'model-'+(i+1),x])):parsed.models??parsed;
 }
 function catalogItem(p) {
- if(p.custom)return {...publicCustomPlayer(p,{includeValueScore:true}),playmaker:canCallPlays(p),courtBrain:courtBrain(p),countryEligible:countryEligibility(p)};
- return {id:p.n,n:p.n,playmaker:canCallPlays(p),courtBrain:courtBrain(p),cn:p.cn,fullName:p.fullName??p.n,season:p.season,ageAtEvent:p.ageAtEvent??null,ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,countryEligible:countryEligibility(p),role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,abilityLevels:Object.fromEntries(SKILLS.map(x=>[x.id,abilityLevel(x.get(p)).id]))};
+ if(p.custom)return {...publicCustomPlayer(p,{includeValueScore:true}),playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),countryEligible:countryEligibility(p)};
+ return {id:p.n,n:p.n,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),cn:p.cn,fullName:p.fullName??p.n,season:p.season,ageAtEvent:p.ageAtEvent??null,ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,countryEligible:countryEligibility(p),role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,abilityLevels:Object.fromEntries(SKILLS.map(x=>[x.id,abilityLevel(x.get(p)).id]))};
 }
 function publicDraft(d){return {...d,available:d.available.map(catalogItem),remainingPool:d.remainingPool?.map(catalogItem)??[]};}
 function humanCoachView(v){return {...v,ownRoster:v.ownRoster.map(catalogItem),opponentRoster:v.opponentRoster.map(catalogItem)};}
@@ -178,7 +179,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
     }else if(seat.type==='llm'){
       const {createLLMDraftAgent}=await import('./src/llm.mjs');
       const agent=createLLMDraftAgent(modelFor(s,dv.currentTeam));
-      const id=await agent(dv);
+      const id=await agent({...dv,ownRoster:dv.teams[dv.currentTeam].map(id=>s.playerPool[id]).filter(Boolean)});
       pickPlayer(s.draft,typeof id==='string'?id:id.playerId);
     } else {
       const pick=modeNpcPick(s.draft,seat.difficulty,seat.style);
@@ -464,7 +465,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
      if(req.method==='POST'&&operation==='action'&&index==null)return json(res,await expeditionStore.action(id,await body(req)));
      throw err('不支持的征途请求',405);
     }
-    if(path==='/api/catalog'&&req.method==='GET')return json(res,{players:items.map(p=>({...p,...avatars.info(p.id)})),decades:[...new Set(items.map(p=>p.decade).filter(Number.isFinite))].sort(),models:Object.keys(models).map(id=>({id,label:models[id].label??id,usingPlan:planModelIds.has(id)})),databaseNotice:database.notice,countryNotice:database.countryNotice});
+    if(path==='/api/catalog'&&req.method==='GET')return json(res,{players:items.map(p=>({...p,...avatars.info(p.id)})),decades:[...new Set(items.map(p=>p.decade).filter(Number.isFinite))].sort(),models:Object.keys(models).map(id=>({id,label:models[id].label??id,usingPlan:planModelIds.has(id)})),databaseNotice:database.notice,countryNotice:database.countryNotice,synergyCatalog:synergyCatalog()});
     if(path==='/api/historical-sessions'&&req.method==='POST'){
      if(sessions.size>=MAX_SESSIONS)throw err('本机已达到会话上限，请重启服务',409);
      const data=await body(req),historic=historicalDuelRosters(data.ids,stockPool);

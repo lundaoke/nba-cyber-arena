@@ -70,4 +70,4 @@ async function testViewport(width,height){
  }finally{ws?.close();chrome.kill('SIGTERM')}
 }
 try{for(const [w,h] of mobile?[[390,844]]:[[1440,900],[390,844]])await testViewport(w,h)}
-finally{await new Promise(r=>server.close(r));rmSync(state,{recursive:true,force:true})}
+finally{await new Promise(r=>server.close(r));rmSync(state,{recursive:true,force:true,maxRetries:5,retryDelay:150})}

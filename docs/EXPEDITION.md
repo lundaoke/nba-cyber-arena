@@ -60,3 +60,5 @@
 - 2008 救赎之队（2008-08-10 开赛），35岁基德降低突破及持续负荷，23岁勒布朗、22岁霍华德仍带年轻阶段的技术特征，科比、保罗采用当届接近代表赛季的能力。名单和出生日期来源为 FIBA：[1992 名单](https://www.fiba.basketball/en/news/2017-class-of-fiba-hall-of-fame-dream-team)，[1992 运动员](https://www.fiba.basketball/en/history/320-mens-olympic-basketball-tournament/2539/players)，[2008 名单](https://www.fiba.basketball/en/news/usa-usa-basketball-announces-2008-men-s-national-team)，[2008 运动员](https://www.fiba.basketball/en/history/320-mens-olympic-basketball-tournament/3330/players)。能力值是游戏人工估计，不是 FIBA 实测。
 - 奥运镜像战保留双方各自的赛季基础，因此不会把35岁伯德变成巅峰伯德；分身仍按自身赛季卡逐项±5%，真身不作此变动。普通非奥运镜像旧规则不变。
 - 两队也可在历史球队模式独立选择并使用各12人的完整阵容。
+
+征途选秀与首发页面显示球员特质及潜在配对，赛中回放标明实际触发。与普通比赛共用引擎；更换引擎版本不自动改写旧征途赛果。

@@ -3,6 +3,7 @@ import { closeSync, constants, existsSync, fstatSync, fsyncSync, linkSync, lstat
   mkdirSync, openSync, readFileSync, readdirSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { synergyLabel, synergyCatalog } from './traits.mjs';
 import { gameMvp } from './mode-awards.mjs';
 import { validateEnergyMap, valuesByPlayer } from './energy.mjs';
 
@@ -70,6 +71,18 @@ function projectHistory(h){
  for(const k of ['before','momentum','qf'])if(numbers(h[k]))out[k]=numbers(h[k]);
  if(Array.isArray(h.lineup)&&h.lineup.length===2&&h.lineup.every(x=>strings(x)))out.lineup=h.lineup.map(strings);
  if(Array.isArray(h.events))out.events=h.events.map(projectEvent);
+ if(Array.isArray(h.synergies)){
+  const used=new Set(),valid=[];
+  for(const x of h.synergies){
+   if(!recordObject(x)||!synergyLabel(x.id)||![0,1].includes(x.team)||used.has(x.team)||
+      typeof x.actor!=='string'||typeof x.partner!=='string'||x.actor===x.partner||
+      !strings(x.onCourt)||x.onCourt.length!==5||new Set(x.onCourt).size!==5||
+      !x.onCourt.includes(x.actor)||!x.onCourt.includes(x.partner))continue;
+   used.add(x.team);
+   valid.push({id:x.id,label:synergyLabel(x.id),team:x.team,actor:x.actor,partner:x.partner,stage:synergyCatalog().find(d=>d.id===x.id).stage,onCourt:[...x.onCourt]});
+  }
+  if(valid.length)out.synergies=valid;
+ }
  return out;
 }
 function projectTeam(team){

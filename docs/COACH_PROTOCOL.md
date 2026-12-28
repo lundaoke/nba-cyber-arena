@@ -64,3 +64,7 @@
 选人阶段可提交 `{type:"refreshOne", revision, id}`，id 为要换掉的当前候选。服务端决定新候选，返回 `singleRefreshes` 剩余次数。此操作不属于比赛中的教练指令。
 
 征途列表返回 templates，新建时可传 template 球员 ID，服务端校验并确定占用位置。选秀用 draftSlot 表示当前目标位置，用 draftRound 表示已选人数。征途 action 使用 revision 校验。liveStart 锁定比赛，liveNext 继续下一段，接受可选 directive 和 fast。指令只接受 trust、rest、paint、three、arc、tempo、control、depth、win。切换方向时双方在下段开始同步决策，已有暂停、轮换或节间决策时合并为一次。计划经 validatePlan 校验，客户端无权指定出手、比分或替换比赛快照。首战教练优化首发时保留选秀巨星。three 为加强三分，优先考虑投射、外弹或无球掩护，arc 用于限制对方三分。fast 为 true 时只完成当前节。自然播放与快进在节末均返回 live.intermission，再发普通 liveNext 开始下一节或加时。live.timeline 对应段初和每个回合、暂停后的双方公开状态。终场进入 review，调用 reviewContinue 才进入选人或终局。赛后 postPick 提交候选 id 与可选 release，或 postSkip 跳过。summon 仅接受可选 release，服务端从当前常规 Boss 中抽取，禁止指定 id、bossId。旧 play 接口供整场诊断使用，跳过可选赛后招募。
+
+## 球员特质和配对
+
+球员公开卡提供 `traits`，比赛教练视图提供 `potentialSynergies`、`synergyCatalog`。选秀候选的特质及己方已有球员用于搭配参考。潜在配对并不意味着每个回合生效；依实际行动由引擎自动结算，教练仅提交已有结构化战术字段，不得提交羁绊强制命令。回放 `synergies` 记录组合、作用阶段、参与者及实际在场阵容。

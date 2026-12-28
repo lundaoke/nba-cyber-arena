@@ -3,11 +3,12 @@
  * never put keys in JSON, game state, prompts, or diagnostics.
  */
 import { readFileSync } from 'node:fs';
+import { playerTraits,synergyCatalog } from './traits.mjs';
 import { validatePlan } from './coach.mjs';
 
 const MAX_RESPONSE = 1_000_000;
 const SECRETS = /^(?:seed|initialSeed|futureSeed|rng|prng|rngState|randomState|randomSeed|futureRandom|apiKey|apiKeyEnv|authorization|credentials?|token|secret|password|headersEnv)$/i;
-const COACH_FIELDS = ['eligibleOwnNames','playmakers','courtBrains','rules','reason','side','quarter','clock','score','ball','teamFouls','momentum','runs','timeoutsUsed','ownRoster','opponentRoster','ownStats','opponentStats','ownEnergy','opponentEnergy','ownSeconds','opponentSeconds','lineups','recent','seriesHistory'];
+const COACH_FIELDS = ['eligibleOwnNames','playmakers','courtBrains','traits','potentialSynergies','synergyCatalog','rules','reason','side','quarter','clock','score','ball','teamFouls','momentum','runs','timeoutsUsed','ownRoster','opponentRoster','ownStats','opponentStats','ownEnergy','opponentEnergy','ownSeconds','opponentSeconds','lineups','recent','seriesHistory'];
 // Preserve public data while rejecting internal randomness and credentials.
 function publicData(value) {
  if (Array.isArray(value)) return value.map(publicData);
@@ -166,7 +167,7 @@ export function createLLMAgent(config) {
  };
 }
 
-const COACH_CONTRACT = 'Choose exactly five distinct eligible names from ownRoster.n. Return lineup:[5 names], pace:-1|0|1, emphasis:balanced|perimeter|post|rim, optional playFocus:auto|roll|pop|handoff|offball|post|isolation, defense:stay|help|drop|switch|switchAll|double|hedge|under|zone23|press, doubleTarget:opponentRoster.n (required for double, omit entirely otherwise), crash:balanced|crash|retreat, handler and secondary names on court, matchups:{opponentName:ownDefenderName} (all defenders distinct, or {}), timeoutRun/timeoutDeficit/timeoutCooldown nonnegative numbers, lateFoul boolean, optional playerTactics:{ownActiveName:{role:balanced|organize|spacer|cutter|roller|post,usage:low|normal|high,attackTarget?:opponentName,playbook?:array}}, reason short string. Only active players listed in playmakers may have a playbook of 2 to courtBrains[name].maxPlays distinct choices from roll, pop, handoff, offball, post, isolation. Omit playbook to follow the team playFocus. Team rules are fixed and read-only. Free text is explanatory only; no unsupported tactical commands. Use eligibleOwnNames when present; six-foul last-player exception is enforced by the engine. Ejected players may never appear.';
+const COACH_CONTRACT = 'Choose exactly five distinct eligible names from ownRoster.n. Return lineup:[5 names], pace:-1|0|1, emphasis:balanced|perimeter|post|rim, optional playFocus:auto|roll|pop|handoff|offball|post|isolation, defense:stay|help|drop|switch|switchAll|double|hedge|under|zone23|press, doubleTarget:opponentRoster.n (required for double, omit entirely otherwise), crash:balanced|crash|retreat, handler and secondary names on court, matchups:{opponentName:ownDefenderName} (all defenders distinct, or {}), timeoutRun/timeoutDeficit/timeoutCooldown nonnegative numbers, lateFoul boolean, optional playerTactics:{ownActiveName:{role:balanced|organize|spacer|cutter|roller|post,usage:low|normal|high,attackTarget?:opponentName,playbook?:array}}, reason short string. Only active players listed in playmakers may have a playbook of 2 to courtBrains[name].maxPlays distinct choices from roll, pop, handoff, offball, post, isolation. Omit playbook to follow the team playFocus. Traits and potentialSynergies are advisory: choose compatible players and normal supported tactics; the engine automatically checks actual on-court actions. No synergy instruction exists. Team rules are fixed and read-only. Free text is explanatory only; no unsupported tactical commands. Use eligibleOwnNames when present; six-foul last-player exception is enforced by the engine. Ejected players may never appear.';
 function coachPreference(style){
  const preferences={balanced:'均衡战术：从阵容和当前比赛机会自主选择进攻与防守。',space:'外线空间偏好：实际阵容具有足够投射与传球时优先拉开空间，依据防守和效率调整。',post:'内线偏好：实际阵容有低位和护筐优势时考虑内线优势，依据对手和效率调整。'};
  return preferences[style??'balanced']??preferences.balanced;
@@ -185,7 +186,7 @@ export function createLLMDraftAgent(config){
    const cards=view.available??view.availablePlayers;
    if(!Array.isArray(cards))throw configError('Draft public view requires available cards');
    const ids=cards.map(p=>typeof p==='string'?p:p.n??p.id??p.playerId);
-   return agent({task:'draft',view,system:coachPreference(config.coachStyle)+'\nSelect the best available player for roster balance, role, positional fit, value budget and draft rules. Return exactly {"playerId":"<available ID>"} with no other keys.',validate:pick=>{
+   return agent({task:'draft',view:{...view,synergyCatalog:synergyCatalog(),candidateTraits:Object.fromEntries(cards.filter(p=>typeof p==='object'&&p!==null).map(p=>[p.n??p.id??p.playerId,playerTraits(p)]))},system:coachPreference(config.coachStyle)+'\nSelect the best available player for roster balance, complementary traits and potential tactical pairings, positional fit, value budget and draft rules. Return exactly {"playerId":"<available ID>"} with no other keys.',validate:pick=>{
      if(Object.keys(pick).length!==1||typeof pick.playerId!=='string'||!ids.includes(pick.playerId))throw invalid('Illegal draft pick');
      return pick;
    }});

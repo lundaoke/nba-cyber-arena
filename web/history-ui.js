@@ -178,6 +178,7 @@ function buildPossessionRecords(rows,teams,name){
   meta.append(el('span','',h.event==='timeout'?displayClock(h.clock)+' · '+team+' 暂停':displayClock(h.start)+' → '+displayClock(h.clock)+' · '+team+' 控球'),el('b','',(h.score??[]).join(' : ')));item.append(meta);
   if(h.event==='timeout'){item.append(el('p','',h.reason??'球队暂停'));}else{
    if(h.lineup?.length===2)item.append(el('p','history-lineup',teams.map((t,i)=>t.name+'：'+(h.lineup[i]??[]).map(name).join('、')).join(' / ')));
+   for(const x of h.synergies??[])item.append(el('p','history-event','羁绊 '+text(x.label??x.id)+'：'+name(x.actor)+' + '+name(x.partner)));
    for(const e of h.events??[]){
     item.append(el('p','history-event',describeHistoryEvent(e,name)));
     if(Array.isArray(e.trace)&&e.trace.length)item.append(el('p','history-trace',e.trace.map(s=>traceText(s,name)).filter(Boolean).join(' → ')));

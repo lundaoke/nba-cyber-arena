@@ -1,6 +1,7 @@
 import {eligibleIndices} from './engine.mjs';
 import { getDraftView } from './draft.mjs';
 import { ruleCoach } from './coach.mjs';
+import { potentialSynergies } from './traits.mjs';
 import { canCallPlays, authorizedBook } from './playbook.mjs';
 
 const id=p=>p.n??p.id;
@@ -25,7 +26,7 @@ function coverage(team){
 function rosterScore(team){
   const cover=coverage(team), roles=team.map(role);
   return team.reduce((s,p)=>s+quality(p),0)+cover.reduce((s,n)=>s+(n>0?12:0)+(n>1?4:0),0)+
-    [0,1,2,3,4].reduce((s,k)=>s+.22*Math.max(0,...roles.map(r=>r[k]-65)),0);
+    [0,1,2,3,4].reduce((s,k)=>s+.22*Math.max(0,...roles.map(r=>r[k]-65)),0)+Math.min(3,potentialSynergies(team).length)*.65;
 }
 const ranked=(arr,f)=>[...arr].map(p=>[p,f(p)]).sort((a,b)=>b[1]-a[1]||String(id(a[0])).localeCompare(String(id(b[0])))).map(x=>x[0]);
 
@@ -89,7 +90,7 @@ function bestLineup(view,hard){
   for(const r of dp.values()){
     const roster=r.items.map(i=>i.p), rs=roster.map(role), value=r.score+
       4*rs.filter(r=>r[1]>=86).length+5*rs.filter(r=>r[0]>=86).length+
-      .3*Math.max(...rs.map(r=>r[3]))+.2*Math.max(...rs.map(r=>r[4]));
+      .3*Math.max(...rs.map(r=>r[3]))+.2*Math.max(...rs.map(r=>r[4]))+Math.min(3,potentialSynergies(roster).length)*.65;
     if(!best||value>best.score)best={score:value,roster};
   }
   return best.roster;

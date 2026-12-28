@@ -677,3 +677,9 @@ td .avatar-name{vertical-align:middle}
  #lobby>.section-head,#model-view>.section-head{flex-wrap:wrap}
  #format-panel .coach-grid{grid-template-columns:1fr}
 }
+
+/* Read-only specialist labels; no extra coaching controls. */
+.trait-list,.synergy-list{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:5px 0}
+.trait-chip{display:inline-block;font-size:.76rem;line-height:1.25;padding:3px 6px;border:1px solid #526b70;border-radius:5px;color:#c1e0dd;background:#1e3034;max-width:100%;overflow-wrap:anywhere}
+.synergy-chip{border-color:#9e783c;color:#ffcc86;background:#442f1d}
+.synergy-list small{color:var(--muted,#a2b1b1);font-size:.78rem}
