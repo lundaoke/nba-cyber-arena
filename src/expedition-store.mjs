@@ -26,8 +26,10 @@ export function createExpeditionStore({directory=null,stock}={}){
   const dest=path(x.id),temp=join(directory,'.'+randomUUID()+'.tmp'),data=JSON.stringify(x);
   if(Buffer.byteLength(data)>MAX)throw err('征途存档超过容量，未修改原存档');
   try{
-   writeFileSync(temp,data,{encoding:'utf8',flag:'wx',mode:0o600});
-   const fd=openSync(temp,'r');try{fsyncSync(fd)}finally{closeSync(fd)}
+   // Windows requires a writable handle for fsync. Flush the descriptor that
+   // created the temporary file before publishing it with the atomic rename.
+   const fd=openSync(temp,'wx',0o600);
+   try{writeFileSync(fd,data,'utf8');fsyncSync(fd)}finally{closeSync(fd)}
    renameSync(temp,dest);
   }catch(e){try{unlinkSync(temp)}catch{}throw err('征途保存失败，原存档未修改',500)}
  }
