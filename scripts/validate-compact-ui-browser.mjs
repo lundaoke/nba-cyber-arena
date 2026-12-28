@@ -10,7 +10,7 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});
 const root=resolve('mobile/www'),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8'};
 try{
- for(const [mobile,width] of [[false,1440],[true,390],[true,320]]){
+ for(const [mobile,width] of [[false,1440],[true,390],[true,320]].filter(x=>!process.env.CHECK_WIDTH||x[1]===Number(process.env.CHECK_WIDTH))){
   const dir=mkdtempSync(join(tmpdir(),'compact-arena-'));
   const app=mobile?createServer((req,res)=>{
    const path=new URL(req.url,'http://localhost').pathname,file=resolve(root,'.'+(path==='/'?'/index.html':path));
@@ -73,11 +73,14 @@ try{
    await page.locator('#exp-simulation').selectOption(spatial?'spatial':'classic');
    await page.locator('#exp-new').click();
    await page.locator('[data-act=hireCoach]:not([data-id=grandma])').first().click();
+   assert.equal(await page.locator('#exp-error').isVisible(),false);
    let pairsSeen=0;
    for(let i=0;i<12;i++){
     await page.locator('[data-act=draft]').first().waitFor();
     pairsSeen+=await page.locator('.exp-pick .candidate-synergies .pair-row:visible').count();
-    await page.locator('[data-act=draft]').first().click();await page.waitForTimeout(200);
+    await page.locator('[data-act=draft]').first().click();
+    if(i<11)await page.locator('#exp-sub').filter({hasText:new RegExp('第 '+(i+2)+' 轮')}).waitFor();
+    else await page.locator('[data-act=play]').first().waitFor();
    }
    assert.ok(pairsSeen>0,'candidate partner names not visible');
    await page.locator('[data-act=play]').waitFor();
@@ -88,12 +91,12 @@ try{
    if(await scout.count()){await closed(scout);await scout.locator('summary').click();assert.ok(await scout.locator('.insight').count()>0);await scout.locator('summary').click();}
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('系列内疲劳；对手结束后'));
    await fit();
-   const story=page.locator('.legend-story');await story.first().waitFor();assert.match(await story.innerText(),/虚构传奇篇章/);await page.locator('[data-act=storyReply]').first().click();
+   const story=page.locator('.legend-story');await story.first().waitFor();assert.match(await story.innerText(),/虚构传奇篇章/);await page.locator('[data-act=storyReply]').first().click();await page.locator('[data-act=storyReply]').first().waitFor({state:'detached'});
    const play=page.locator('[data-act=play]');await play.click();
    if(spatial){
     await page.locator('#exp-tracking .tracking-player').first().waitFor();
     assert.equal(await page.locator('#exp-tracking .tracking-player').count(),10);
-    await page.locator('.spatial-plan summary').click();
+    await page.locator('.spatial-plan > summary').click();
     assert.ok(await page.locator('#exp-action-dock [data-act=finish]').isVisible());
    }else await page.locator('#tactic-read').filter({hasText:/推进|战术执行|防守回应|机会选择|出手/}).waitFor();
    await page.locator('#coach-current .coach-current-plan').first().waitFor();
@@ -136,6 +139,6 @@ try{
    await page.locator('.history-detail').waitFor();assert.match(await page.locator('.history-detail').innerText(),/球队与球员技术统计/);
    await fit();assert.equal(errors.length,0,errors.join(';'));
    console.log(mobile?'mobile '+width:'desktop '+width,'help, collapsed setup and scout/review, draft, actual match, mixed-reward and viewport PASS');
-  }finally{await page.close();await new Promise(r=>app.close(r));rmSync(dir,{recursive:true,force:true})}
+  }catch(e){console.error('browser failure',width,await page.locator('#exp-error').count()?await page.locator('#exp-error').textContent():'',(await page.locator('body').innerText()).slice(0,2000),errors);throw e}finally{await page.close();await new Promise(r=>app.close(r));rmSync(dir,{recursive:true,force:true})}
  }
 }finally{await browser.close()}

@@ -1,6 +1,8 @@
 """Optional Playwright smoke check. Use Chromium Headless Shell or a forwarded Android preview WebView."""
 import argparse, json, os, subprocess, tempfile, time
 from pathlib import Path
+from urllib.request import urlopen
+from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright, expect
 
 args=argparse.ArgumentParser()
@@ -31,6 +33,8 @@ def snap(name):
 def click(action): L('[data-act="'+action+'"]:visible').first.click()
 def visible(selector): return L(selector).first.is_visible()
 def parity(path):
+    if not args.android:
+        with urlopen(urljoin(url,path),timeout=60) as response:return json.load(response)
     return p.evaluate("""async path=>{
      const api=location.protocol==='https:'?(await import('/bridge.js')).apiFetch:window.fetch.bind(window);
      const result=await (await api(path)).json();
