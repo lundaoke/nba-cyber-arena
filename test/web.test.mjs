@@ -226,12 +226,17 @@ test('country-team HTTP draft restricts faction, international ignores global er
   assert.equal((await request('/api/sessions',{...cfg,seats:[{type:'human',countryPool:'bogus'},cfg.seats[1]]})).status,400);
   const r=await request('/api/sessions',cfg);assert.equal(r.status,201);
   let s=r.data;assert.deepEqual(s.draft.decades,[[1990],null]);assert.deepEqual(s.draft.countryPools,['usa','international']);
-  assert.ok(s.draft.available.every(p=>p.basketballCountry==='USA'&&p.decade===1990));
+  assert.ok(s.draft.available.every(p=>p.nationalities.includes('USA')&&p.decade===1990));
   const wrong=await request('/api/sessions/'+s.id+'/pick',{playerId:'Jokic'});assert.equal(wrong.status,400);
   const current=await request('/api/sessions/'+s.id);assert.deepEqual(current.data.draft.teams,[[],[]]);
+  assert.ok(s.draft.available.some(p=>p.n==='Hakeem'));
+  const first=await request('/api/sessions/'+s.id+'/pick',{playerId:'Hakeem'});assert.equal(first.status,200);s=first.data;
+  assert.ok(!s.draft.available.some(p=>p.n==='Hakeem'));
+  assert.ok(s.draft.available.some(p=>p.n==='kyrie_irving'));
+  const duplicate=await request('/api/sessions/'+s.id+'/pick',{playerId:'Hakeem'});assert.equal(duplicate.status,400);
   let saw2020=false;
   while(s.phase==='draft'){
-   if(s.draft.currentTeam===1){assert.ok(s.draft.available.every(p=>p.basketballCountry!=='USA'));saw2020||=s.draft.available.some(p=>p.decade===2020);}
+   if(s.draft.currentTeam===1){assert.ok(s.draft.available.every(p=>p.nationalities.some(n=>n!=='USA')));saw2020||=s.draft.available.some(p=>p.decade===2020);}
    const result=await request('/api/sessions/'+s.id+'/pick',{playerId:s.draft.available[0].n});assert.equal(result.status,200);s=result.data;
   }
   assert.ok(saw2020);assert.equal(s.phase,'ready');assert.equal(new Set(s.draft.teams.flat()).size,10);

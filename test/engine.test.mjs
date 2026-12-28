@@ -7,7 +7,7 @@ import { playGame,summarize } from '../src/simulate.mjs';
 import { mechanismRosters } from '../test-support/mechanism-rosters.mjs';
 const R=mechanismRosters(),G=createEngine(R);
 test('roster IDs and selected season versions',()=>{
- assert.equal(Object.keys(database.players).length,215);
+ assert.equal(Object.keys(database.players).length,255);
  assert.equal(Object.values(database.players).filter(p=>p.nba75).length,76);
  assert.equal(database.players.Jordan.valueScore,10);assert.equal(database.players["Damian Lillard"].valueScore,2);
  assert.ok(Object.values(database.players).every(p=>p.profile&&p.nickname?.zh&&p.nickname?.en&&p.yearEnd===p.yearStart+1&&p.valueScore*2%1===0));

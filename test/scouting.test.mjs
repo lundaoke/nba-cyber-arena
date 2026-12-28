@@ -49,11 +49,23 @@ test('recommendations prioritize a true positional deficit and budget fit; remai
  assert.deepEqual(recommendPlayers([],own),[]);
  assert.equal(recommendPlayers(available,[],{limit:1}).length,1);
 });
-test('215-player actual database recommendations contain unique legal selections only',()=>{
+test('actual database recommendations contain unique legal selections only',()=>{
  const legal=cards.filter(p=>p.basketballCountry!=='USA');
  const roster=[cards.find(p=>p.n==='Jordan'),cards.find(p=>p.n==='LeBron')].filter(Boolean);
  const picks=recommendPlayers(legal,roster,{limit:5});
  assert.equal(picks.length,5);assert.equal(new Set(picks.map(x=>x.player.id)).size,5);
  assert.ok(picks.every(x=>legal.includes(x.player)));
  assert.ok(picks.every(x=>x.reasons.every(r=>!/[0-9]{2,}/.test(r))));
+});
+test('redacted public roster cards with qualitative grades retain filtering and recommendation behavior',()=>{
+ const publicCard=(id,pos,three,nationalities,basketballCountry)=>({id,cn:id,pos,nationalities,basketballCountry,decade:2020,valueScore:3,abilityLevels:{three,playmaking:'expert',perimeter:'good',rimProtection:'excellent',rebounding:'elite',rim:'good'}});
+ const a=publicCard('双国籍',[2],'elite',['USA','CAN'],'USA'),b=publicCard('加拿大',[4],'ordinary',['CAN'],'USA'),c=publicCard('无国籍数据',[0],'expert',[],'USA');
+ assert.equal(abilityTag(a,'three').label,'顶尖');
+ assert.deepEqual(filterPlayers([a,b,c],{country:'USA'}),[a,c]);
+ assert.deepEqual(filterPlayers([a,b,c],{country:'CAN'}),[a,b]);
+ assert.deepEqual(filterPlayers([a,b,c],{skill:'three',level:'expert'}),[a,c]);
+ const picks=recommendPlayers([a,b,c],[],{limit:3});
+ assert.equal(picks.length,3);
+ assert.ok(picks.some(x=>x.reasons.some(r=>/三分|篮板|组织|护筐/.test(r))));
+ assert.ok(picks.every(x=>!Object.hasOwn(x,'score')));
 });

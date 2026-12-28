@@ -48,7 +48,51 @@
     "splitter_fiba": "https://www.fiba.basketball/en/players/136714-tiago-splitter",
     "diaw_fiba": "https://www.fiba.basketball/en/players/133270-boris-diaw",
     "schrempf_fiba": "https://about.fiba.basketball/en/fiba-hall-of-fame/hall-of-famers/detlef-schrempf",
-    "longley_fiba": "https://www.fiba.basketball/en/players/104895-lucien-longley"
+    "longley_fiba": "https://www.fiba.basketball/en/players/104895-lucien-longley",
+    "all_star_2020": "https://www.nba.com/news/history-all-star-recap-2020",
+    "all_star_2021": "https://www.nba.com/news/history-all-star-2021-recap",
+    "all_star_2022": "https://www.nba.com/news/2022-all-star-draft",
+    "all_star_2023": "https://www.nba.com/news/edwards-fox-siakam-all-star-injury-replacements",
+    "all_star_2024": "https://www.nba.com/allstar/2024/roster",
+    "all_star_2025": "https://www.nba.com/news/nba-all-star-faq-2025",
+    "all_star_2026": "https://www.nba.com/allstar/2026/roster",
+    "all_star_2026_addition": "https://www.nba.com/news/kawhi-leonard-named-to-2026-nba-all-star-game",
+    "all_star_2026_faq": "https://www.nba.com/news/nba-all-star-faq-2026",
+    "all_defensive_history": "https://www.nba.com/news/history-all-defensive-team",
+    "allnba2026_votes": "https://cdn.nba.com/manage/2026/05/2025-26-Kia-All-NBA-Team-Voting-Results.pdf",
+    "simmons_fiba": "https://www.fiba.basketball/en/players/195564-ben-simmons",
+    "simmons_dual": "https://www.cbssports.com/college-basketball/news/australian-prospect-ben-simmons-makes-great-first-impression/",
+    "vucevic_fiba": "https://www.fiba.basketball/en/players/168970-nikola-vucevic",
+    "vucevic_birth": "https://www.fiba.basketball/en/news/vucevic-the-next-rare-college-educated-nba-european",
+    "thybulle_fiba": "https://www.fiba.basketball/en/players/278148-matisse-thybulle",
+    "brooks_fiba": "https://www.fiba.basketball/en/players/210235-dillon-brooks",
+    "banchero_fiba": "https://www.fiba.basketball/en/players/253927-paolo-banchero",
+    "sengun_fiba": "https://www.fiba.basketball/en/players/253997-alperen-sengun",
+    "daniels_fiba": "https://www.fiba.basketball/en/players/261025-dyson-daniels",
+    "daniels_birth": "https://www.nba.com/cavaliers/profile-daniels-220613",
+    "amen_fiba": "https://www.fiba.basketball/en/players/377011-amen-thompson",
+    "ausar_fiba": "https://www.fiba.basketball/en/players/377012-ausar-thompson",
+    "camara_fiba": "https://www.fiba.basketball/en/players/227067-toumani-camara",
+    "camara_birth": "https://www.nba.com/player/1641739/toumani-camara/bio",
+    "zubac_fiba": "https://www.fiba.basketball/en/players/204593-ivica-zubac",
+    "zubac_birth": "https://www.nba.com/lakers/releases/160707clarksondengzubac",
+    "powell_fiba": "https://www.fiba.basketball/en/players/340639-norman-powell",
+    "powell_bio": "https://www.nba.com/player/1626181/bio",
+    "avdija_dual": "https://www.nba.com/wizards/2020-nba-draft-profile-deni-avdija",
+    "avdija_nickname": "https://www.nba.com/news/deni-avdija-becomes-1st-israeli-named-to-nba-all-star-game",
+    "divincenzo_citizenship": "https://fip.it/divincenzo-out-per-riacutizzarsi-infortunio-dal-7-agosto-thompson-in-azzurro-le-parole-di-datome-e-pozzecco/",
+    "divincenzo_season": "https://www.nba.com/player/1628978/donte-divincenzo/bio",
+    "sixth_2024": "https://www.nba.com/news/kia-nba-sixth-man-2023-24-naz-reid",
+    "sixth_2023": "https://www.nba.com/news/finalists-announced-for-2022-23-nba-awards",
+    "claxton_fiba": "https://www.fiba.basketball/en/players/211703-nicolas-claxton",
+    "claxton_bio": "https://www.nba.com/nets/news/2019/07/07/brooklyn-nets-sign-nicolas-claxton",
+    "claxton_season": "https://www.nba.com/gamenotes/bulls.pdf?tid=1731644444710#page=10",
+    "reaves_fiba": "https://www.fiba.basketball/en/players/347811-austin-reaves",
+    "reaves_dual": "https://en.as.com/nba/austin-reaves-aims-to-play-this-summers-world-cup-with-germany-n/",
+    "reaves_team": "https://www.nba.com/news/austin-reaves-lakers-free-agency-2026",
+    "hachimura_fiba": "https://www.fiba.basketball/en/players/206395-rui-hachimura",
+    "hachimura_season": "https://www.nba.com/lakers/news/2023-24-lakers-player-capsules-the-bigs-061124",
+    "duncan_robinson_season": "https://www.nba.com/news/playoffs-film-study-bucks-cant-stop-suddenly-potent-heat"
   },
   "players": {
     "Chris Paul": {
@@ -89,7 +133,11 @@
       "fullName": "Chris Paul",
       "canonicalId": "chris_paul",
       "categories": [
-        "nba75"
+        "nba75",
+        "all_star",
+        "all_nba",
+        "all_nba_2",
+        "all_nba_3"
       ],
       "nba75": true,
       "valueScore": 4.5,
@@ -107,7 +155,10 @@
       },
       "sourceRefs": [
         "nba75",
-        "allnba"
+        "allnba",
+        "all_star_2020",
+        "all_star_2021",
+        "all_star_2022"
       ],
       "ratingBasis": "v0.2人工估计保持",
       "basketballCountry": "USA",
@@ -120,6 +171,38 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "Kobe": {
@@ -234,7 +317,12 @@
       "fullName": "LeBron James",
       "canonicalId": "lebron_james",
       "categories": [
-        "nba75"
+        "nba75",
+        "all_star",
+        "all_nba",
+        "all_nba_1",
+        "all_nba_2",
+        "all_nba_3"
       ],
       "nba75": true,
       "valueScore": 9.5,
@@ -252,7 +340,14 @@
       },
       "sourceRefs": [
         "nba75",
-        "allnba"
+        "allnba",
+        "all_star_2020",
+        "all_star_2021",
+        "all_star_2022",
+        "all_star_2023",
+        "all_star_2024",
+        "all_star_2025",
+        "all_star_2026"
       ],
       "ratingBasis": "v0.2人工估计保持",
       "basketballCountry": "USA",
@@ -265,6 +360,73 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        }
       ]
     },
     "Durant": {
@@ -306,7 +468,10 @@
       "fullName": "Kevin Durant",
       "canonicalId": "kevin_durant",
       "categories": [
-        "nba75"
+        "nba75",
+        "all_star",
+        "all_nba",
+        "all_nba_2"
       ],
       "nba75": true,
       "valueScore": 7.5,
@@ -324,7 +489,14 @@
       },
       "sourceRefs": [
         "nba75",
-        "allnba"
+        "allnba",
+        "all_star_2021",
+        "all_star_2022",
+        "all_star_2023",
+        "all_star_2024",
+        "all_star_2025",
+        "all_star_2026",
+        "allnba2026_votes"
       ],
       "ratingBasis": "v0.2人工估计保持",
       "basketballCountry": "USA",
@@ -337,6 +509,53 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "Wilt": {
@@ -522,7 +741,13 @@
       "fullName": "Jimmy Butler",
       "canonicalId": "jimmy_butler",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3",
+        "all_defensive",
+        "all_defensive_2",
+        "all_nba_2"
       ],
       "nba75": false,
       "valueScore": 3.5,
@@ -540,7 +765,10 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2020",
+        "all_defensive_history",
+        "all_star_2022"
       ],
       "ratingBasis": "v0.2人工估计保持",
       "basketballCountry": "USA",
@@ -553,6 +781,38 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "Reggie": {
@@ -738,7 +998,12 @@
       "fullName": "Giannis Antetokounmpo",
       "canonicalId": "giannis_antetokounmpo",
       "categories": [
-        "nba75"
+        "nba75",
+        "all_star",
+        "all_nba",
+        "all_nba_1",
+        "all_defensive",
+        "all_defensive_1"
       ],
       "nba75": true,
       "valueScore": 6,
@@ -756,7 +1021,15 @@
       },
       "sourceRefs": [
         "nba75",
-        "allnba"
+        "allnba",
+        "all_star_2020",
+        "all_defensive_history",
+        "all_star_2021",
+        "all_star_2022",
+        "all_star_2023",
+        "all_star_2024",
+        "all_star_2025",
+        "all_star_2026"
       ],
       "ratingBasis": "v0.2人工估计保持",
       "basketballCountry": "GRC",
@@ -769,6 +1042,88 @@
       "countrySourceRefs": [
         "nba_international_2026",
         "giannis_country"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        }
       ]
     },
     "Malone": {
@@ -952,7 +1307,12 @@
       "fullName": "Stephen Curry",
       "canonicalId": "stephen_curry",
       "categories": [
-        "nba75"
+        "nba75",
+        "all_star",
+        "all_nba",
+        "all_nba_1",
+        "all_nba_2",
+        "all_nba_3"
       ],
       "nba75": true,
       "valueScore": 8.5,
@@ -970,7 +1330,13 @@
       },
       "sourceRefs": [
         "nba75",
-        "allnba"
+        "allnba",
+        "all_star_2021",
+        "all_star_2022",
+        "all_star_2023",
+        "all_star_2024",
+        "all_star_2025",
+        "all_star_2026"
       ],
       "ratingBasis": "v0.2人工估计保持",
       "basketballCountry": "USA",
@@ -983,6 +1349,63 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        }
       ]
     },
     "Jordan": {
@@ -1384,7 +1807,11 @@
       "fullName": "James Harden",
       "canonicalId": "james_harden",
       "categories": [
-        "nba75"
+        "nba75",
+        "all_star",
+        "all_nba",
+        "all_nba_1",
+        "all_nba_3"
       ],
       "nba75": true,
       "valueScore": 4,
@@ -1402,7 +1829,11 @@
       },
       "sourceRefs": [
         "nba75",
-        "allnba"
+        "allnba",
+        "all_star_2020",
+        "all_star_2021",
+        "all_star_2022",
+        "all_star_2025"
       ],
       "ratingBasis": "v0.2人工估计保持",
       "basketballCountry": "USA",
@@ -1415,6 +1846,38 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "Klay": {
@@ -1529,7 +1992,10 @@
       "fullName": "Paul George",
       "canonicalId": "paul_george",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3"
       ],
       "nba75": false,
       "valueScore": 3.5,
@@ -1547,7 +2013,10 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2021",
+        "all_star_2023",
+        "all_star_2024"
       ],
       "ratingBasis": "v0.2人工估计保持",
       "basketballCountry": "USA",
@@ -1560,6 +2029,28 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        }
       ]
     },
     "McGrady": {
@@ -1960,7 +2451,13 @@
       "fullName": "Kawhi Leonard",
       "canonicalId": "kawhi_leonard",
       "categories": [
-        "nba75"
+        "nba75",
+        "all_star",
+        "all_nba",
+        "all_nba_2",
+        "all_defensive",
+        "all_defensive_2",
+        "all_nba_1"
       ],
       "nba75": true,
       "valueScore": 4.5,
@@ -1978,7 +2475,13 @@
       },
       "sourceRefs": [
         "nba75",
-        "allnba"
+        "allnba",
+        "all_star_2020",
+        "all_defensive_history",
+        "all_star_2021",
+        "all_star_2024",
+        "all_star_2026_addition",
+        "allnba2026_votes"
       ],
       "ratingBasis": "v0.2人工估计保持",
       "basketballCountry": "USA",
@@ -1991,6 +2494,59 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026_addition",
+          "selection": "commissioner_addition"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "Dirk": {
@@ -2390,7 +2946,11 @@
       "fullName": "Jayson Tatum",
       "canonicalId": "jayson_tatum",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3",
+        "all_nba_1"
       ],
       "nba75": false,
       "valueScore": 4.5,
@@ -2408,7 +2968,13 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2020",
+        "all_star_2021",
+        "all_star_2022",
+        "all_star_2023",
+        "all_star_2024",
+        "all_star_2025"
       ],
       "ratingBasis": "v0.2人工估计保持",
       "basketballCountry": "USA",
@@ -2421,6 +2987,63 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "AD": {
@@ -2462,7 +3085,13 @@
       "fullName": "Anthony Davis",
       "canonicalId": "anthony_davis",
       "categories": [
-        "nba75"
+        "nba75",
+        "all_star",
+        "all_nba",
+        "all_nba_1",
+        "all_defensive",
+        "all_defensive_1",
+        "all_nba_2"
       ],
       "nba75": true,
       "valueScore": 4,
@@ -2480,7 +3109,12 @@
       },
       "sourceRefs": [
         "nba75",
-        "allnba"
+        "allnba",
+        "all_star_2020",
+        "all_defensive_history",
+        "all_star_2021",
+        "all_star_2024",
+        "all_star_2025"
       ],
       "ratingBasis": "v0.2人工估计保持",
       "basketballCountry": "USA",
@@ -2493,6 +3127,48 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        }
       ]
     },
     "Russell": {
@@ -2604,7 +3280,11 @@
       "fullName": "Nikola Jokic",
       "canonicalId": "nikola_jokic",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_2",
+        "all_nba_1"
       ],
       "nba75": false,
       "valueScore": 8,
@@ -2622,7 +3302,15 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2020",
+        "all_star_2021",
+        "all_star_2022",
+        "all_star_2023",
+        "all_star_2024",
+        "all_star_2025",
+        "all_star_2026",
+        "allnba2026_votes"
       ],
       "ratingBasis": "v0.2人工估计保持",
       "basketballCountry": "SRB",
@@ -2633,6 +3321,78 @@
       "countryBasis": "national_team",
       "countrySourceRefs": [
         "nba_international_2026"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "Love": {
@@ -4246,7 +5006,11 @@
       "fullName": "Damian Lillard",
       "canonicalId": "damian_lillard",
       "categories": [
-        "nba75"
+        "nba75",
+        "all_star",
+        "all_nba",
+        "all_nba_2",
+        "all_nba_3"
       ],
       "nba75": true,
       "valueScore": 2,
@@ -4264,7 +5028,12 @@
       },
       "sourceRefs": [
         "nba75",
-        "allnba"
+        "allnba",
+        "all_star_2020",
+        "all_star_2021",
+        "all_star_2023",
+        "all_star_2024",
+        "all_star_2025"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -4277,6 +5046,48 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        }
       ]
     },
     "Jerry Lucas": {
@@ -5746,7 +6557,10 @@
       "fullName": "Russell Westbrook",
       "canonicalId": "russell_westbrook",
       "categories": [
-        "nba75"
+        "nba75",
+        "all_star",
+        "all_nba",
+        "all_nba_3"
       ],
       "nba75": true,
       "valueScore": 3.5,
@@ -5764,7 +6578,8 @@
       },
       "sourceRefs": [
         "nba75",
-        "allnba"
+        "allnba",
+        "all_star_2020"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -5777,6 +6592,18 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "Lenny Wilkens": {
@@ -9529,7 +10356,11 @@
       "fullName": "Draymond Green",
       "canonicalId": "draymond_green",
       "categories": [
-        "role_player"
+        "role_player",
+        "all_defensive",
+        "all_defensive_1",
+        "all_star",
+        "all_defensive_2"
       ],
       "nba75": false,
       "valueScore": 3.5,
@@ -9547,7 +10378,9 @@
       },
       "sourceRefs": [
         "team_history",
-        "curated"
+        "curated",
+        "all_defensive_history",
+        "all_star_2022"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -9560,6 +10393,33 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2020–21",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "kevon_looney": {
@@ -9672,7 +10532,8 @@
       "fullName": "Andrew Wiggins",
       "canonicalId": "andrew_wiggins",
       "categories": [
-        "role_player"
+        "role_player",
+        "all_star"
       ],
       "nba75": false,
       "valueScore": 1,
@@ -9690,7 +10551,8 @@
       },
       "sourceRefs": [
         "team_history",
-        "curated"
+        "curated",
+        "all_star_2022"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "CAN",
@@ -9701,6 +10563,13 @@
       "countryBasis": "national_team",
       "countrySourceRefs": [
         "nba_international_2026"
+      ],
+      "awardHonors": [
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        }
       ]
     },
     "danny_green": {
@@ -9885,7 +10754,8 @@
       "fullName": "Kyle Lowry",
       "canonicalId": "kyle_lowry",
       "categories": [
-        "role_player"
+        "role_player",
+        "all_star"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -9903,7 +10773,8 @@
       },
       "sourceRefs": [
         "team_history",
-        "curated"
+        "curated",
+        "all_star_2020"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -9916,6 +10787,13 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        }
       ]
     },
     "fred_vanvleet": {
@@ -9957,7 +10835,8 @@
       "fullName": "Fred Vanvleet",
       "canonicalId": "fred_vanvleet",
       "categories": [
-        "role_player"
+        "role_player",
+        "all_star"
       ],
       "nba75": false,
       "valueScore": 1,
@@ -9975,7 +10854,8 @@
       },
       "sourceRefs": [
         "team_history",
-        "curated"
+        "curated",
+        "all_star_2022"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -9988,6 +10868,13 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        }
       ]
     },
     "marc_gasol": {
@@ -10170,7 +11057,11 @@
       "fullName": "Jrue Holiday",
       "canonicalId": "jrue_holiday",
       "categories": [
-        "role_player"
+        "role_player",
+        "all_defensive",
+        "all_defensive_1",
+        "all_defensive_2",
+        "all_star"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -10188,7 +11079,9 @@
       },
       "sourceRefs": [
         "team_history",
-        "curated"
+        "curated",
+        "all_defensive_history",
+        "all_star_2023"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -10201,6 +11094,33 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2020–21",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "khris_middleton": {
@@ -10242,7 +11162,8 @@
       "fullName": "Khris Middleton",
       "canonicalId": "khris_middleton",
       "categories": [
-        "role_player"
+        "role_player",
+        "all_star"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -10260,7 +11181,9 @@
       },
       "sourceRefs": [
         "team_history",
-        "curated"
+        "curated",
+        "all_star_2020",
+        "all_star_2022"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -10273,6 +11196,18 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        }
       ]
     },
     "brook_lopez": {
@@ -10313,7 +11248,10 @@
       "fullName": "Brook Lopez",
       "canonicalId": "brook_lopez",
       "categories": [
-        "role_player"
+        "role_player",
+        "all_defensive",
+        "all_defensive_2",
+        "all_defensive_1"
       ],
       "nba75": false,
       "valueScore": 2,
@@ -10331,7 +11269,8 @@
       },
       "sourceRefs": [
         "team_history",
-        "curated"
+        "curated",
+        "all_defensive_history"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -10344,6 +11283,18 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "pj_tucker": {
@@ -10745,7 +11696,10 @@
       "fullName": "Derrick White",
       "canonicalId": "derrick_white",
       "categories": [
-        "role_player"
+        "role_player",
+        "all_defensive",
+        "all_defensive_2",
+        "all_defensive_1"
       ],
       "nba75": false,
       "valueScore": 1,
@@ -10763,7 +11717,8 @@
       },
       "sourceRefs": [
         "team_history",
-        "curated"
+        "curated",
+        "all_defensive_history"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -10776,6 +11731,23 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2022–23",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "al_horford": {
@@ -11029,7 +12001,10 @@
       "fullName": "Alex Caruso",
       "canonicalId": "alex_caruso",
       "categories": [
-        "role_player"
+        "role_player",
+        "all_defensive",
+        "all_defensive_1",
+        "all_defensive_2"
       ],
       "nba75": false,
       "valueScore": 1,
@@ -11047,7 +12022,8 @@
       },
       "sourceRefs": [
         "team_history",
-        "curated"
+        "curated",
+        "all_defensive_history"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -11060,6 +12036,18 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2022–23",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "luguentz_dort": {
@@ -11101,7 +12089,9 @@
       "fullName": "Luguentz Dort",
       "canonicalId": "luguentz_dort",
       "categories": [
-        "role_player"
+        "role_player",
+        "all_defensive",
+        "all_defensive_1"
       ],
       "nba75": false,
       "valueScore": 1,
@@ -11119,7 +12109,8 @@
       },
       "sourceRefs": [
         "team_history",
-        "curated"
+        "curated",
+        "all_defensive_history"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "CAN",
@@ -11130,6 +12121,13 @@
       "countryBasis": "national_team",
       "countrySourceRefs": [
         "nba_international_2026"
+      ],
+      "awardHonors": [
+        {
+          "season": "2024–25",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "isaiah_hartenstein": {
@@ -11241,7 +12239,9 @@
       "fullName": "Cason Wallace",
       "canonicalId": "cason_wallace",
       "categories": [
-        "role_player"
+        "role_player",
+        "all_defensive",
+        "all_defensive_2"
       ],
       "nba75": false,
       "valueScore": 1,
@@ -11259,7 +12259,8 @@
       },
       "sourceRefs": [
         "team_history",
-        "curated"
+        "curated",
+        "all_defensive_history"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -11272,6 +12273,13 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2025–26",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "og_anunoby": {
@@ -11313,7 +12321,9 @@
       "fullName": "OG Anunoby",
       "canonicalId": "og_anunoby",
       "categories": [
-        "role_player"
+        "role_player",
+        "all_defensive",
+        "all_defensive_2"
       ],
       "nba75": false,
       "valueScore": 1,
@@ -11331,7 +12341,8 @@
       },
       "sourceRefs": [
         "team_history",
-        "curated"
+        "curated",
+        "all_defensive_history"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "GBR",
@@ -11343,6 +12354,18 @@
       "countrySourceRefs": [
         "nba_international_2026",
         "og_country"
+      ],
+      "awardHonors": [
+        {
+          "season": "2022–23",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "mikal_bridges": {
@@ -11384,7 +12407,9 @@
       "fullName": "Mikal Bridges",
       "canonicalId": "mikal_bridges",
       "categories": [
-        "role_player"
+        "role_player",
+        "all_defensive",
+        "all_defensive_1"
       ],
       "nba75": false,
       "valueScore": 1,
@@ -11402,7 +12427,8 @@
       },
       "sourceRefs": [
         "team_history",
-        "curated"
+        "curated",
+        "all_defensive_history"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -11415,6 +12441,13 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2021–22",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "josh_hart": {
@@ -11599,7 +12632,10 @@
       "fullName": "Shai Gilgeous-Alexander",
       "canonicalId": "shai_gilgeous_alexander",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_1"
       ],
       "nba75": false,
       "valueScore": 6.5,
@@ -11617,7 +12653,12 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2023",
+        "all_star_2024",
+        "all_star_2025",
+        "all_star_2026",
+        "allnba2026_votes"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "CAN",
@@ -11628,6 +12669,48 @@
       "countryBasis": "national_team",
       "countrySourceRefs": [
         "nba_international_2026"
+      ],
+      "awardHonors": [
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "victor_wembanyama": {
@@ -11669,7 +12752,12 @@
       "fullName": "Victor Wembanyama",
       "canonicalId": "victor_wembanyama",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_1",
+        "all_star",
+        "all_nba",
+        "all_nba_1"
       ],
       "nba75": false,
       "valueScore": 4.5,
@@ -11687,7 +12775,11 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_defensive_history",
+        "all_star_2025",
+        "all_star_2026",
+        "allnba2026_votes"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "FRA",
@@ -11698,6 +12790,33 @@
       "countryBasis": "national_team",
       "countrySourceRefs": [
         "nba_international_2026"
+      ],
+      "awardHonors": [
+        {
+          "season": "2023–24",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "luka_doncic": {
@@ -11739,7 +12858,10 @@
       "fullName": "Luka Dončić",
       "canonicalId": "luka_doncic",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_1"
       ],
       "nba75": false,
       "valueScore": 6.5,
@@ -11757,7 +12879,14 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2020",
+        "all_star_2021",
+        "all_star_2022",
+        "all_star_2023",
+        "all_star_2024",
+        "all_star_2026",
+        "allnba2026_votes"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "SVN",
@@ -11768,6 +12897,68 @@
       "countryBasis": "national_team",
       "countrySourceRefs": [
         "nba_international_2026"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "cade_cunningham": {
@@ -11809,7 +13000,11 @@
       "fullName": "Cade Cunningham",
       "canonicalId": "cade_cunningham",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3",
+        "all_nba_1"
       ],
       "nba75": false,
       "valueScore": 3,
@@ -11827,7 +13022,10 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2025",
+        "all_star_2026",
+        "allnba2026_votes"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -11840,6 +13038,28 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "jaylen_brown": {
@@ -11881,7 +13101,10 @@
       "fullName": "Jaylen Brown",
       "canonicalId": "jaylen_brown",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_2"
       ],
       "nba75": false,
       "valueScore": 3,
@@ -11899,7 +13122,13 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2021",
+        "all_star_2023",
+        "all_star_2024",
+        "all_star_2025",
+        "all_star_2026",
+        "allnba2026_votes"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -11912,6 +13141,43 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "donovan_mitchell": {
@@ -11953,7 +13219,11 @@
       "fullName": "Donovan Mitchell",
       "canonicalId": "donovan_mitchell",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_2",
+        "all_nba_1"
       ],
       "nba75": false,
       "valueScore": 3,
@@ -11971,7 +13241,15 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2020",
+        "all_star_2021",
+        "all_star_2022",
+        "all_star_2023",
+        "all_star_2024",
+        "all_star_2025",
+        "all_star_2026",
+        "allnba2026_votes"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -11984,6 +13262,58 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "jalen_brunson": {
@@ -12024,7 +13354,10 @@
       "fullName": "Jalen Brunson",
       "canonicalId": "jalen_brunson",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_2"
       ],
       "nba75": false,
       "valueScore": 3.5,
@@ -12042,7 +13375,11 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2024",
+        "all_star_2025",
+        "all_star_2026",
+        "allnba2026_votes"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -12055,6 +13392,38 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "tyrese_maxey": {
@@ -12096,7 +13465,10 @@
       "fullName": "Tyrese Maxey",
       "canonicalId": "tyrese_maxey",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -12114,7 +13486,10 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2024",
+        "all_star_2026",
+        "allnba2026_votes"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -12127,6 +13502,23 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "jamal_murray": {
@@ -12168,7 +13560,10 @@
       "fullName": "Jamal Murray",
       "canonicalId": "jamal_murray",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -12186,7 +13581,9 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2026",
+        "allnba2026_votes"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "CAN",
@@ -12197,6 +13594,18 @@
       "countryBasis": "national_team",
       "countrySourceRefs": [
         "nba_international_2026"
+      ],
+      "awardHonors": [
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "jalen_johnson": {
@@ -12238,7 +13647,10 @@
       "fullName": "Jalen Johnson",
       "canonicalId": "jalen_johnson",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3"
       ],
       "nba75": false,
       "valueScore": 2,
@@ -12256,7 +13668,9 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2026",
+        "allnba2026_votes"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -12269,6 +13683,18 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "jalen_duren": {
@@ -12309,7 +13735,10 @@
       "fullName": "Jalen Duren",
       "canonicalId": "jalen_duren",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3"
       ],
       "nba75": false,
       "valueScore": 2,
@@ -12327,7 +13756,9 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2026",
+        "allnba2026_votes"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -12340,6 +13771,18 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "chet_holmgren": {
@@ -12381,7 +13824,12 @@
       "fullName": "Chet Holmgren",
       "canonicalId": "chet_holmgren",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3",
+        "all_defensive",
+        "all_defensive_1"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -12399,7 +13847,10 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2026",
+        "allnba2026_votes",
+        "all_defensive_history"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -12412,6 +13863,23 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "anthony_edwards": {
@@ -12453,7 +13921,10 @@
       "fullName": "Anthony Edwards",
       "canonicalId": "anthony_edwards",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_2"
       ],
       "nba75": false,
       "valueScore": 3.5,
@@ -12471,7 +13942,11 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2023",
+        "all_star_2024",
+        "all_star_2025",
+        "all_star_2026"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -12484,6 +13959,39 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023",
+          "selection": "injury_replacement"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        }
       ]
     },
     "tyrese_haliburton": {
@@ -12524,7 +14032,10 @@
       "fullName": "Tyrese Haliburton",
       "canonicalId": "tyrese_haliburton",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3"
       ],
       "nba75": false,
       "valueScore": 3,
@@ -12542,7 +14053,9 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2023",
+        "all_star_2024"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -12555,6 +14068,28 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "devin_booker": {
@@ -12596,7 +14131,11 @@
       "fullName": "Devin Booker",
       "canonicalId": "devin_booker",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_1",
+        "all_nba_3"
       ],
       "nba75": false,
       "valueScore": 3,
@@ -12614,7 +14153,12 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2020",
+        "all_star_2021",
+        "all_star_2022",
+        "all_star_2024",
+        "all_star_2026"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -12627,6 +14171,45 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020",
+          "selection": "injury_replacement"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021",
+          "selection": "injury_replacement"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        }
       ]
     },
     "karl_anthony_towns": {
@@ -12668,7 +14251,10 @@
       "fullName": "Karl Anthony Towns",
       "canonicalId": "karl_anthony_towns",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3"
       ],
       "nba75": false,
       "valueScore": 3,
@@ -12686,7 +14272,11 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2022",
+        "all_star_2024",
+        "all_star_2025",
+        "all_star_2026"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "DOM",
@@ -12698,6 +14288,38 @@
       "countryBasis": "national_team",
       "countrySourceRefs": [
         "towns_fiba"
+      ],
+      "awardHonors": [
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        }
       ]
     },
     "joel_embiid": {
@@ -12738,7 +14360,13 @@
       "fullName": "Joel Embiid",
       "canonicalId": "joel_embiid",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_2",
+        "all_defensive",
+        "all_defensive_2",
+        "all_nba_1"
       ],
       "nba75": false,
       "valueScore": 4.5,
@@ -12756,7 +14384,13 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2020",
+        "all_star_2021",
+        "all_defensive_history",
+        "all_star_2022",
+        "all_star_2023",
+        "all_star_2024"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -12770,6 +14404,53 @@
       "countrySourceRefs": [
         "embiid_usa",
         "embiid_citizenship"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_1",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        }
       ]
     },
     "domantas_sabonis": {
@@ -12810,7 +14491,10 @@
       "fullName": "Domantas Sabonis",
       "canonicalId": "domantas_sabonis",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -12828,7 +14512,10 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2020",
+        "all_star_2021",
+        "all_star_2023"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "LTU",
@@ -12842,6 +14529,34 @@
         "sabonis_origin",
         "nba_international_2026",
         "sabonis_fiba"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021",
+          "selection": "injury_replacement"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        }
       ]
     },
     "evan_mobley": {
@@ -12883,7 +14598,12 @@
       "fullName": "Evan Mobley",
       "canonicalId": "evan_mobley",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_1",
+        "all_star",
+        "all_nba",
+        "all_nba_2"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -12901,7 +14621,9 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_defensive_history",
+        "all_star_2025"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -12914,6 +14636,28 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2022–23",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "jalen_williams": {
@@ -12955,7 +14699,12 @@
       "fullName": "Jalen Williams",
       "canonicalId": "jalen_williams",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3",
+        "all_defensive",
+        "all_defensive_2"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -12973,7 +14722,9 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2025",
+        "all_defensive_history"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -12986,6 +14737,23 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "dwight_howard": {
@@ -13597,7 +15365,10 @@
       "fullName": "Demar Derozan",
       "canonicalId": "demar_derozan",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_2"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -13615,7 +15386,9 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2022",
+        "all_star_2023"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -13628,6 +15401,23 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        }
       ]
     },
     "kyrie_irving": {
@@ -13669,7 +15459,10 @@
       "fullName": "Kyrie Irving",
       "canonicalId": "kyrie_irving",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3"
       ],
       "nba75": false,
       "valueScore": 3,
@@ -13687,7 +15480,10 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2021",
+        "all_star_2023",
+        "all_star_2025"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -13699,6 +15495,29 @@
       "countryBasis": "national_team",
       "countrySourceRefs": [
         "kyrie_usa"
+      ],
+      "awardHonors": [
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025",
+          "selection": "injury_replacement"
+        }
       ]
     },
     "lamarcus_aldridge": {
@@ -13811,7 +15630,13 @@
       "fullName": "Rudy Gobert",
       "canonicalId": "rudy_gobert",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3",
+        "all_defensive",
+        "all_defensive_1",
+        "all_defensive_2"
       ],
       "nba75": false,
       "valueScore": 3,
@@ -13829,7 +15654,11 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2020",
+        "all_defensive_history",
+        "all_star_2021",
+        "all_star_2022"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "FRA",
@@ -13840,6 +15669,63 @@
       "countryBasis": "national_team",
       "countrySourceRefs": [
         "nba_international_2026"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "penny_hardaway": {
@@ -14596,7 +16482,11 @@
       "fullName": "Bam Adebayo",
       "canonicalId": "bam_adebayo",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_defensive",
+        "all_defensive_2",
+        "all_defensive_1"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -14614,7 +16504,11 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2020",
+        "all_defensive_history",
+        "all_star_2023",
+        "all_star_2024"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -14627,6 +16521,53 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
       ]
     },
     "pascal_siakam": {
@@ -14668,7 +16609,11 @@
       "fullName": "Pascal Siakam",
       "canonicalId": "pascal_siakam",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_2",
+        "all_nba_3"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -14686,7 +16631,11 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2020",
+        "all_star_2023",
+        "all_star_2025",
+        "all_star_2026"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "CMR",
@@ -14698,6 +16647,39 @@
       "countrySourceRefs": [
         "nba_international_2026",
         "siakam_fiba"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023",
+          "selection": "injury_replacement"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        }
       ]
     },
     "deaaron_fox": {
@@ -14738,7 +16720,10 @@
       "fullName": "De'Aaron Fox",
       "canonicalId": "deaaron_fox",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -14756,7 +16741,9 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2023",
+        "all_star_2026"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -14769,6 +16756,25 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023",
+          "selection": "injury_replacement"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026",
+          "selection": "injury_replacement"
+        }
       ]
     },
     "ja_morant": {
@@ -14809,7 +16815,10 @@
       "fullName": "Ja Morant",
       "canonicalId": "ja_morant",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_2"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -14827,7 +16836,9 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2022",
+        "all_star_2023"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -14840,6 +16851,23 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        }
       ]
     },
     "trae_young": {
@@ -14880,7 +16908,10 @@
       "fullName": "Trae Young",
       "canonicalId": "trae_young",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -14898,7 +16929,11 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2020",
+        "all_star_2022",
+        "all_star_2024",
+        "all_star_2025"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -14911,6 +16946,35 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024",
+          "selection": "injury_replacement"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025",
+          "selection": "injury_replacement"
+        }
       ]
     },
     "zion_williamson": {
@@ -14951,7 +17015,8 @@
       "fullName": "Zion Williamson",
       "canonicalId": "zion_williamson",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star"
       ],
       "nba75": false,
       "valueScore": 2,
@@ -14969,7 +17034,9 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2021",
+        "all_star_2023"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -14982,6 +17049,18 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        }
       ]
     },
     "elton_brand": {
@@ -15239,7 +17318,8 @@
       "fullName": "Lauri Markkanen",
       "canonicalId": "lauri_markkanen",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -15257,7 +17337,8 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2023"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "FIN",
@@ -15268,6 +17349,13 @@
       "countryBasis": "national_team",
       "countrySourceRefs": [
         "nba_international_2026"
+      ],
+      "awardHonors": [
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        }
       ]
     },
     "brandon_ingram": {
@@ -15309,7 +17397,8 @@
       "fullName": "Brandon Ingram",
       "canonicalId": "brandon_ingram",
       "categories": [
-        "modern_extra"
+        "modern_extra",
+        "all_star"
       ],
       "nba75": false,
       "valueScore": 2.5,
@@ -15327,7 +17416,9 @@
       },
       "sourceRefs": [
         "allnba",
-        "curated"
+        "curated",
+        "all_star_2020",
+        "all_star_2026"
       ],
       "ratingBasis": "v0.3角色原型及专项人工估计，未历史统计标定",
       "basketballCountry": "USA",
@@ -15340,6 +17431,19 @@
         "nba_historic_profiles",
         "nba_player_profiles",
         "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026",
+          "selection": "injury_replacement"
+        }
       ]
     },
     "cooper_flagg": {
@@ -15413,7 +17517,3256 @@
         "nba_player_profiles",
         "usa_player_directory"
       ]
+    },
+    "ben_simmons": {
+      "n": "ben_simmons",
+      "cn": "本·西蒙斯",
+      "r": [
+        92,
+        59,
+        20,
+        76
+      ],
+      "d": [
+        94,
+        87,
+        84,
+        94
+      ],
+      "pass": 94,
+      "handle": 91,
+      "reb": 86,
+      "ft": 0.61,
+      "stam": 93,
+      "w": [
+        79,
+        5,
+        0,
+        16
+      ],
+      "draw": 74,
+      "pos": [
+        0,
+        3
+      ],
+      "season": "2020–21",
+      "yearStart": 2020,
+      "yearEnd": 2021,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Ben Simmons",
+      "canonicalId": "ben_simmons",
+      "categories": [
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3",
+        "all_defensive",
+        "all_defensive_1"
+      ],
+      "nba75": false,
+      "valueScore": 3,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "西蒙斯·前场发动机",
+        "en": "Simmons the Frontcourt Engine",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "76人",
+        "role": "pointwing",
+        "strengths": "转换推进、全场传球、换防、篮板",
+        "weaknesses": "外线投射与罚球"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2020",
+        "allnba",
+        "all_defensive_history",
+        "all_star_2021"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "AUS",
+      "nationalities": [
+        "AUS",
+        "USA"
+      ],
+      "birthCountry": "AUS",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "simmons_fiba",
+        "simmons_dual"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2019–20",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "kemba_walker": {
+      "n": "kemba_walker",
+      "cn": "肯巴·沃克",
+      "r": [
+        86,
+        94,
+        92,
+        35
+      ],
+      "d": [
+        70,
+        42,
+        40,
+        82
+      ],
+      "pass": 86,
+      "handle": 95,
+      "reb": 54,
+      "ft": 0.86,
+      "stam": 93,
+      "w": [
+        30,
+        32,
+        37,
+        1
+      ],
+      "draw": 79,
+      "pos": [
+        0
+      ],
+      "season": "2019–20",
+      "yearStart": 2019,
+      "yearEnd": 2020,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Kemba Walker",
+      "canonicalId": "kemba_walker",
+      "categories": [
+        "modern_extra",
+        "all_star"
+      ],
+      "nba75": false,
+      "valueScore": 2.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "沃克·节奏指挥",
+        "en": "Walker the Tempo Director",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "凯尔特人",
+        "role": "creator",
+        "strengths": "小打大、挡拆持球三分、急停中投",
+        "weaknesses": "防大个换防、对抗护筐"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2020"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_star",
+          "sourceRef": "all_star_2020"
+        }
+      ]
+    },
+    "marcus_smart": {
+      "n": "marcus_smart",
+      "cn": "马库斯·斯玛特",
+      "r": [
+        77,
+        78,
+        79,
+        55
+      ],
+      "d": [
+        98,
+        86,
+        66,
+        96
+      ],
+      "pass": 87,
+      "handle": 86,
+      "reb": 70,
+      "ft": 0.79,
+      "stam": 97,
+      "w": [
+        31,
+        23,
+        44,
+        2
+      ],
+      "draw": 73,
+      "pos": [
+        0,
+        1
+      ],
+      "season": "2021–22",
+      "yearStart": 2021,
+      "yearEnd": 2022,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Marcus Smart",
+      "canonicalId": "marcus_smart",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_1"
+      ],
+      "nba75": false,
+      "valueScore": 1.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "斯玛特·双向后卫",
+        "en": "Smart the Two-Way Guard",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "凯尔特人",
+        "role": "twoway_guard",
+        "strengths": "防守指挥、抢断压迫、换防、处理球",
+        "weaknesses": "连续高效自主得分"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "patrick_beverley": {
+      "n": "patrick_beverley",
+      "cn": "帕特里克·贝弗利",
+      "r": [
+        70,
+        70,
+        82,
+        32
+      ],
+      "d": [
+        94,
+        62,
+        50,
+        94
+      ],
+      "pass": 80,
+      "handle": 84,
+      "reb": 66,
+      "ft": 0.78,
+      "stam": 92,
+      "w": [
+        35,
+        19,
+        45,
+        1
+      ],
+      "draw": 60,
+      "pos": [
+        0,
+        1
+      ],
+      "season": "2019–20",
+      "yearStart": 2019,
+      "yearEnd": 2020,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Patrick Beverley",
+      "canonicalId": "patrick_beverley",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_2"
+      ],
+      "nba75": false,
+      "valueScore": 1,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "贝弗利·双向后卫",
+        "en": "Beverley the Two-Way Guard",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "快船",
+        "role": "twoway_guard",
+        "strengths": "领防压迫、积极拼抢、底角接球",
+        "weaknesses": "大体型锋线对位、自主攻坚"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "eric_bledsoe": {
+      "n": "eric_bledsoe",
+      "cn": "埃里克·布莱德索",
+      "r": [
+        90,
+        77,
+        75,
+        55
+      ],
+      "d": [
+        94,
+        70,
+        65,
+        91
+      ],
+      "pass": 85,
+      "handle": 91,
+      "reb": 70,
+      "ft": 0.79,
+      "stam": 91,
+      "w": [
+        56,
+        26,
+        17,
+        1
+      ],
+      "draw": 79,
+      "pos": [
+        0,
+        1
+      ],
+      "season": "2019–20",
+      "yearStart": 2019,
+      "yearEnd": 2020,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Eric Bledsoe",
+      "canonicalId": "eric_bledsoe",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_2"
+      ],
+      "nba75": false,
+      "valueScore": 1.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "布莱德索·双向后卫",
+        "en": "Bledsoe the Two-Way Guard",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "雄鹿",
+        "role": "twoway_guard",
+        "strengths": "突破冲击、领防、挡拆推进",
+        "weaknesses": "三分与高压决策"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2019–20",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "bradley_beal": {
+      "n": "bradley_beal",
+      "cn": "布拉德利·比尔",
+      "r": [
+        93,
+        96,
+        90,
+        61
+      ],
+      "d": [
+        74,
+        60,
+        52,
+        76
+      ],
+      "pass": 87,
+      "handle": 95,
+      "reb": 60,
+      "ft": 0.89,
+      "stam": 94,
+      "w": [
+        39,
+        32,
+        27,
+        2
+      ],
+      "draw": 90,
+      "pos": [
+        1,
+        0
+      ],
+      "season": "2020–21",
+      "yearStart": 2020,
+      "yearEnd": 2021,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Bradley Beal",
+      "canonicalId": "bradley_beal",
+      "categories": [
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_3"
+      ],
+      "nba75": false,
+      "valueScore": 3,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "比尔·得分尖兵",
+        "en": "Beal the Scoring Spear",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "奇才",
+        "role": "scoring_wing",
+        "strengths": "中距离、突破、无球及持球投射",
+        "weaknesses": "防守持续性、第一组织"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2021",
+        "allnba"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        }
+      ]
+    },
+    "zach_lavine": {
+      "n": "zach_lavine",
+      "cn": "扎克·拉文",
+      "r": [
+        95,
+        91,
+        94,
+        61
+      ],
+      "d": [
+        74,
+        63,
+        59,
+        74
+      ],
+      "pass": 80,
+      "handle": 91,
+      "reb": 65,
+      "ft": 0.85,
+      "stam": 93,
+      "w": [
+        44,
+        22,
+        32,
+        2
+      ],
+      "draw": 86,
+      "pos": [
+        1,
+        2
+      ],
+      "season": "2020–21",
+      "yearStart": 2020,
+      "yearEnd": 2021,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Zach LaVine",
+      "canonicalId": "zach_lavine",
+      "categories": [
+        "modern_extra",
+        "all_star"
+      ],
+      "nba75": false,
+      "valueScore": 3,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "拉文·得分尖兵",
+        "en": "LaVine the Scoring Spear",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "公牛",
+        "role": "scoring_wing",
+        "strengths": "爆发攻筐、持球三分、高弹跳终结",
+        "weaknesses": "协防轮转与组织稳定性"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2021",
+        "all_star_2022"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        }
+      ]
+    },
+    "julius_randle": {
+      "n": "julius_randle",
+      "cn": "朱利叶斯·兰德尔",
+      "r": [
+        88,
+        90,
+        88,
+        88
+      ],
+      "d": [
+        73,
+        81,
+        70,
+        77
+      ],
+      "pass": 87,
+      "handle": 84,
+      "reb": 91,
+      "ft": 0.81,
+      "stam": 94,
+      "w": [
+        32,
+        26,
+        25,
+        17
+      ],
+      "draw": 87,
+      "pos": [
+        3,
+        4
+      ],
+      "season": "2020–21",
+      "yearStart": 2020,
+      "yearEnd": 2021,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Julius Randle",
+      "canonicalId": "julius_randle",
+      "categories": [
+        "modern_extra",
+        "all_star",
+        "all_nba",
+        "all_nba_2",
+        "all_nba_3"
+      ],
+      "nba75": false,
+      "valueScore": 3,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "兰德尔·策应支点",
+        "en": "Randle the Passing Hub",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "尼克斯",
+        "role": "pointbig",
+        "strengths": "身体对抗、面筐、篮板和前场策应",
+        "weaknesses": "快速换防及多重夹击处理"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2021",
+        "allnba",
+        "all_star_2023",
+        "all_star_2024"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        },
+        {
+          "season": "2020–21",
+          "kind": "all_nba_2",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_nba_3",
+          "sourceRef": "allnba"
+        },
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        }
+      ]
+    },
+    "nikola_vucevic": {
+      "n": "nikola_vucevic",
+      "cn": "尼古拉·武切维奇",
+      "r": [
+        89,
+        93,
+        88,
+        92
+      ],
+      "d": [
+        61,
+        84,
+        76,
+        78
+      ],
+      "pass": 84,
+      "handle": 68,
+      "reb": 94,
+      "ft": 0.84,
+      "stam": 94,
+      "w": [
+        25,
+        28,
+        23,
+        24
+      ],
+      "draw": 76,
+      "pos": [
+        4
+      ],
+      "season": "2020–21",
+      "yearStart": 2020,
+      "yearEnd": 2021,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Nikola Vucevic",
+      "canonicalId": "nikola_vucevic",
+      "categories": [
+        "modern_extra",
+        "all_star"
+      ],
+      "nba75": false,
+      "valueScore": 2.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "武切维奇·低位支柱",
+        "en": "Vucevic the Post Anchor",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "魔术/公牛",
+        "role": "post",
+        "strengths": "篮板、中距离、低位手感、外拆三分",
+        "weaknesses": "高速外线换防及垂直护筐"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2021"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "MNE",
+      "nationalities": [
+        "MNE"
+      ],
+      "birthCountry": "CHE",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "vucevic_fiba",
+        "vucevic_birth"
+      ],
+      "awardHonors": [
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021"
+        }
+      ]
+    },
+    "mike_conley": {
+      "n": "mike_conley",
+      "cn": "迈克·康利",
+      "r": [
+        82,
+        88,
+        92,
+        30
+      ],
+      "d": [
+        87,
+        50,
+        45,
+        90
+      ],
+      "pass": 92,
+      "handle": 94,
+      "reb": 50,
+      "ft": 0.86,
+      "stam": 91,
+      "w": [
+        28,
+        24,
+        47,
+        1
+      ],
+      "draw": 70,
+      "pos": [
+        0
+      ],
+      "season": "2020–21",
+      "yearStart": 2020,
+      "yearEnd": 2021,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Mike Conley",
+      "canonicalId": "mike_conley",
+      "categories": [
+        "modern_extra",
+        "all_star"
+      ],
+      "nba75": false,
+      "valueScore": 2,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "康利·节奏指挥",
+        "en": "Conley the Tempo Director",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "爵士",
+        "role": "creator",
+        "strengths": "稳健挡拆组织、抛投、远投、控球",
+        "weaknesses": "对抗大后卫与强突终结"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2021"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2020–21",
+          "kind": "all_star",
+          "sourceRef": "all_star_2021",
+          "selection": "injury_replacement"
+        }
+      ]
+    },
+    "matisse_thybulle": {
+      "n": "matisse_thybulle",
+      "cn": "马蒂斯·赛布尔",
+      "r": [
+        79,
+        58,
+        72,
+        45
+      ],
+      "d": [
+        97,
+        75,
+        87,
+        97
+      ],
+      "pass": 68,
+      "handle": 73,
+      "reb": 62,
+      "ft": 0.7,
+      "stam": 91,
+      "w": [
+        62,
+        8,
+        29,
+        1
+      ],
+      "draw": 53,
+      "pos": [
+        1,
+        2
+      ],
+      "season": "2021–22",
+      "yearStart": 2021,
+      "yearEnd": 2022,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Matisse Thybulle",
+      "canonicalId": "matisse_thybulle",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_2"
+      ],
+      "nba75": false,
+      "valueScore": 1,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "赛布尔·锋线锁",
+        "en": "Thybulle the Wing Lock",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "76人",
+        "role": "defwing",
+        "strengths": "绕掩护追防、抢断、协防封盖",
+        "weaknesses": "自主创造和远投稳定性"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "AUS",
+      "nationalities": [
+        "USA",
+        "AUS"
+      ],
+      "birthCountry": "USA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "thybulle_fiba"
+      ],
+      "awardHonors": [
+        {
+          "season": "2020–21",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2021–22",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "jarrett_allen": {
+      "n": "jarrett_allen",
+      "cn": "贾勒特·艾伦",
+      "r": [
+        94,
+        67,
+        20,
+        77
+      ],
+      "d": [
+        75,
+        89,
+        95,
+        90
+      ],
+      "pass": 74,
+      "handle": 63,
+      "reb": 94,
+      "ft": 0.71,
+      "stam": 94,
+      "w": [
+        74,
+        3,
+        0,
+        23
+      ],
+      "draw": 82,
+      "pos": [
+        4
+      ],
+      "season": "2021–22",
+      "yearStart": 2021,
+      "yearEnd": 2022,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Jarrett Allen",
+      "canonicalId": "jarrett_allen",
+      "categories": [
+        "modern_extra",
+        "all_star"
+      ],
+      "nba75": false,
+      "valueScore": 2,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "艾伦·篮下屏障",
+        "en": "Allen the Paint Protector",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "骑士",
+        "role": "defbig",
+        "strengths": "护筐、卡位、防守篮板、空接顺下",
+        "weaknesses": "外拆投射及独立低位创造"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2022"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022",
+          "selection": "injury_replacement"
+        }
+      ]
+    },
+    "darius_garland": {
+      "n": "darius_garland",
+      "cn": "达里厄斯·加兰",
+      "r": [
+        86,
+        94,
+        93,
+        31
+      ],
+      "d": [
+        72,
+        41,
+        42,
+        83
+      ],
+      "pass": 94,
+      "handle": 96,
+      "reb": 49,
+      "ft": 0.87,
+      "stam": 95,
+      "w": [
+        31,
+        26,
+        42,
+        1
+      ],
+      "draw": 78,
+      "pos": [
+        0
+      ],
+      "season": "2024–25",
+      "yearStart": 2024,
+      "yearEnd": 2025,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Darius Garland",
+      "canonicalId": "darius_garland",
+      "categories": [
+        "modern_extra",
+        "all_star"
+      ],
+      "nba75": false,
+      "valueScore": 2.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "加兰·节奏指挥",
+        "en": "Garland the Tempo Director",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "骑士",
+        "role": "creator",
+        "strengths": "控球变化、挡拆、远投、传球",
+        "weaknesses": "换防体型、持续强对抗"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2022",
+        "all_star_2025"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        }
+      ]
+    },
+    "lamelo_ball": {
+      "n": "lamelo_ball",
+      "cn": "拉梅洛·鲍尔",
+      "r": [
+        87,
+        84,
+        91,
+        57
+      ],
+      "d": [
+        73,
+        60,
+        55,
+        77
+      ],
+      "pass": 96,
+      "handle": 92,
+      "reb": 79,
+      "ft": 0.87,
+      "stam": 92,
+      "w": [
+        36,
+        20,
+        42,
+        2
+      ],
+      "draw": 75,
+      "pos": [
+        0
+      ],
+      "season": "2021–22",
+      "yearStart": 2021,
+      "yearEnd": 2022,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "LaMelo Ball",
+      "canonicalId": "lamelo_ball",
+      "categories": [
+        "modern_extra",
+        "all_star"
+      ],
+      "nba75": false,
+      "valueScore": 3,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "鲍尔·节奏指挥",
+        "en": "Ball the Tempo Director",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "黄蜂",
+        "role": "creator",
+        "strengths": "高大视野、转换组织、持球三分",
+        "weaknesses": "投篮选择、对抗终结、领防纪律"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2022"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022",
+          "selection": "injury_replacement"
+        }
+      ]
+    },
+    "dejounte_murray": {
+      "n": "dejounte_murray",
+      "cn": "德章泰·穆雷",
+      "r": [
+        88,
+        94,
+        77,
+        50
+      ],
+      "d": [
+        91,
+        68,
+        64,
+        93
+      ],
+      "pass": 92,
+      "handle": 94,
+      "reb": 82,
+      "ft": 0.79,
+      "stam": 95,
+      "w": [
+        42,
+        42,
+        14,
+        2
+      ],
+      "draw": 73,
+      "pos": [
+        0,
+        1
+      ],
+      "season": "2021–22",
+      "yearStart": 2021,
+      "yearEnd": 2022,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Dejounte Murray",
+      "canonicalId": "dejounte_murray",
+      "categories": [
+        "modern_extra",
+        "all_star"
+      ],
+      "nba75": false,
+      "valueScore": 2.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "穆雷·双向后卫",
+        "en": "Murray the Two-Way Guard",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "马刺",
+        "role": "twoway_guard",
+        "strengths": "抢断追防、中距离、篮板后推进",
+        "weaknesses": "高产三分和无球空间"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2022"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2021–22",
+          "kind": "all_star",
+          "sourceRef": "all_star_2022",
+          "selection": "injury_replacement"
+        }
+      ]
+    },
+    "jaren_jackson_jr": {
+      "n": "jaren_jackson_jr",
+      "cn": "小贾伦·杰克逊",
+      "r": [
+        86,
+        82,
+        85,
+        80
+      ],
+      "d": [
+        87,
+        90,
+        99,
+        78
+      ],
+      "pass": 68,
+      "handle": 75,
+      "reb": 79,
+      "ft": 0.79,
+      "stam": 89,
+      "w": [
+        37,
+        12,
+        33,
+        18
+      ],
+      "draw": 83,
+      "pos": [
+        3,
+        4
+      ],
+      "season": "2022–23",
+      "yearStart": 2022,
+      "yearEnd": 2023,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Jaren Jackson Jr.",
+      "canonicalId": "jaren_jackson_jr",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_1",
+        "all_star",
+        "all_defensive_2"
+      ],
+      "nba75": false,
+      "valueScore": 3,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "杰克逊·机动长人",
+        "en": "Jackson Jr. the Mobile Big",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "灰熊",
+        "role": "mobilebig",
+        "strengths": "封盖、协防护筐、外拆、机动性",
+        "weaknesses": "犯规控制、篮板卡位稳定性"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history",
+        "all_star_2023",
+        "all_star_2025"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2021–22",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_star",
+          "sourceRef": "all_star_2023"
+        },
+        {
+          "season": "2022–23",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2024–25",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "robert_williams_iii": {
+      "n": "robert_williams_iii",
+      "cn": "罗伯特·威廉姆斯三世",
+      "r": [
+        96,
+        59,
+        20,
+        73
+      ],
+      "d": [
+        82,
+        89,
+        97,
+        90
+      ],
+      "pass": 81,
+      "handle": 62,
+      "reb": 93,
+      "ft": 0.72,
+      "stam": 86,
+      "w": [
+        80,
+        3,
+        0,
+        17
+      ],
+      "draw": 74,
+      "pos": [
+        4
+      ],
+      "season": "2021–22",
+      "yearStart": 2021,
+      "yearEnd": 2022,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Robert Williams III",
+      "canonicalId": "robert_williams_iii",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_2"
+      ],
+      "nba75": false,
+      "valueScore": 1.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "威廉姆斯三世·篮下屏障",
+        "en": "Williams III the Paint Protector",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "凯尔特人",
+        "role": "defbig",
+        "strengths": "弱侧护筐、篮板、空接、短滚筐分球",
+        "weaknesses": "投射与出勤稳定性"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2021–22",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "dillon_brooks": {
+      "n": "dillon_brooks",
+      "cn": "狄龙·布鲁克斯",
+      "r": [
+        79,
+        81,
+        79,
+        63
+      ],
+      "d": [
+        96,
+        88,
+        65,
+        89
+      ],
+      "pass": 73,
+      "handle": 80,
+      "reb": 67,
+      "ft": 0.76,
+      "stam": 94,
+      "w": [
+        26,
+        35,
+        33,
+        6
+      ],
+      "draw": 67,
+      "pos": [
+        2,
+        1
+      ],
+      "season": "2022–23",
+      "yearStart": 2022,
+      "yearEnd": 2023,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Dillon Brooks",
+      "canonicalId": "dillon_brooks",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_2"
+      ],
+      "nba75": false,
+      "valueScore": 1.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "布鲁克斯·锋线锁",
+        "en": "Brooks the Wing Lock",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "灰熊",
+        "role": "defwing",
+        "strengths": "强侧领防、对抗、转换与接球出手",
+        "weaknesses": "出手选择、进攻效率和犯规纪律"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "CAN",
+      "nationalities": [
+        "CAN"
+      ],
+      "birthCountry": "CAN",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "brooks_fiba"
+      ],
+      "awardHonors": [
+        {
+          "season": "2022–23",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "paolo_banchero": {
+      "n": "paolo_banchero",
+      "cn": "保罗·班凯罗",
+      "r": [
+        92,
+        89,
+        80,
+        83
+      ],
+      "d": [
+        80,
+        80,
+        76,
+        81
+      ],
+      "pass": 87,
+      "handle": 87,
+      "reb": 86,
+      "ft": 0.73,
+      "stam": 94,
+      "w": [
+        43,
+        30,
+        18,
+        9
+      ],
+      "draw": 89,
+      "pos": [
+        3,
+        2
+      ],
+      "season": "2023–24",
+      "yearStart": 2023,
+      "yearEnd": 2024,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Paolo Banchero",
+      "canonicalId": "paolo_banchero",
+      "categories": [
+        "modern_extra",
+        "all_star"
+      ],
+      "nba75": false,
+      "valueScore": 3,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "班凯罗·前场发动机",
+        "en": "Banchero the Frontcourt Engine",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "魔术",
+        "role": "pointwing",
+        "strengths": "大型锋线单打、面筐、突破分球",
+        "weaknesses": "远投稳定性、选择效率"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2024"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA",
+        "ITA"
+      ],
+      "birthCountry": "USA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "banchero_fiba"
+      ],
+      "awardHonors": [
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024"
+        }
+      ]
+    },
+    "scottie_barnes": {
+      "n": "scottie_barnes",
+      "cn": "斯科蒂·巴恩斯",
+      "r": [
+        89,
+        84,
+        78,
+        82
+      ],
+      "d": [
+        94,
+        88,
+        89,
+        92
+      ],
+      "pass": 94,
+      "handle": 87,
+      "reb": 91,
+      "ft": 0.77,
+      "stam": 95,
+      "w": [
+        48,
+        24,
+        20,
+        8
+      ],
+      "draw": 81,
+      "pos": [
+        3,
+        2,
+        0
+      ],
+      "season": "2025–26",
+      "yearStart": 2025,
+      "yearEnd": 2026,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Scottie Barnes",
+      "canonicalId": "scottie_barnes",
+      "categories": [
+        "modern_extra",
+        "all_star",
+        "all_defensive",
+        "all_defensive_2"
+      ],
+      "nba75": false,
+      "valueScore": 3,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "巴恩斯·前场发动机",
+        "en": "Barnes the Frontcourt Engine",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "猛龙",
+        "role": "pointwing",
+        "strengths": "全能锋线领防、篮板、推进和策应",
+        "weaknesses": "高产三分和半场投射稳定性"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2024",
+        "all_star_2026",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": "USA",
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2023–24",
+          "kind": "all_star",
+          "sourceRef": "all_star_2024",
+          "selection": "injury_replacement"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "herb_jones": {
+      "n": "herb_jones",
+      "cn": "赫伯特·琼斯",
+      "r": [
+        84,
+        72,
+        84,
+        62
+      ],
+      "d": [
+        97,
+        85,
+        89,
+        96
+      ],
+      "pass": 77,
+      "handle": 78,
+      "reb": 77,
+      "ft": 0.86,
+      "stam": 95,
+      "w": [
+        45,
+        11,
+        41,
+        3
+      ],
+      "draw": 65,
+      "pos": [
+        2,
+        3
+      ],
+      "season": "2023–24",
+      "yearStart": 2023,
+      "yearEnd": 2024,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Herb Jones",
+      "canonicalId": "herb_jones",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_1"
+      ],
+      "nba75": false,
+      "valueScore": 1.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "琼斯·锋线锁",
+        "en": "Jones the Wing Lock",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "鹈鹕",
+        "role": "defwing",
+        "strengths": "长臂协防、持球压迫、换防、接球三分",
+        "weaknesses": "创造高难度投篮与第一组织"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2023–24",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "jaden_mcdaniels": {
+      "n": "jaden_mcdaniels",
+      "cn": "杰登·麦克丹尼尔斯",
+      "r": [
+        83,
+        76,
+        78,
+        63
+      ],
+      "d": [
+        96,
+        86,
+        87,
+        87
+      ],
+      "pass": 69,
+      "handle": 76,
+      "reb": 73,
+      "ft": 0.73,
+      "stam": 94,
+      "w": [
+        44,
+        17,
+        34,
+        5
+      ],
+      "draw": 65,
+      "pos": [
+        2,
+        3
+      ],
+      "season": "2023–24",
+      "yearStart": 2023,
+      "yearEnd": 2024,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Jaden McDaniels",
+      "canonicalId": "jaden_mcdaniels",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_2"
+      ],
+      "nba75": false,
+      "valueScore": 1.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "麦克丹尼尔斯·锋线锁",
+        "en": "McDaniels the Wing Lock",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "森林狼",
+        "role": "defwing",
+        "strengths": "长身锋线领防、封盖干扰、定点投射",
+        "weaknesses": "传控及犯规纪律"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2023–24",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "jalen_suggs": {
+      "n": "jalen_suggs",
+      "cn": "杰伦·萨格斯",
+      "r": [
+        86,
+        80,
+        86,
+        36
+      ],
+      "d": [
+        97,
+        67,
+        66,
+        95
+      ],
+      "pass": 82,
+      "handle": 85,
+      "reb": 62,
+      "ft": 0.75,
+      "stam": 92,
+      "w": [
+        44,
+        17,
+        38,
+        1
+      ],
+      "draw": 72,
+      "pos": [
+        0,
+        1
+      ],
+      "season": "2023–24",
+      "yearStart": 2023,
+      "yearEnd": 2024,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Jalen Suggs",
+      "canonicalId": "jalen_suggs",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_2"
+      ],
+      "nba75": false,
+      "valueScore": 1.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "萨格斯·双向后卫",
+        "en": "Suggs the Two-Way Guard",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "魔术",
+        "role": "twoway_guard",
+        "strengths": "后场压迫、抢断、接球投射、积极回防",
+        "weaknesses": "稳定的主组织和强突终结"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2023–24",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "tyler_herro": {
+      "n": "tyler_herro",
+      "cn": "泰勒·希罗",
+      "r": [
+        86,
+        94,
+        95,
+        45
+      ],
+      "d": [
+        68,
+        49,
+        42,
+        76
+      ],
+      "pass": 88,
+      "handle": 91,
+      "reb": 64,
+      "ft": 0.89,
+      "stam": 94,
+      "w": [
+        26,
+        29,
+        43,
+        2
+      ],
+      "draw": 78,
+      "pos": [
+        1,
+        0
+      ],
+      "season": "2024–25",
+      "yearStart": 2024,
+      "yearEnd": 2025,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Tyler Herro",
+      "canonicalId": "tyler_herro",
+      "categories": [
+        "modern_extra",
+        "all_star"
+      ],
+      "nba75": false,
+      "valueScore": 2.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "希罗·节奏指挥",
+        "en": "Herro the Tempo Director",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "热火",
+        "role": "creator",
+        "strengths": "持球三分、中距离、挡拆组织",
+        "weaknesses": "高压失误、换防体型"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2025"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ],
+      "awardHonors": [
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        }
+      ]
+    },
+    "alperen_sengun": {
+      "n": "alperen_sengun",
+      "cn": "阿尔佩伦·申京",
+      "r": [
+        91,
+        85,
+        66,
+        94
+      ],
+      "d": [
+        68,
+        83,
+        79,
+        80
+      ],
+      "pass": 94,
+      "handle": 83,
+      "reb": 94,
+      "ft": 0.7,
+      "stam": 93,
+      "w": [
+        38,
+        18,
+        8,
+        36
+      ],
+      "draw": 86,
+      "pos": [
+        4
+      ],
+      "season": "2024–25",
+      "yearStart": 2024,
+      "yearEnd": 2025,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Alperen Sengun",
+      "canonicalId": "alperen_sengun",
+      "categories": [
+        "modern_extra",
+        "all_star"
+      ],
+      "nba75": false,
+      "valueScore": 3,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "申京·策应支点",
+        "en": "Sengun the Passing Hub",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "火箭",
+        "role": "pointbig",
+        "strengths": "低位脚步、策应、篮板、掩护",
+        "weaknesses": "垂直护筐和高位移动"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_star_2025",
+        "all_star_2026"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "TUR",
+      "nationalities": [
+        "TUR"
+      ],
+      "birthCountry": "TUR",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "sengun_fiba"
+      ],
+      "awardHonors": [
+        {
+          "season": "2024–25",
+          "kind": "all_star",
+          "sourceRef": "all_star_2025"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026",
+          "selection": "injury_replacement"
+        }
+      ]
+    },
+    "dyson_daniels": {
+      "n": "dyson_daniels",
+      "cn": "戴森·丹尼尔斯",
+      "r": [
+        88,
+        72,
+        74,
+        45
+      ],
+      "d": [
+        99,
+        75,
+        78,
+        98
+      ],
+      "pass": 85,
+      "handle": 83,
+      "reb": 76,
+      "ft": 0.6,
+      "stam": 96,
+      "w": [
+        60,
+        15,
+        24,
+        1
+      ],
+      "draw": 70,
+      "pos": [
+        1,
+        2,
+        0
+      ],
+      "season": "2024–25",
+      "yearStart": 2024,
+      "yearEnd": 2025,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Dyson Daniels",
+      "canonicalId": "dyson_daniels",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_1",
+        "all_defensive_2"
+      ],
+      "nba75": false,
+      "valueScore": 2,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "丹尼尔斯·双向后卫",
+        "en": "Daniels the Two-Way Guard",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "老鹰",
+        "role": "twoway_guard",
+        "strengths": "抢断、长臂追防、推进、切入",
+        "weaknesses": "持球急停和三分稳定性"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "AUS",
+      "nationalities": [
+        "AUS"
+      ],
+      "birthCountry": "AUS",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "daniels_fiba",
+        "daniels_birth"
+      ],
+      "awardHonors": [
+        {
+          "season": "2024–25",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        },
+        {
+          "season": "2025–26",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "amen_thompson": {
+      "n": "amen_thompson",
+      "cn": "阿门·汤普森",
+      "r": [
+        96,
+        74,
+        52,
+        68
+      ],
+      "d": [
+        97,
+        86,
+        95,
+        95
+      ],
+      "pass": 85,
+      "handle": 85,
+      "reb": 90,
+      "ft": 0.68,
+      "stam": 95,
+      "w": [
+        77,
+        10,
+        8,
+        5
+      ],
+      "draw": 81,
+      "pos": [
+        2,
+        1,
+        3
+      ],
+      "season": "2024–25",
+      "yearStart": 2024,
+      "yearEnd": 2025,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Amen Thompson",
+      "canonicalId": "amen_thompson",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_1"
+      ],
+      "nba75": false,
+      "valueScore": 2.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "汤普森·前场发动机",
+        "en": "Thompson the Frontcourt Engine",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "火箭",
+        "role": "pointwing",
+        "strengths": "爆发攻筐、篮板推进、全位置协防",
+        "weaknesses": "跳投和外线空间"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": "USA",
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "amen_fiba",
+        "nba_player_profiles"
+      ],
+      "awardHonors": [
+        {
+          "season": "2024–25",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "toumani_camara": {
+      "n": "toumani_camara",
+      "cn": "图马尼·卡马拉",
+      "r": [
+        85,
+        72,
+        84,
+        65
+      ],
+      "d": [
+        96,
+        91,
+        84,
+        94
+      ],
+      "pass": 73,
+      "handle": 78,
+      "reb": 84,
+      "ft": 0.71,
+      "stam": 96,
+      "w": [
+        42,
+        9,
+        44,
+        5
+      ],
+      "draw": 67,
+      "pos": [
+        2,
+        3
+      ],
+      "season": "2024–25",
+      "yearStart": 2024,
+      "yearEnd": 2025,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Toumani Camara",
+      "canonicalId": "toumani_camara",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_2"
+      ],
+      "nba75": false,
+      "valueScore": 1.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "卡马拉·锋线锁",
+        "en": "Camara the Wing Lock",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "开拓者",
+        "role": "defwing",
+        "strengths": "大体型侧翼领防、协防、接球远投",
+        "weaknesses": "自主得分与复杂组织"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "BEL",
+      "nationalities": [
+        "BEL"
+      ],
+      "birthCountry": "BEL",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "camara_fiba",
+        "camara_birth"
+      ],
+      "awardHonors": [
+        {
+          "season": "2024–25",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "ivica_zubac": {
+      "n": "ivica_zubac",
+      "cn": "伊维察·祖巴茨",
+      "r": [
+        94,
+        67,
+        20,
+        91
+      ],
+      "d": [
+        61,
+        93,
+        92,
+        90
+      ],
+      "pass": 77,
+      "handle": 64,
+      "reb": 97,
+      "ft": 0.68,
+      "stam": 95,
+      "w": [
+        53,
+        2,
+        0,
+        45
+      ],
+      "draw": 81,
+      "pos": [
+        4
+      ],
+      "season": "2024–25",
+      "yearStart": 2024,
+      "yearEnd": 2025,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Ivica Zubac",
+      "canonicalId": "ivica_zubac",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_2"
+      ],
+      "nba75": false,
+      "valueScore": 2,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "祖巴茨·低位支柱",
+        "en": "Zubac the Post Anchor",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "快船",
+        "role": "post",
+        "strengths": "低位终结、掩护、篮板、禁区防守",
+        "weaknesses": "高位换防及远投"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "HRV",
+      "nationalities": [
+        "HRV"
+      ],
+      "birthCountry": "BIH",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "zubac_fiba",
+        "zubac_birth"
+      ],
+      "awardHonors": [
+        {
+          "season": "2024–25",
+          "kind": "all_defensive_2",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "norman_powell": {
+      "n": "norman_powell",
+      "cn": "诺曼·鲍威尔",
+      "r": [
+        91,
+        89,
+        95,
+        58
+      ],
+      "d": [
+        80,
+        61,
+        56,
+        80
+      ],
+      "pass": 75,
+      "handle": 87,
+      "reb": 58,
+      "ft": 0.84,
+      "stam": 94,
+      "w": [
+        43,
+        19,
+        36,
+        2
+      ],
+      "draw": 83,
+      "pos": [
+        1,
+        2
+      ],
+      "season": "2025–26",
+      "yearStart": 2025,
+      "yearEnd": 2026,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Norman Powell",
+      "canonicalId": "norman_powell",
+      "categories": [
+        "modern_extra",
+        "all_star"
+      ],
+      "nba75": false,
+      "valueScore": 2.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "风暴诺曼",
+        "en": "Stormin Norman",
+        "kind": "common_alias"
+      },
+      "profile": {
+        "context": "热火",
+        "role": "scoring_wing",
+        "strengths": "接球三分、强侧攻筐、转换、得分",
+        "weaknesses": "第一组织与对抗更大锋线"
+      },
+      "sourceRefs": [
+        "powell_bio",
+        "curated",
+        "all_star_2026"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "JAM",
+      "nationalities": [
+        "USA",
+        "JAM"
+      ],
+      "birthCountry": "USA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "powell_fiba",
+        "powell_bio"
+      ],
+      "awardHonors": [
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        }
+      ]
+    },
+    "deni_avdija": {
+      "n": "deni_avdija",
+      "cn": "德尼·阿夫迪亚",
+      "r": [
+        91,
+        86,
+        86,
+        76
+      ],
+      "d": [
+        87,
+        80,
+        74,
+        86
+      ],
+      "pass": 88,
+      "handle": 90,
+      "reb": 84,
+      "ft": 0.79,
+      "stam": 96,
+      "w": [
+        48,
+        20,
+        27,
+        5
+      ],
+      "draw": 89,
+      "pos": [
+        2,
+        3
+      ],
+      "season": "2025–26",
+      "yearStart": 2025,
+      "yearEnd": 2026,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Deni Avdija",
+      "canonicalId": "deni_avdija",
+      "categories": [
+        "modern_extra",
+        "all_star"
+      ],
+      "nba75": false,
+      "valueScore": 3,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "涡轮",
+        "en": "Turbo",
+        "kind": "common_alias"
+      },
+      "profile": {
+        "context": "开拓者",
+        "role": "pointwing",
+        "strengths": "大型翼推进、突破造罚球、篮板组织",
+        "weaknesses": "强压远投及低位防重型内线"
+      },
+      "sourceRefs": [
+        "avdija_nickname",
+        "curated",
+        "all_star_2026"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "ISR",
+      "nationalities": [
+        "ISR",
+        "SRB"
+      ],
+      "birthCountry": "ISR",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "avdija_dual",
+        "avdija_nickname"
+      ],
+      "awardHonors": [
+        {
+          "season": "2025–26",
+          "kind": "all_star",
+          "sourceRef": "all_star_2026"
+        }
+      ]
+    },
+    "ausar_thompson": {
+      "n": "ausar_thompson",
+      "cn": "奥萨尔·汤普森",
+      "r": [
+        91,
+        66,
+        50,
+        63
+      ],
+      "d": [
+        98,
+        85,
+        91,
+        95
+      ],
+      "pass": 80,
+      "handle": 81,
+      "reb": 87,
+      "ft": 0.66,
+      "stam": 94,
+      "w": [
+        75,
+        10,
+        9,
+        6
+      ],
+      "draw": 78,
+      "pos": [
+        2,
+        1,
+        3
+      ],
+      "season": "2025–26",
+      "yearStart": 2025,
+      "yearEnd": 2026,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Ausar Thompson",
+      "canonicalId": "ausar_thompson",
+      "categories": [
+        "modern_extra",
+        "all_defensive",
+        "all_defensive_1"
+      ],
+      "nba75": false,
+      "valueScore": 2,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "汤普森·锋线锁",
+        "en": "Thompson the Wing Lock",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "活塞",
+        "role": "defwing",
+        "strengths": "全场领防、篮板、切入和协防",
+        "weaknesses": "外线投射与持球攻坚"
+      },
+      "sourceRefs": [
+        "curated",
+        "all_defensive_history"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": "USA",
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "ausar_fiba",
+        "nba_player_profiles"
+      ],
+      "awardHonors": [
+        {
+          "season": "2025–26",
+          "kind": "all_defensive_1",
+          "sourceRef": "all_defensive_history"
+        }
+      ]
+    },
+    "donte_divincenzo": {
+      "n": "donte_divincenzo",
+      "cn": "唐特·迪文琴佐",
+      "r": [
+        83,
+        79,
+        94,
+        34
+      ],
+      "d": [
+        88,
+        58,
+        53,
+        90
+      ],
+      "pass": 82,
+      "handle": 85,
+      "reb": 63,
+      "ft": 0.79,
+      "stam": 95,
+      "w": [
+        26,
+        14,
+        59,
+        1
+      ],
+      "draw": 65,
+      "pos": [
+        1,
+        0
+      ],
+      "season": "2023–24",
+      "yearStart": 2023,
+      "yearEnd": 2024,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Donte DiVincenzo",
+      "canonicalId": "donte_divincenzo",
+      "categories": [
+        "role_player"
+      ],
+      "nba75": false,
+      "valueScore": 1.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "迪文琴佐·双向后卫",
+        "en": "DiVincenzo the Two-Way Guard",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "尼克斯",
+        "role": "twoway_guard",
+        "strengths": "跑动三分、领防、二次组织",
+        "weaknesses": "低位对抗和扑防后持球终结"
+      },
+      "sourceRefs": [
+        "divincenzo_season",
+        "curated"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA",
+        "ITA"
+      ],
+      "birthCountry": "USA",
+      "countryBasis": "profile_affiliation",
+      "countrySourceRefs": [
+        "divincenzo_citizenship",
+        "divincenzo_season"
+      ]
+    },
+    "naz_reid": {
+      "n": "naz_reid",
+      "cn": "纳兹·里德",
+      "r": [
+        87,
+        83,
+        91,
+        82
+      ],
+      "d": [
+        78,
+        82,
+        85,
+        81
+      ],
+      "pass": 72,
+      "handle": 77,
+      "reb": 82,
+      "ft": 0.74,
+      "stam": 92,
+      "w": [
+        35,
+        19,
+        29,
+        17
+      ],
+      "draw": 71,
+      "pos": [
+        4,
+        3
+      ],
+      "season": "2023–24",
+      "yearStart": 2023,
+      "yearEnd": 2024,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Naz Reid",
+      "canonicalId": "naz_reid",
+      "categories": [
+        "role_player"
+      ],
+      "nba75": false,
+      "valueScore": 1.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "里德·空间炮台",
+        "en": "Reid the Stretch Floor",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "森林狼",
+        "role": "stretch",
+        "strengths": "空间型大个、投突、协防、替补攻坚",
+        "weaknesses": "重型内线卡位、持球稳定性"
+      },
+      "sourceRefs": [
+        "sixth_2024",
+        "curated"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
+    },
+    "bobby_portis": {
+      "n": "bobby_portis",
+      "cn": "博比·波蒂斯",
+      "r": [
+        87,
+        85,
+        87,
+        84
+      ],
+      "d": [
+        63,
+        80,
+        73,
+        78
+      ],
+      "pass": 70,
+      "handle": 72,
+      "reb": 91,
+      "ft": 0.78,
+      "stam": 94,
+      "w": [
+        28,
+        22,
+        26,
+        24
+      ],
+      "draw": 73,
+      "pos": [
+        3,
+        4
+      ],
+      "season": "2022–23",
+      "yearStart": 2022,
+      "yearEnd": 2023,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Bobby Portis",
+      "canonicalId": "bobby_portis",
+      "categories": [
+        "role_player"
+      ],
+      "nba75": false,
+      "valueScore": 1.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "波蒂斯·空间炮台",
+        "en": "Portis the Stretch Floor",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "雄鹿",
+        "role": "stretch",
+        "strengths": "篮板拼抢、中远投和低位补充得分",
+        "weaknesses": "高位换防、垂直护筐"
+      },
+      "sourceRefs": [
+        "sixth_2023",
+        "curated"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
+    },
+    "nic_claxton": {
+      "n": "nic_claxton",
+      "cn": "尼克·克拉克斯顿",
+      "r": [
+        95,
+        55,
+        20,
+        75
+      ],
+      "d": [
+        87,
+        87,
+        95,
+        91
+      ],
+      "pass": 72,
+      "handle": 68,
+      "reb": 92,
+      "ft": 0.54,
+      "stam": 94,
+      "w": [
+        79,
+        2,
+        0,
+        19
+      ],
+      "draw": 79,
+      "pos": [
+        4
+      ],
+      "season": "2022–23",
+      "yearStart": 2022,
+      "yearEnd": 2023,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Nic Claxton",
+      "canonicalId": "nic_claxton",
+      "categories": [
+        "role_player"
+      ],
+      "nba75": false,
+      "valueScore": 1.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "克拉克斯顿·机动长人",
+        "en": "Claxton the Mobile Big",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "篮网",
+        "role": "mobilebig",
+        "strengths": "换防、护筐、空接终结与篮板",
+        "weaknesses": "罚球、三分和低位自主攻坚"
+      },
+      "sourceRefs": [
+        "claxton_season",
+        "curated"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "VIR",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": "USA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "claxton_fiba",
+        "claxton_bio"
+      ]
+    },
+    "austin_reaves": {
+      "n": "austin_reaves",
+      "cn": "奥斯汀·里夫斯",
+      "r": [
+        87,
+        90,
+        89,
+        53
+      ],
+      "d": [
+        74,
+        55,
+        47,
+        83
+      ],
+      "pass": 90,
+      "handle": 91,
+      "reb": 60,
+      "ft": 0.87,
+      "stam": 95,
+      "w": [
+        37,
+        29,
+        32,
+        2
+      ],
+      "draw": 86,
+      "pos": [
+        1,
+        0
+      ],
+      "season": "2024–25",
+      "yearStart": 2024,
+      "yearEnd": 2025,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Austin Reaves",
+      "canonicalId": "austin_reaves",
+      "categories": [
+        "role_player"
+      ],
+      "nba75": false,
+      "valueScore": 2,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "里夫斯·节奏指挥",
+        "en": "Reaves the Tempo Director",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "湖人",
+        "role": "creator",
+        "strengths": "挡拆组织、持球投射、造犯规",
+        "weaknesses": "强侧翼对抗和爆发速度"
+      },
+      "sourceRefs": [
+        "reaves_team",
+        "curated"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA",
+        "DEU"
+      ],
+      "birthCountry": "USA",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "reaves_fiba",
+        "reaves_dual"
+      ]
+    },
+    "rui_hachimura": {
+      "n": "rui_hachimura",
+      "cn": "八村塁",
+      "r": [
+        87,
+        88,
+        88,
+        77
+      ],
+      "d": [
+        73,
+        77,
+        70,
+        81
+      ],
+      "pass": 68,
+      "handle": 77,
+      "reb": 73,
+      "ft": 0.76,
+      "stam": 91,
+      "w": [
+        36,
+        27,
+        27,
+        10
+      ],
+      "draw": 71,
+      "pos": [
+        3,
+        2
+      ],
+      "season": "2023–24",
+      "yearStart": 2023,
+      "yearEnd": 2024,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Rui Hachimura",
+      "canonicalId": "rui_hachimura",
+      "categories": [
+        "role_player"
+      ],
+      "nba75": false,
+      "valueScore": 1,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "八村塁·中投锋刃",
+        "en": "Hachimura the Midrange Blade",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "湖人",
+        "role": "midwing",
+        "strengths": "中投、底角三分、切入、前场对抗",
+        "weaknesses": "协防范围、组织与篮板稳定性"
+      },
+      "sourceRefs": [
+        "hachimura_season",
+        "curated"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "JPN",
+      "nationalities": [
+        "JPN"
+      ],
+      "birthCountry": "JPN",
+      "countryBasis": "national_team",
+      "countrySourceRefs": [
+        "hachimura_fiba",
+        "hachimura_season"
+      ]
+    },
+    "duncan_robinson": {
+      "n": "duncan_robinson",
+      "cn": "邓肯·罗宾逊",
+      "r": [
+        77,
+        75,
+        97,
+        34
+      ],
+      "d": [
+        65,
+        57,
+        48,
+        75
+      ],
+      "pass": 73,
+      "handle": 76,
+      "reb": 55,
+      "ft": 0.93,
+      "stam": 94,
+      "w": [
+        15,
+        7,
+        77,
+        1
+      ],
+      "draw": 58,
+      "pos": [
+        1,
+        2
+      ],
+      "season": "2019–20",
+      "yearStart": 2019,
+      "yearEnd": 2020,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Duncan Robinson",
+      "canonicalId": "duncan_robinson",
+      "categories": [
+        "role_player"
+      ],
+      "nba75": false,
+      "valueScore": 1.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "罗宾逊·跑动射手",
+        "en": "Robinson the Motion Shooter",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "热火",
+        "role": "shooter",
+        "strengths": "超高频无球跑动投射、手递手",
+        "weaknesses": "防守对抗与高压持球"
+      },
+      "sourceRefs": [
+        "duncan_robinson_season",
+        "curated"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
+    },
+    "malik_monk": {
+      "n": "malik_monk",
+      "cn": "马利克·蒙克",
+      "r": [
+        90,
+        87,
+        89,
+        35
+      ],
+      "d": [
+        72,
+        54,
+        51,
+        79
+      ],
+      "pass": 88,
+      "handle": 91,
+      "reb": 57,
+      "ft": 0.83,
+      "stam": 93,
+      "w": [
+        40,
+        22,
+        37,
+        1
+      ],
+      "draw": 76,
+      "pos": [
+        1,
+        0
+      ],
+      "season": "2023–24",
+      "yearStart": 2023,
+      "yearEnd": 2024,
+      "decade": 2020,
+      "era": "2020s",
+      "fullName": "Malik Monk",
+      "canonicalId": "malik_monk",
+      "categories": [
+        "role_player"
+      ],
+      "nba75": false,
+      "valueScore": 1.5,
+      "valueBasis": "游戏预算估值，非NBA官方排名",
+      "nickname": {
+        "zh": "蒙克·节奏指挥",
+        "en": "Monk the Tempo Director",
+        "kind": "game_original"
+      },
+      "profile": {
+        "context": "国王",
+        "role": "creator",
+        "strengths": "替补挡拆组织、爆发攻筐、持球投射",
+        "weaknesses": "防守体型、出手与失误波动"
+      },
+      "sourceRefs": [
+        "sixth_2024",
+        "curated"
+      ],
+      "ratingBasis": "v0.3.5专项手工战术估计，未历史统计标定；罚球也为估计",
+      "basketballCountry": "USA",
+      "nationalities": [
+        "USA"
+      ],
+      "birthCountry": null,
+      "countryBasis": "curated_profile",
+      "countrySourceRefs": [
+        "nba_player_profiles",
+        "usa_player_directory"
+      ]
     }
   },
-  "countryNotice": "篮球归属按已知成年国家队优先，其次公开球员资料；国籍字段为已知信息，不保证护照完整；出生地仅录入已掌握记录。游戏分池不等同国际篮联正式资格认定。"
+  "countryNotice": "美国池按已知美国国籍，国际池按任一已知非美国国籍；双国籍可同时符合两池资格，但每人只可选取一次。没有已知国籍时参考篮球归属；代表队归属及出生地另行展示。此为游戏规则，非国际篮联正式参赛资格认定。"
 }

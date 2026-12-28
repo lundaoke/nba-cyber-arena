@@ -1,0 +1,103 @@
+/* Local match archive: scoped styling, no changes to the live match. */
+.history-open-button{white-space:normal}
+#history-dialog{
+  border:1px solid var(--line,#475355);border-radius:16px;
+  background:var(--panel,#1b2224);color:var(--text,#f5f2ea);
+  width:min(1080px,calc(100vw - 32px));max-width:calc(100vw - 32px);
+  max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);
+  padding:0;margin:auto;overflow:hidden;box-shadow:0 22px 80px #0009;
+}
+#history-dialog[open]{display:flex;flex-direction:column}
+#history-dialog::backdrop{background:#0a1013cc}
+.history-dialog-head{
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:20px 26px 14px;border-bottom:1px solid var(--line,#475355);flex:none
+}
+.history-dialog-titles h2{margin:4px 0 0;font-size:clamp(23px,3vw,32px);line-height:1.12}
+.history-dialog-titles .eyebrow{color:var(--accent,#f0a54f)}
+.history-close{flex:none}
+.history-dialog-toolbar{display:flex;gap:10px;align-items:center;padding:12px 26px 0;flex:none}
+.history-dialog-toolbar button{min-height:36px}
+#history-dialog .history-status{margin:0;padding:10px 26px 12px;color:var(--muted,#bdc9c5);font-size:13px;flex:none;line-height:1.45}
+.history-dialog-body{overflow:auto;overscroll-behavior:contain;min-height:0;min-width:0;padding:0 26px 22px;display:grid;gap:12px;align-content:start}
+#history-dialog .history-match-card{
+  display:grid;text-align:left;gap:11px;width:100%;background:var(--panel2,#242d2e);border:1px solid var(--line,#475355);border-radius:10px;
+  padding:14px 16px;color:var(--text,#f5f2ea);min-width:0;white-space:normal;cursor:pointer;font-weight:normal;box-shadow:none
+}
+#history-dialog .history-match-card:hover{border-color:var(--accent,#f0a54f);background:#2c3636}
+#history-dialog .history-match-card:focus-visible{outline:2px solid var(--accent,#f0a54f);outline-offset:2px}
+.history-card-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted,#bdc9c5);font-size:12px;flex-wrap:wrap}
+.history-mode-tag,.history-archive-label{font-size:12px;border:1px solid var(--line,#475355);border-radius:20px;padding:3px 8px;line-height:1.3;white-space:normal}
+.history-card-score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px}
+.history-card-team{display:flex;gap:8px;min-width:0;align-items:baseline;flex-wrap:wrap}
+.history-card-team:last-child{justify-content:flex-end;text-align:right}
+.history-card-team-name{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.history-card-team b{font-size:clamp(24px,4vw,34px);line-height:1;font-variant-numeric:tabular-nums;color:var(--text,#f5f2ea)}
+.history-card-team.is-winner b,.history-score-side.is-winner strong{color:var(--accent2,#ffcd89)}
+.history-card-vs{font-size:11px;color:var(--muted,#bdc9c5);letter-spacing:.14em}
+.history-win-label{font-size:11px;color:var(--muted,#bdc9c5);white-space:nowrap}
+.is-winner .history-win-label{color:var(--green,#a1dfae);font-weight:700}
+.history-card-link{font-size:12px;color:var(--accent2,#ffcd89);justify-self:end}
+.history-empty{padding:24px;border:1px dashed var(--line,#475355);border-radius:10px;text-align:center;color:var(--muted,#bdc9c5);margin:0;line-height:1.6}
+.history-pagination{display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 20px;border-top:1px solid var(--line,#475355);flex:none}
+.history-pagination .history-page-label{font-size:13px;color:var(--muted,#bdc9c5)}
+#history-dialog [hidden]{display:none!important}
+.history-detail{display:grid;gap:20px;min-width:0}
+.history-detail-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;color:var(--muted,#bdc9c5);font-size:12px}
+.history-archive-label{color:var(--accent2,#ffcd89);border-color:#8f744c}
+.history-detail-score{
+ display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;text-align:center;gap:14px;
+ padding:20px 12px;border:1px solid var(--line,#475355);border-radius:12px;background:var(--panel2,#242d2e)
+}
+.history-score-side{display:grid;gap:5px;min-width:0;justify-items:center}
+.history-score-side h3{font-size:clamp(16px,2.5vw,21px);margin:0;overflow-wrap:anywhere;max-width:100%}
+.history-score-side strong{font-size:clamp(38px,7vw,68px);line-height:1.05;font-variant-numeric:tabular-nums}
+.history-final{font-size:12px;color:var(--blue,#a6dad3);border:1px solid var(--line,#475355);border-radius:5px;padding:6px 8px;white-space:nowrap}
+.history-subsection{display:grid;gap:10px;min-width:0}
+.history-subsection>h3{font-size:18px;margin:0;line-height:1.35}
+.history-team-stats{display:grid;gap:8px;min-width:0;margin:8px 0 0}
+.history-team-stats h4{font-size:14px;color:var(--blue,#a6dad3);margin:0}
+.history-table-wrap{max-width:100%;overflow:auto;min-width:0;border:1px solid var(--line,#475355);border-radius:8px}
+.history-table-wrap:focus-visible{outline:2px solid var(--accent,#f0a54f)}
+#history-dialog .history-table{width:100%;min-width:max-content;border-collapse:collapse;margin:0;font-size:12px;font-variant-numeric:tabular-nums}
+#history-dialog .history-table th,#history-dialog .history-table td{white-space:nowrap;padding:9px 10px;border-bottom:1px solid var(--line,#475355);text-align:center}
+#history-dialog .history-table th:first-child,#history-dialog .history-table td:first-child{text-align:left}
+#history-dialog .history-table thead{background:var(--field,#111719)}
+#history-dialog .history-table tbody tr:last-child>*{border-bottom:0}
+#history-dialog .history-table tbody tr:nth-child(2n){background:var(--panel2,#242d2e)}
+#history-dialog .history-table tbody th{font-weight:500;color:var(--text,#f5f2ea)}
+.history-expand{border:1px solid var(--line,#475355);border-radius:9px;background:var(--panel2,#242d2e);min-width:0}
+.history-expand>summary{cursor:pointer;padding:12px 14px;font-weight:600;color:var(--text,#f5f2ea);overflow-wrap:anywhere}
+.history-expand[open]>summary{border-bottom:1px solid var(--line,#475355)}
+.history-decisions{padding:12px;display:grid;gap:12px;min-width:0}
+.history-decision{border-bottom:1px solid var(--line,#475355);padding:0 0 12px;display:grid;gap:8px}
+.history-decision:last-child{border:0;padding-bottom:0}
+.history-decision h4{font-size:13px;margin:0;color:var(--accent2,#ffcd89)}
+.history-plan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.history-plan{background:var(--panel,#1b2224);border:1px solid var(--line,#475355);border-radius:7px;padding:12px;display:grid;gap:7px;min-width:0}
+.history-plan h5{font-size:14px;margin:0;color:var(--blue,#a6dad3)}
+.history-plan-row{display:grid;grid-template-columns:minmax(58px,auto) minmax(0,1fr);gap:8px;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.history-plan-row b{font-weight:600;color:var(--muted,#bdc9c5)}
+.history-possessions{list-style:none;margin:0;padding:0;min-width:0}
+.history-possession{padding:10px 14px;border-bottom:1px solid var(--line,#475355);overflow-wrap:anywhere}
+.history-possession:last-child{border-bottom:0}
+.history-possession-meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--blue,#a6dad3)}
+.history-possession-meta b{flex:none;font-size:14px;color:var(--text,#f5f2ea)}
+#history-dialog .history-possession p{margin:4px 0;font-size:12px;line-height:1.5}
+#history-dialog .history-possession p.history-lineup,#history-dialog .history-possession p.history-trace{color:var(--muted,#bdc9c5);font-size:11px}
+@media(max-width:640px){
+ #history-dialog{width:calc(100vw - 12px);max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);border-radius:10px}
+ .history-dialog-head{padding:15px 12px 10px;gap:8px}
+ .history-dialog-toolbar{padding:10px 12px 0}
+ #history-dialog .history-status{padding:8px 12px 10px}
+ .history-dialog-body{padding:0 12px 16px}
+ #history-dialog .history-match-card{padding:12px}
+ .history-card-score{gap:8px}
+ .history-card-team{flex-direction:column;align-items:flex-start;gap:5px}
+ .history-card-team:last-child{align-items:flex-end}
+ .history-card-team-name{font-size:13px}
+ .history-plan-grid{grid-template-columns:1fr}
+ .history-pagination{gap:8px;padding:9px}
+ .history-pagination button{padding:8px 10px}
+ .history-detail-score{gap:7px;padding:15px 7px}
+}

@@ -19,6 +19,10 @@
       <label class="check"><input id="conquest-mode" type="checkbox"> 夺将赛制</label><p class="muted">每场胜方可夺取败方一名球员并释放一人，败方从自由球员补齐阵容（跨时代转会允许）。</p><label>球员池预设<select id="country-preset"><option value="all">自定义球员池（默认全球）</option><option value="usa-world">美国队 vs 国际队（两队）</option></select></label><p class="muted" id="country-notice"></p><label>全局选秀年代<select id="decade"><option value="">所有时代</option></select></label>
       <p class="muted" id="mode-desc">每轮反转球队顺序，降低签位优势。</p>
       </section><section class="panel"><div class="panel-title"><div><div class="eyebrow">TEAM COACHES</div><h3>安排教练</h3></div><span class="tag">真人 / AI</span></div><div id="seat-list"></div><p class="muted">API 或本地模型请先配置 config/models.json；ChatGPT 订阅可通过下方授权接入。每支球队可使用独立模型或内置 NPC，并可分别设置不同年代、美国或国际球员池。国际池不限年代。</p></section></div>
+      <section class="panel custom-entry" id="custom-player-panel">
+        <div><h3>自建球员</h3><p class="muted">创建虚构传奇球员，自选位置、技战术倾向和头像；天赋由引擎摇取，能力总量固定。自建球员会进入下一场选秀。</p></div>
+        <div class="custom-entry-actions"><span id="custom-count" class="tag">正在读取</span><button id="custom-open" class="secondary" type="button">创建 / 管理球员</button></div>
+      </section>
       <section class="panel" id="chatgpt-plan-panel"><div class="panel-title"><div><div class="eyebrow">MODEL CONNECTION</div><h3>ChatGPT 订阅授权</h3></div><span class="tag" id="plan-status">检查连接中</span></div>
       <p>符合条件的 ChatGPT Plus / Pro 账户可使用订阅额度或积分进行选人、战术决策与采访。无需 API Key，授权通过 OpenAI 官方页面完成，默认可继续使用内置 NPC。</p>
       <p id="plan-account" class="muted" aria-live="polite"></p><p id="plan-notice" role="status"></p>
@@ -67,5 +71,36 @@
   <template id="seat-template"><div class="seat"><span class="seat-number">01</span><div class="seat-fields"><input class="seat-name" maxlength="30" aria-label="队伍名称"><select class="seat-type" aria-label="教练类型"><option value="human">真人教练</option><option value="npc-easy">NPC · 简单</option><option value="npc-normal">NPC · 普通</option><option value="npc-hard">NPC · 困难</option></select><select class="seat-pool" aria-label="球员池"><option value="all">全球球员池</option><option value="usa">美国队</option><option value="international">国际队 · 不限年代</option></select><select class="seat-era" aria-label="选秀时代"><option value="">跟随全局时代</option></select><select class="seat-style" aria-label="自动执教偏好"><option value="balanced">均衡战术</option><option value="space">外线空间</option><option value="post">低位进攻</option></select></div></div></template>
   <dialog id="plan-welcome" aria-labelledby="plan-welcome-title"><div class="panel"><h3 id="plan-welcome-title">正在使用 ChatGPT 订阅</h3><p>本应用中符合条件的模型请求将使用你的 ChatGPT 订阅额度或积分。你可随时在 <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">ChatGPT 用量设置</a> 管理权限和用量。</p><form method="dialog"><button class="primary">知道了</button></form></div></dialog>
   <dialog id="scout-dialog" aria-labelledby="scout-dialog-title"><div class="scout-dialog-inner"><div class="panel-title"><h3 id="scout-dialog-title">球探资料</h3><form method="dialog"><button class="secondary" aria-label="关闭球探资料">关闭</button></form></div><div id="scout-dialog-body"></div></div></dialog>
+  <dialog id="custom-player-dialog" aria-labelledby="custom-player-title">
+    <div class="custom-dialog-inner">
+      <div class="panel-title"><div><h2 id="custom-player-title">自建球员工作台</h2><p class="muted">创建虚构球员，不改变历史球员资料库。</p></div><form method="dialog"><button class="secondary" type="submit" aria-label="关闭自建球员界面">关闭</button></form></div>
+      <p id="custom-status" role="status" aria-live="polite"></p>
+      <section class="custom-roll-panel"><div><h3>01 · 摇取天赋</h3><p class="muted">天赋决定固定总能力预算和选秀价值分。调整强弱偏好只改变能力分配，不会增加总能力。</p><div id="custom-roll-result" class="custom-roll-result" hidden><b id="custom-tier"></b><span id="custom-roll-value"></span><small id="custom-roll-expires"></small></div></div><button type="button" id="custom-roll" class="primary">摇取天赋</button></section>
+      <form id="custom-form" hidden>
+        <section class="custom-section"><h3>02 · 基本信息与位置</h3>
+          <div class="custom-field-grid">
+            <label>球员姓名（必填）<input name="name" maxlength="80" required placeholder="如：Alex Chen"></label>
+            <label>中文名（选填）<input name="cn" maxlength="80" placeholder="不填则沿用姓名"></label>
+            <label>中文绰号（选填）<input name="nicknameZh" maxlength="60"></label>
+            <label>英文绰号（选填）<input name="nicknameEn" maxlength="60"></label>
+            <label>篮球代表国家或地区<select name="basketballCountry" required></select></label>
+            <label>代表赛季<select name="season" required></select></label>
+            <label>主要国籍<select name="nationality0"></select></label>
+            <label>第二国籍（选填）<select name="nationality1"></select></label>
+            <label>第三国籍（选填）<select name="nationality2"></select></label>
+          </div>
+          <p class="muted">国籍决定美国/国际球员池资格，篮球代表国家或地区仅用于展示；未单独指定国籍时沿用篮球归属。</p>
+          <fieldset class="custom-position-group"><legend>可打位置（至少一项，最多三项）</legend><div id="custom-positions" class="custom-positions"></div><p id="custom-position-status" class="muted"></p></fieldset>
+        </section>
+        <section class="custom-section"><div class="panel-title"><div><h3>03 · 技战术偏好</h3><p class="muted">14 项偏好：优先发展、均衡、相对弱项。选择越多强项不会获得额外预算。</p></div><button id="custom-reset-prefs" type="button" class="secondary">全部均衡</button></div><div id="custom-preferences" class="custom-field-grid custom-preferences"></div><p id="custom-pref-status" class="muted"></p></section>
+        <section class="custom-section"><div class="panel-title"><div><h3>04 · 虚构球员外观</h3><p class="muted">组合式游戏头像；可独立调整肤色、发型、脸型、配饰等。</p></div><button id="custom-random-look" type="button" class="secondary">随机外观</button></div>
+          <div class="custom-appearance-layout"><div id="custom-preview" class="custom-preview" aria-label="当前虚构球员头像预览"></div><div id="custom-appearance-fields" class="custom-field-grid custom-appearance-fields"></div></div>
+        </section>
+        <div class="custom-submit"><p class="muted">保存后会生成正式球员能力等级并进入本机球员库。已创建球员的选秀价值分不因偏好改变。</p><button id="custom-save" type="submit" class="primary">保存自建球员</button></div>
+      </form>
+      <section id="custom-result" class="custom-section" hidden><h3>球员资料 · 生成结果</h3><div id="custom-result-body"></div></section>
+      <section class="custom-section"><div class="panel-title"><div><h3>我的自建球员</h3><p class="muted">保存于本机。删除前需要明确确认，不影响历史球员。</p></div><button id="custom-refresh" class="secondary" type="button">刷新名单</button></div><div id="custom-list"></div></section>
+    </div>
+  </dialog>
   <script type="module" src="/app.js"></script>
 </body></html>

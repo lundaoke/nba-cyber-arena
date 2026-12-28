@@ -1,0 +1,561 @@
+{
+  "scope": "2019–20..2025–26",
+  "sourceRefs": {
+    "all_nba": "allnba",
+    "all_defensive": "all_defensive_history",
+    "all_star_by_year": {
+      "2019–20": "all_star_2020",
+      "2020–21": "all_star_2021",
+      "2021–22": "all_star_2022",
+      "2022–23": "all_star_2023",
+      "2023–24": "all_star_2024",
+      "2024–25": "all_star_2025",
+      "2025–26": "all_star_2026"
+    }
+  },
+  "allStarInjuryReplacements": {
+    "2019–20": [
+      "devin_booker"
+    ],
+    "2020–21": [
+      "domantas_sabonis",
+      "devin_booker",
+      "mike_conley"
+    ],
+    "2021–22": [
+      "lamelo_ball",
+      "dejounte_murray",
+      "jarrett_allen"
+    ],
+    "2022–23": [
+      "anthony_edwards",
+      "deaaron_fox",
+      "pascal_siakam"
+    ],
+    "2023–24": [
+      "scottie_barnes",
+      "trae_young"
+    ],
+    "2024–25": [
+      "trae_young",
+      "kyrie_irving"
+    ],
+    "2025–26": [
+      "alperen_sengun",
+      "brandon_ingram",
+      "deaaron_fox"
+    ]
+  },
+  "allStarCommissionerAdditions": {
+    "2025–26": [
+      "kawhi_leonard"
+    ]
+  },
+  "cohorts": {
+    "2019–20": {
+      "all_star": [
+        "lebron_james",
+        "anthony_davis",
+        "kawhi_leonard",
+        "luka_doncic",
+        "james_harden",
+        "damian_lillard",
+        "ben_simmons",
+        "nikola_jokic",
+        "jayson_tatum",
+        "chris_paul",
+        "russell_westbrook",
+        "domantas_sabonis",
+        "devin_booker",
+        "giannis_antetokounmpo",
+        "joel_embiid",
+        "pascal_siakam",
+        "kemba_walker",
+        "trae_young",
+        "khris_middleton",
+        "bam_adebayo",
+        "rudy_gobert",
+        "jimmy_butler",
+        "kyle_lowry",
+        "brandon_ingram",
+        "donovan_mitchell"
+      ],
+      "all_nba_1": [
+        "giannis_antetokounmpo",
+        "lebron_james",
+        "anthony_davis",
+        "james_harden",
+        "luka_doncic"
+      ],
+      "all_nba_2": [
+        "kawhi_leonard",
+        "pascal_siakam",
+        "nikola_jokic",
+        "damian_lillard",
+        "chris_paul"
+      ],
+      "all_nba_3": [
+        "jayson_tatum",
+        "jimmy_butler",
+        "rudy_gobert",
+        "ben_simmons",
+        "russell_westbrook"
+      ],
+      "all_defensive_1": [
+        "rudy_gobert",
+        "giannis_antetokounmpo",
+        "anthony_davis",
+        "marcus_smart",
+        "ben_simmons"
+      ],
+      "all_defensive_2": [
+        "brook_lopez",
+        "kawhi_leonard",
+        "bam_adebayo",
+        "patrick_beverley",
+        "eric_bledsoe"
+      ]
+    },
+    "2020–21": {
+      "all_star": [
+        "bradley_beal",
+        "kyrie_irving",
+        "giannis_antetokounmpo",
+        "kevin_durant",
+        "joel_embiid",
+        "jaylen_brown",
+        "james_harden",
+        "zach_lavine",
+        "ben_simmons",
+        "julius_randle",
+        "domantas_sabonis",
+        "jayson_tatum",
+        "nikola_vucevic",
+        "stephen_curry",
+        "luka_doncic",
+        "lebron_james",
+        "kawhi_leonard",
+        "nikola_jokic",
+        "devin_booker",
+        "mike_conley",
+        "damian_lillard",
+        "donovan_mitchell",
+        "chris_paul",
+        "anthony_davis",
+        "paul_george",
+        "zion_williamson",
+        "rudy_gobert"
+      ],
+      "all_nba_1": [
+        "giannis_antetokounmpo",
+        "kawhi_leonard",
+        "nikola_jokic",
+        "stephen_curry",
+        "luka_doncic"
+      ],
+      "all_nba_2": [
+        "julius_randle",
+        "lebron_james",
+        "joel_embiid",
+        "chris_paul",
+        "damian_lillard"
+      ],
+      "all_nba_3": [
+        "jimmy_butler",
+        "paul_george",
+        "rudy_gobert",
+        "bradley_beal",
+        "kyrie_irving"
+      ],
+      "all_defensive_1": [
+        "rudy_gobert",
+        "ben_simmons",
+        "draymond_green",
+        "jrue_holiday",
+        "giannis_antetokounmpo"
+      ],
+      "all_defensive_2": [
+        "bam_adebayo",
+        "jimmy_butler",
+        "joel_embiid",
+        "matisse_thybulle",
+        "kawhi_leonard"
+      ]
+    },
+    "2021–22": {
+      "all_star": [
+        "giannis_antetokounmpo",
+        "stephen_curry",
+        "demar_derozan",
+        "lebron_james",
+        "nikola_jokic",
+        "jarrett_allen",
+        "jimmy_butler",
+        "luka_doncic",
+        "darius_garland",
+        "james_harden",
+        "donovan_mitchell",
+        "chris_paul",
+        "fred_vanvleet",
+        "kevin_durant",
+        "joel_embiid",
+        "ja_morant",
+        "jayson_tatum",
+        "andrew_wiggins",
+        "trae_young",
+        "lamelo_ball",
+        "devin_booker",
+        "rudy_gobert",
+        "zach_lavine",
+        "khris_middleton",
+        "dejounte_murray",
+        "karl_anthony_towns",
+        "draymond_green"
+      ],
+      "all_nba_1": [
+        "giannis_antetokounmpo",
+        "jayson_tatum",
+        "nikola_jokic",
+        "devin_booker",
+        "luka_doncic"
+      ],
+      "all_nba_2": [
+        "demar_derozan",
+        "kevin_durant",
+        "joel_embiid",
+        "ja_morant",
+        "stephen_curry"
+      ],
+      "all_nba_3": [
+        "pascal_siakam",
+        "lebron_james",
+        "karl_anthony_towns",
+        "chris_paul",
+        "trae_young"
+      ],
+      "all_defensive_1": [
+        "marcus_smart",
+        "mikal_bridges",
+        "rudy_gobert",
+        "giannis_antetokounmpo",
+        "jaren_jackson_jr"
+      ],
+      "all_defensive_2": [
+        "bam_adebayo",
+        "jrue_holiday",
+        "matisse_thybulle",
+        "robert_williams_iii",
+        "draymond_green"
+      ]
+    },
+    "2022–23": {
+      "all_star": [
+        "bam_adebayo",
+        "giannis_antetokounmpo",
+        "jaylen_brown",
+        "stephen_curry",
+        "demar_derozan",
+        "luka_doncic",
+        "kevin_durant",
+        "anthony_edwards",
+        "joel_embiid",
+        "deaaron_fox",
+        "paul_george",
+        "shai_gilgeous_alexander",
+        "tyrese_haliburton",
+        "jrue_holiday",
+        "kyrie_irving",
+        "jaren_jackson_jr",
+        "lebron_james",
+        "nikola_jokic",
+        "damian_lillard",
+        "lauri_markkanen",
+        "donovan_mitchell",
+        "ja_morant",
+        "julius_randle",
+        "domantas_sabonis",
+        "pascal_siakam",
+        "jayson_tatum",
+        "zion_williamson"
+      ],
+      "all_nba_1": [
+        "giannis_antetokounmpo",
+        "jayson_tatum",
+        "joel_embiid",
+        "shai_gilgeous_alexander",
+        "luka_doncic"
+      ],
+      "all_nba_2": [
+        "jimmy_butler",
+        "jaylen_brown",
+        "nikola_jokic",
+        "donovan_mitchell",
+        "stephen_curry"
+      ],
+      "all_nba_3": [
+        "julius_randle",
+        "lebron_james",
+        "domantas_sabonis",
+        "deaaron_fox",
+        "damian_lillard"
+      ],
+      "all_defensive_1": [
+        "alex_caruso",
+        "jrue_holiday",
+        "jaren_jackson_jr",
+        "brook_lopez",
+        "evan_mobley"
+      ],
+      "all_defensive_2": [
+        "bam_adebayo",
+        "og_anunoby",
+        "dillon_brooks",
+        "draymond_green",
+        "derrick_white"
+      ]
+    },
+    "2023–24": {
+      "all_star": [
+        "giannis_antetokounmpo",
+        "tyrese_haliburton",
+        "damian_lillard",
+        "jayson_tatum",
+        "joel_embiid",
+        "bam_adebayo",
+        "paolo_banchero",
+        "scottie_barnes",
+        "jaylen_brown",
+        "jalen_brunson",
+        "tyrese_maxey",
+        "donovan_mitchell",
+        "julius_randle",
+        "trae_young",
+        "luka_doncic",
+        "kevin_durant",
+        "shai_gilgeous_alexander",
+        "lebron_james",
+        "nikola_jokic",
+        "devin_booker",
+        "stephen_curry",
+        "anthony_davis",
+        "anthony_edwards",
+        "paul_george",
+        "kawhi_leonard",
+        "karl_anthony_towns"
+      ],
+      "all_nba_1": [
+        "giannis_antetokounmpo",
+        "luka_doncic",
+        "shai_gilgeous_alexander",
+        "nikola_jokic",
+        "jayson_tatum"
+      ],
+      "all_nba_2": [
+        "jalen_brunson",
+        "anthony_davis",
+        "kevin_durant",
+        "anthony_edwards",
+        "kawhi_leonard"
+      ],
+      "all_nba_3": [
+        "devin_booker",
+        "stephen_curry",
+        "tyrese_haliburton",
+        "lebron_james",
+        "domantas_sabonis"
+      ],
+      "all_defensive_1": [
+        "bam_adebayo",
+        "anthony_davis",
+        "rudy_gobert",
+        "herb_jones",
+        "victor_wembanyama"
+      ],
+      "all_defensive_2": [
+        "alex_caruso",
+        "jrue_holiday",
+        "jaden_mcdaniels",
+        "jalen_suggs",
+        "derrick_white"
+      ]
+    },
+    "2024–25": {
+      "all_star": [
+        "jalen_brunson",
+        "donovan_mitchell",
+        "karl_anthony_towns",
+        "jayson_tatum",
+        "giannis_antetokounmpo",
+        "damian_lillard",
+        "darius_garland",
+        "jaylen_brown",
+        "cade_cunningham",
+        "tyler_herro",
+        "evan_mobley",
+        "pascal_siakam",
+        "trae_young",
+        "shai_gilgeous_alexander",
+        "stephen_curry",
+        "nikola_jokic",
+        "kevin_durant",
+        "lebron_james",
+        "anthony_edwards",
+        "anthony_davis",
+        "james_harden",
+        "jaren_jackson_jr",
+        "alperen_sengun",
+        "jalen_williams",
+        "victor_wembanyama",
+        "kyrie_irving"
+      ],
+      "all_nba_1": [
+        "giannis_antetokounmpo",
+        "shai_gilgeous_alexander",
+        "nikola_jokic",
+        "donovan_mitchell",
+        "jayson_tatum"
+      ],
+      "all_nba_2": [
+        "jalen_brunson",
+        "stephen_curry",
+        "anthony_edwards",
+        "lebron_james",
+        "evan_mobley"
+      ],
+      "all_nba_3": [
+        "cade_cunningham",
+        "tyrese_haliburton",
+        "james_harden",
+        "karl_anthony_towns",
+        "jalen_williams"
+      ],
+      "all_defensive_1": [
+        "dyson_daniels",
+        "luguentz_dort",
+        "draymond_green",
+        "evan_mobley",
+        "amen_thompson"
+      ],
+      "all_defensive_2": [
+        "toumani_camara",
+        "rudy_gobert",
+        "jaren_jackson_jr",
+        "jalen_williams",
+        "ivica_zubac"
+      ]
+    },
+    "2025–26": {
+      "all_star": [
+        "giannis_antetokounmpo",
+        "jaylen_brown",
+        "jalen_brunson",
+        "cade_cunningham",
+        "tyrese_maxey",
+        "scottie_barnes",
+        "jalen_duren",
+        "jalen_johnson",
+        "donovan_mitchell",
+        "norman_powell",
+        "pascal_siakam",
+        "karl_anthony_towns",
+        "stephen_curry",
+        "luka_doncic",
+        "shai_gilgeous_alexander",
+        "nikola_jokic",
+        "victor_wembanyama",
+        "deni_avdija",
+        "devin_booker",
+        "kevin_durant",
+        "anthony_edwards",
+        "chet_holmgren",
+        "lebron_james",
+        "jamal_murray",
+        "kawhi_leonard",
+        "alperen_sengun",
+        "brandon_ingram",
+        "deaaron_fox"
+      ],
+      "all_nba_1": [
+        "shai_gilgeous_alexander",
+        "nikola_jokic",
+        "victor_wembanyama",
+        "luka_doncic",
+        "cade_cunningham"
+      ],
+      "all_nba_2": [
+        "jaylen_brown",
+        "kawhi_leonard",
+        "donovan_mitchell",
+        "kevin_durant",
+        "jalen_brunson"
+      ],
+      "all_nba_3": [
+        "tyrese_maxey",
+        "jamal_murray",
+        "jalen_johnson",
+        "jalen_duren",
+        "chet_holmgren"
+      ],
+      "all_defensive_1": [
+        "victor_wembanyama",
+        "chet_holmgren",
+        "ausar_thompson",
+        "rudy_gobert",
+        "derrick_white"
+      ],
+      "all_defensive_2": [
+        "scottie_barnes",
+        "cason_wallace",
+        "bam_adebayo",
+        "og_anunoby",
+        "dyson_daniels"
+      ]
+    }
+  },
+  "expansion": {
+    "newAwardIds": [
+      "ben_simmons",
+      "kemba_walker",
+      "marcus_smart",
+      "patrick_beverley",
+      "eric_bledsoe",
+      "bradley_beal",
+      "zach_lavine",
+      "julius_randle",
+      "nikola_vucevic",
+      "mike_conley",
+      "matisse_thybulle",
+      "jarrett_allen",
+      "darius_garland",
+      "lamelo_ball",
+      "dejounte_murray",
+      "jaren_jackson_jr",
+      "robert_williams_iii",
+      "dillon_brooks",
+      "paolo_banchero",
+      "scottie_barnes",
+      "herb_jones",
+      "jaden_mcdaniels",
+      "jalen_suggs",
+      "tyler_herro",
+      "alperen_sengun",
+      "dyson_daniels",
+      "amen_thompson",
+      "toumani_camara",
+      "ivica_zubac",
+      "norman_powell",
+      "deni_avdija",
+      "ausar_thompson"
+    ],
+    "newCuratedRoleIds": [
+      "donte_divincenzo",
+      "naz_reid",
+      "bobby_portis",
+      "nic_claxton",
+      "austin_reaves",
+      "rui_hachimura",
+      "duncan_robinson",
+      "malik_monk"
+    ]
+  }
+}

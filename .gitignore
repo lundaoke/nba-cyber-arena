@@ -8,3 +8,6 @@ config/models.json
 # Local image folders: packaged original illustrations are tracked under data/portraits/.
 web/avatars/
 web/custom-avatars/
+
+# Personal user-created players and local career history.
+data-local/

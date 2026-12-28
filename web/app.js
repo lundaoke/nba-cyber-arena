@@ -1,3 +1,5 @@
+import { initHistoryUI } from './history-ui.js';
+import { initCustomPlayerUI } from './custom-player-ui.js';
 import { LEVELS, SKILLS, ROLES, roleLabel, abilityTag, filterPlayers, recommendPlayers } from './scouting.js';
 import { avatarMarkup, installAvatarFallback } from './avatar-ui.js';
 installAvatarFallback();
@@ -79,7 +81,7 @@ function resetScoutFilters(){
 function initScoutFilters(){
  const append=(id,values)=>{const el=$(id);el.replaceChildren(el.options[0],...values.map(([v,l])=>new Option(l,v)))};
  append('scout-era',catalog.decades.map(x=>[x,x+' 年代']));
- const countries=[...new Set(catalog.players.flatMap(p=>[p.basketballCountry,...(p.nationalities??[])]).filter(Boolean))].sort((a,b)=>countryName(a).localeCompare(countryName(b),'zh-CN'));
+ const countries=[...new Set(catalog.players.flatMap(p=>[...((p.nationalities??[]).length?p.nationalities:[p.basketballCountry])]).filter(Boolean))].sort((a,b)=>countryName(a).localeCompare(countryName(b),'zh-CN'));
  append('scout-country',countries.map(id=>[id,countryName(id)]));
  append('scout-role',Object.entries(ROLES).sort((a,b)=>a[1].localeCompare(b[1],'zh-CN')));
  append('scout-skill',SKILLS.map(x=>[x.id,x.label]));
@@ -100,7 +102,7 @@ function showGradeHelp(){
 function showPlayerScout(id){
  const p=players.get(id);if(!p)return;
  $('scout-dialog-title').textContent='球探资料';
- $('scout-dialog-body').innerHTML='<div class="scout-profile">'+playerLabel(id)+'<span class="value">'+escape(p.valueScore??'—')+'<small>价值分</small></span></div><p class="muted">'+escape(p.fullName??p.id)+' · '+escape(p.season)+' · '+escape(roleLabel(p))+' · '+escape(countryName(p.basketballCountry))+'</p><div class="scout-full-skills">'+SKILLS.map(s=>skillBadge(p,s.id)).join('')+'</div>'+(p.profile?.strengths?'<p><b>技术特点：</b>'+escape(p.profile.strengths)+'</p>':'')+(p.profile?.weaknesses?'<p><b>战术局限：</b>'+escape(p.profile.weaknesses)+'</p>':'')+'<p class="muted">该专项等级为游戏模型估计；实际发挥取决于比赛情况。</p>';
+ $('scout-dialog-body').innerHTML='<div class="scout-profile">'+playerLabel(id)+'<span class="value">'+escape(p.valueScore??'—')+'<small>价值分</small></span></div><p class="muted">'+escape(p.fullName??p.id)+' · '+escape(p.season)+' · '+escape(roleLabel(p))+' · '+escape(countriesText(p)||countryName(p.basketballCountry))+'（国籍） · '+escape(countryName(p.basketballCountry))+'（篮球归属）</p><div class="scout-full-skills">'+SKILLS.map(s=>skillBadge(p,s.id)).join('')+'</div>'+(p.profile?.strengths?'<p><b>技术特点：</b>'+escape(p.profile.strengths)+'</p>':'')+(p.profile?.weaknesses?'<p><b>战术局限：</b>'+escape(p.profile.weaknesses)+'</p>':'')+'<p class="muted">该专项等级为游戏模型估计；实际发挥取决于比赛情况。</p>';
  if(!$('scout-dialog').open)$('scout-dialog').showModal();
 }
 function renderRecommendations(d,available,enabled){
@@ -128,7 +130,7 @@ function renderPlayers(){
  $('scout-filter-status').textContent=inverted?'最低价值分不能高于最高价值分。':a.length===available.length?'当前为全部合法候选。':'符合当前筛选的合法球员 '+a.length+' 人；可点击重置筛选。';
  renderRecommendations(d,available,enabled);
  const spotlight=[...new Set([f.skill,'three','playmaking','perimeter','rimProtection','rebounding'].filter(Boolean))].slice(0,5);
- $('player-grid').innerHTML=a.length?a.map(p=>'<article class="player"><div class="card-top"><div class="avatar-name">'+avatarMarkup(p,p.id??p.n)+'<div><h4>'+escape(p.cn??p.id)+'</h4><div class="en">'+escape(p.fullName??p.id)+'</div></div></div><div class="value">'+escape(p.valueScore??'—')+'<small>价值分</small></div></div><div class="nickname">'+escape(nickname(p))+'</div><div class="details"><span>'+escape(p.season)+'</span><span title="'+attrs('国籍：'+(countriesText(p)||'未录入')+(p.birthCountry?'；出生地：'+countryName(p.birthCountry):''))+'">'+escape(countryName(p.basketballCountry))+'</span><span>'+escape((p.pos??[]).map(i=>positions[i]).join(' / '))+'</span><span class="scout-role-label">'+escape(roleLabel(p))+'</span></div><div class="statline scout-skills">'+spotlight.map(id=>skillBadge(p,id)).join('')+'</div><div class="player-actions"><button type="button" class="secondary" data-scout="'+attrs(p.id??p.n)+'">球探资料</button><button type="button" data-pick="'+attrs(p.id??p.n)+'" '+(enabled?'':'disabled')+'>选择球员</button></div></article>').join(''):'<p class="empty">'+(inverted?'价值分范围无效，请调整或重置筛选。':'没有符合筛选条件的合法球员，请扩大范围或重置筛选。')+'</p>';
+ $('player-grid').innerHTML=a.length?a.map(p=>'<article class="player"><div class="card-top"><div class="avatar-name">'+avatarMarkup(p,p.id??p.n)+'<div><h4>'+escape(p.cn??p.id)+'</h4><div class="en">'+escape(p.fullName??p.id)+'</div></div></div><div class="value">'+escape(p.valueScore??'—')+'<small>价值分</small></div></div><div class="nickname">'+escape(nickname(p))+'</div><div class="details"><span>'+escape(p.season)+'</span><span title="'+attrs(p.birthCountry?'出生地：'+countryName(p.birthCountry):'国籍资格')+'">国籍：'+escape(countriesText(p)||countryName(p.basketballCountry))+'</span><span>归属：'+escape(countryName(p.basketballCountry))+'</span><span>'+escape((p.pos??[]).map(i=>positions[i]).join(' / '))+'</span><span class="scout-role-label">'+escape(roleLabel(p))+'</span></div><div class="statline scout-skills">'+spotlight.map(id=>skillBadge(p,id)).join('')+'</div><div class="player-actions"><button type="button" class="secondary" data-scout="'+attrs(p.id??p.n)+'">球探资料</button><button type="button" data-pick="'+attrs(p.id??p.n)+'" '+(enabled?'':'disabled')+'>选择球员</button></div></article>').join(''):'<p class="empty">'+(inverted?'价值分范围无效，请调整或重置筛选。':'没有符合筛选条件的合法球员，请扩大范围或重置筛选。')+'</p>';
 }
 
 function leaderMarkup(p){return p?'<div class="score-leader">'+playerLabel(p.n)+'<span>'+escape(p.pts)+' 分</span></div>':'';}
@@ -219,6 +221,16 @@ $('interview-form').addEventListener('submit',async e=>{e.preventDefault();if(!s
  try{const result=await api('/api/sessions/'+id+'/interview',{team:Number($('interview-team').value),question:$('interview-question').value});if(session?.id===id)$('interview-answer').textContent=session.config.seats[result.team].name+'：'+result.answer}
  catch(e){if(session?.id===id)$('interview-answer').textContent='采访失败：'+e.message}finally{$('interview-send').disabled=false}
 });
+async function refreshCustomCatalog(){
+ if(session)throw Error('请先结束当前赛事再刷新球员库');
+ const era=$('decade').value;
+ catalog=await api('/api/catalog');players=new Map(catalog.players.map(p=>[p.id,p]));initScoutFilters();
+ $('pool-count').textContent=players.size;$('database-notice').textContent=catalog.databaseNotice??'';
+ $('country-notice').textContent=catalog.countryNotice??'按国籍分池，国际池不限年代。';
+ $('decade').replaceChildren(new Option('所有时代',''),...catalog.decades.map(d=>new Option(d+' 年代',d)));
+ if([...$('decade').options].some(x=>x.value===era))$('decade').value=era;
+ renderSeats();
+}
 let planBusy=false,planState=null;
 async function refreshPlan({models=false}={}){
  if(planBusy)return;planBusy=true;
@@ -248,4 +260,4 @@ $('plan-signin').addEventListener('click',async()=>{
 $('plan-models').addEventListener('click',()=>{if(!session)void refreshPlan({models:true})});
 $('plan-signout').addEventListener('click',async()=>{if(planBusy||session)return;planBusy=true;try{await api('/api/chatgpt/signout',{});}catch(e){$('plan-notice').textContent=e.message;return;}finally{planBusy=false}await refreshPlan()});
 $('plan-profile').addEventListener('change',async()=>{if(planBusy||session)return;planBusy=true;try{await api('/api/chatgpt/select',{profileId:$('plan-profile').value})}catch(e){$('plan-notice').textContent=e.message;return;}finally{planBusy=false}await refreshPlan({models:true})});
-try{catalog=await api('/api/catalog');players=new Map(catalog.players.map(p=>[p.id,p]));initScoutFilters();$('pool-count').textContent=players.size;$('database-notice').textContent=catalog.databaseNotice??'';$('country-notice').textContent=catalog.countryNotice??'按篮球归属分池，国际池不限年代。';for(const d of catalog.decades)$('decade').add(new Option(d+' 年代',d));renderSeats();updateMode();poll=setInterval(refresh,450);void refreshPlan({models:true});}catch(e){notice('未能加载球员库：'+e.message);$('create').disabled=true}
+try{catalog=await api('/api/catalog');players=new Map(catalog.players.map(p=>[p.id,p]));initScoutFilters();$('pool-count').textContent=players.size;$('database-notice').textContent=catalog.databaseNotice??'';$('country-notice').textContent=catalog.countryNotice??'按国籍分池，国际池不限年代。';for(const d of catalog.decades)$('decade').add(new Option(d+' 年代',d));renderSeats();updateMode();initCustomPlayerUI({api,onCatalogChanged:refreshCustomCatalog,countryNames,canEdit:()=>!session});initHistoryUI();poll=setInterval(refresh,450);void refreshPlan({models:true});}catch(e){notice('未能加载球员库：'+e.message);$('create').disabled=true}

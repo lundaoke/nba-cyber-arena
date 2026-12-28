@@ -45,11 +45,18 @@ function playerEra(p) {
   return null;
 }
 const COUNTRY_POOLS=['all','usa','international'];
-// One basketball affiliation per card, regardless of multiple passports.
+// Known nationalities are the source for pool eligibility, not the one
+// national-team affiliation or birthplace. Dual citizens may qualify for both
+// pools, but the shared draft stock removes the same stable ID after selection.
+export function countryEligibility(p){
+ const valid=x=>typeof x==='string'&&/^[A-Z]{3}$/.test(x);
+ const known=Array.isArray(p?.nationalities)?p.nationalities.filter(valid):[];
+ const countries=known.length?known:valid(p?.basketballCountry)?[p.basketballCountry]:[];
+ return {usa:countries.includes('USA'),international:countries.some(x=>x!=='USA')};
+}
 const eligible = (p,era,countryPool='all') =>
  (era == null || era.includes(playerEra(p))) &&
- (countryPool==='all'||countryPool==='usa'&&p.basketballCountry==='USA'||
-  countryPool==='international'&&typeof p.basketballCountry==='string'&&/^[A-Z]{3}$/.test(p.basketballCountry)&&p.basketballCountry!=='USA');
+ (countryPool==='all'||countryEligibility(p)[countryPool]===true);
 function countryPoolsFor(countryPools,n){
  if(countryPools==null)return Array(n).fill('all');
  if(!Array.isArray(countryPools)||countryPools.length!==n||countryPools.some(x=>!COUNTRY_POOLS.includes(x)))throw Error('Invalid team country pools');

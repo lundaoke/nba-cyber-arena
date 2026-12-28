@@ -36,8 +36,15 @@ export function abilityLevel(value){
  if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>100)return LEVELS.at(-1);
  return LEVELS[BANDS.findIndex(floor=>value>=floor)];
 }
+function gradeFor(p,skill){
+ const explicit=p?.abilityLevels?.[skill.id];
+ if(typeof explicit==='string'){return LEVELS.find(x=>x.id===explicit)??LEVELS.at(-1);}
+ return abilityLevel(skill.get(p));
+}
+const BAND_PROXY={elite:98,expert:91,excellent:84,good:75,ordinary:60};
+const proxyValue=(p,skill)=>p?.abilityLevels?BAND_PROXY[gradeFor(p,skill).id]:skill.get(p);
 export function abilityTag(p,id){
- const s=SKILLS.find(x=>x.id===id);if(!s)return null;const band=abilityLevel(s.get(p));return {skillId:s.id,skillLabel:s.label,level:band.id,label:band.label,description:band.description};
+ const s=SKILLS.find(x=>x.id===id);if(!s)return null;const band=gradeFor(p,s);return {skillId:s.id,skillLabel:s.label,level:band.id,label:band.label,description:band.description};
 }
 // Role/skill filters are presentation-only; input must be engine's legal pool.
 export function filterPlayers(available,filters={},extraText=()=>[]){
@@ -48,13 +55,14 @@ export function filterPlayers(available,filters={},extraText=()=>[]){
  return available.filter(p=>{
   if(position!==''&&!p.pos?.includes(Number(position)))return false;
   if(decade!==''&&Number(p.decade)!==Number(decade))return false;
-  if(country!==''&&p.basketballCountry!==country&&!(p.nationalities??[]).includes(country))return false;
+  const known=(p.nationalities??[]).filter(x=>typeof x==='string'&&/^[A-Z]{3}$/.test(x));
+  if(country!==''&&!(known.length?known.includes(country):p.basketballCountry===country))return false;
   if(role!==''&&p.profile?.role!==role)return false;
   if(q&&![p.cn,p.fullName,playerId(p),p.season,roleLabel(p),p.profile?.strengths,p.profile?.weaknesses,...(p.nationalities??[]),p.basketballCountry,...extraText(p)].some(v=>String(v??'').toLowerCase().includes(q)))return false;
   if(Number.isNaN(wantMin)||Number.isNaN(wantMax)||wantMin>wantMax)return false;
   if((minValue!==''||maxValue!=='')&&(!Number.isFinite(p.valueScore)||p.valueScore<wantMin||p.valueScore>wantMax))return false;
   if(selected&&levelIndex>=0){
-   const idx=LEVELS.findIndex(x=>x.id===abilityLevel(selected.get(p)).id);
+   const idx=LEVELS.findIndex(x=>x.id===gradeFor(p,selected).id);
    if(level==='unknown'?idx!==levelIndex:idx>levelIndex||idx===LEVELS.length-1)return false;
   }
   return true;
@@ -76,7 +84,7 @@ function slotFit(roster){
  return matches;
 }
 const prioritySkills=['playmaking','three','perimeter','rimProtection','rebounding','rim'];
-const skillValue=(p,id)=>SKILLS.find(x=>x.id===id)?.get(p);
+const skillValue=(p,id)=>{const skill=SKILLS.find(x=>x.id===id);return skill?proxyValue(p,skill):undefined};
 const soundValue=p=>Number.isFinite(p.valueScore)?p.valueScore:null;
 /** Return at most `limit` legal candidates with defensible, qualitative reasons.
  * Does not mutate rosters, consume random seeds, or make picks.
@@ -85,7 +93,7 @@ export function recommendPlayers(available,roster=[],{remainingBudget=null,roste
  const actual=available.filter(Boolean),own=roster.filter(Boolean),fit=slotFit(own),open=fit.map((i,j)=>i<0?j:null).filter(j=>j!==null);
  const depth=POSITIONS.map((_,i)=>own.filter(p=>p.pos?.includes(i)).length);
  const targetCoverage=own.length>=5?2:1;
- const coverage=Object.fromEntries(prioritySkills.map(id=>[id,own.filter(p=>['elite','expert','excellent'].includes(abilityLevel(skillValue(p,id)).id)).length]));
+ const coverage=Object.fromEntries(prioritySkills.map(id=>[id,own.filter(p=>['elite','expert','excellent'].includes(gradeFor(p,SKILLS.find(x=>x.id===id)).id)).length]));
  const slots=Math.max(1,rosterSize-own.length),average=remainingBudget===null?null:remainingBudget/slots;
  const ranked=actual.map(p=>{
   const reasons=[],fitNew=slotFit([...own,p]),gain=fitNew.filter(i=>i>=0).length-fit.filter(i=>i>=0).length;
@@ -94,14 +102,14 @@ export function recommendPlayers(available,roster=[],{remainingBudget=null,roste
   let score=gain*24+depthPositions.length*3;
   if(gain&&openPositions.length)reasons.push('加入后可补首发位置：'+openPositions.map(i=>POSITIONS[i]).join(' / '));
   else if(depthPositions.length)reasons.push('补充'+depthPositions.map(i=>POSITIONS[i]).join(' / ')+'轮换深度');
-  const strengths=SKILLS.map(s=>({id:s.id,label:s.label,raw:s.get(p),level:abilityLevel(s.get(p))})).filter(s=>Number.isFinite(s.raw)&&['elite','expert','excellent'].includes(s.level.id)).sort((a,b)=>b.raw-a.raw);
+  const strengths=SKILLS.map(s=>({id:s.id,label:s.label,raw:proxyValue(p,s),level:gradeFor(p,s)})).filter(s=>Number.isFinite(s.raw)&&['elite','expert','excellent'].includes(s.level.id)).sort((a,b)=>b.raw-a.raw);
   const needs=strengths.filter(s=>prioritySkills.includes(s.id)&&coverage[s.id]<targetCoverage).sort((a,b)=>(coverage[a.id]-coverage[b.id])||b.raw-a.raw);
   for(const s of needs.slice(0,3))score+=10+Math.max(0,s.raw-80)*.35;
   for(const s of needs.slice(0,2))reasons.push((coverage[s.id]===0?'本队缺':'本队需加强')+s.label+'，该球员'+s.level.label);
   if(!needs.length||reasons.length<2){
    const s=strengths[0];if(s&&!reasons.some(x=>x.includes(s.label)))reasons.push(s.label+s.level.label+'，可形成专项优势');
   }
-  const raw=SKILLS.map(s=>s.get(p)).filter(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=100);
+  const raw=SKILLS.map(s=>proxyValue(p,s)).filter(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=100);
   const quality=raw.length?raw.reduce((a,b)=>a+b,0)/raw.length:0;
   score+=quality*.19;
   if(average!==null&&soundValue(p)!==null){

@@ -1,14 +1,17 @@
 import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes } from 'node:crypto';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { createLocalAvatars } from './src/avatars.mjs';
 import { database } from './src/data.mjs';
 import { playGame, summarize } from './src/simulate.mjs';
 import { ruleCoach, validatePlan } from './src/coach.mjs';
-import { createDraft, getDraftView, pickPlayer } from './src/draft.mjs';
+import { createDraft, getDraftView, pickPlayer, countryEligibility } from './src/draft.mjs';
+import { generateCustomPlayer, publicCustomPlayer, rollCustomTalent, loadCustomPlayers, saveCustomPlayers } from './src/custom-player.mjs';
+import { SKILLS, abilityLevel } from './web/scouting.js';
+import { createHistoryStore } from './src/history-store.mjs';
 import { npcCoach, npcPick } from './src/npc.mjs';
-const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js']]);
+const assets = new Map([['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css']]);
 const mime = {'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8'};
 const difficulties = new Set(['easy','normal','hard']);
 const MAX_SESSIONS=32, MAX_BODY=128*1024;
@@ -35,8 +38,12 @@ function modelConfig() {
  return Array.isArray(parsed.seats)?Object.fromEntries(parsed.seats.map((x,i)=>[x.profile??'model-'+(i+1),x])):parsed.models??parsed;
 }
 function catalogItem(p) {
- return {id:p.n,cn:p.cn,fullName:p.fullName??p.n,season:p.season,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,r:p.r,d:p.d,pass:p.pass,reb:p.reb};
+ if(p.custom)return {...publicCustomPlayer(p,{includeValueScore:true}),countryEligible:countryEligibility(p)};
+ return {id:p.n,n:p.n,cn:p.cn,fullName:p.fullName??p.n,season:p.season,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,countryEligible:countryEligibility(p),role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,abilityLevels:Object.fromEntries(SKILLS.map(x=>[x.id,abilityLevel(x.get(p)).id]))};
 }
+function publicDraft(d){return {...d,available:d.available.map(catalogItem),remainingPool:d.remainingPool?.map(catalogItem)??[]};}
+function humanCoachView(v){return {...v,ownRoster:v.ownRoster.map(catalogItem),opponentRoster:v.opponentRoster.map(catalogItem)};}
+
 function asPlayer(p,pool){return typeof p==='string'?pool[p]:p?.player??pool[p?.id]??pool[p?.n]??p}
 function normalizeConfig(input, models) {
  const {teamCount,rosterSize,mode='snake',budget,decades=[],groupCounts,rounds=1}=input;
@@ -59,12 +66,33 @@ function normalizeConfig(input, models) {
  if(input.conquest===true&&seats.some(x=>x.countryPool!=='all'))throw err('国籍限定阵容不支持跨队夺将');
  return {teamCount,rosterSize,rounds,mode,budget:mode==='budget'?budget:undefined,decades,groupCounts,seats,conquest:input.conquest===true};
 }
-export function createArenaServer({pool=database.players,models=modelConfig(),planFactory,avatarDir,avatarOverrideDir=fileURLToPath(new URL('./web/custom-avatars/',import.meta.url))}={}) {
+export function createArenaServer({pool=database.players,models=modelConfig(),planFactory,customPlayerFile=null,historyDirectory=null,avatarDir,avatarOverrideDir=fileURLToPath(new URL('./web/custom-avatars/',import.meta.url))}={}) {
  models={...models};
  let planRuntime,planInit,authNotice=null,authPending=false,authExpires=0;
- const sessions=new Map();
- const items=Object.values(pool).map(catalogItem);
- const avatars=avatarDir?createLocalAvatars(avatarDir,pool):createLocalAvatars(avatarOverrideDir,pool,fileURLToPath(new URL('./web/avatars/',import.meta.url)),fileURLToPath(new URL('./data/portraits/',import.meta.url)));
+ const sessions=new Map(),stockPool={...pool},talentRolls=new Map();
+ let historyStore=null,historyError=null;
+ if(historyDirectory){try{historyStore=createHistoryStore({directory:historyDirectory})}catch{historyError='本地历史目录无法打开，现有战绩未修改；请检查目录权限后重启。'}}
+ let customPlayers={},customStoreError=null,items,avatars;
+ if(customPlayerFile){try{customPlayers=loadCustomPlayers(customPlayerFile);if(Object.keys(customPlayers).some(id=>Object.hasOwn(stockPool,id)))throw Error('duplicate ID')}catch{customPlayers={};customStoreError='自定义球员存档读取失败，已保留原文件；请检查本地存档后重启。';}}
+ function rebuildCatalog(){
+  pool={...stockPool,...customPlayers};items=Object.values(pool).map(catalogItem);
+  avatars=avatarDir?createLocalAvatars(avatarDir,pool):createLocalAvatars(avatarOverrideDir,pool,fileURLToPath(new URL('./web/avatars/',import.meta.url)),fileURLToPath(new URL('./data/portraits/',import.meta.url)));
+ }
+ rebuildCatalog();
+ const customEnabled=()=>!!customPlayerFile&&!customStoreError;
+ function checkCustomEdit(){
+  if(!customEnabled())throw err(customStoreError??'本地自定义存档未开启',409);
+  if([...sessions.values()].some(s=>!s.cancelled&&!['finished','error'].includes(s.phase)))throw err('请先结束当前赛事再修改球员库',409);
+ }
+ function saveCustom(next){
+  try{saveCustomPlayers(customPlayerFile,next)}catch{throw err('本地自定义球员保存失败，未改变原数据',500)}
+  customPlayers=next;rebuildCatalog();
+ }
+ function purgeRolls(){
+  const now=Date.now();for(const [id,roll] of talentRolls)if(roll.expiresAt<=now)talentRolls.delete(id);
+  while(talentRolls.size>=64)talentRolls.delete(talentRolls.keys().next().value);
+ }
+
  const planModelIds=new Set();
  const resetPlanModels=()=>{for(const id of planModelIds)delete models[id];planModelIds.clear()};
  const modelFor=(s,i)=>({...s.modelConfigs[s.config.seats[i].model],profile:'team-'+(i+1),coachStyle:s.config.seats[i].style,signal:s.abort.signal});
@@ -100,7 +128,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
   return s.expandedTeams?{...getDraftView(s.draft),teams:s.expandedTeams,countryPools:s.expandedTeams.map(()=> 'all'),remainingBudgets:s.expandedTeams.map(()=>null),available:[],complete:true,currentTeam:null}:getDraftView(s.draft);
  }
  function view(s) {
-  return {id:s.id,config:s.config,phase:s.phase,botBusy:s.botBusy,error:s.error??null,draft:draftView(s),expansion:s.expansion?{...s.expansion,resolve:undefined}:null,expansionHistory:s.expansionHistory??[],matches:s.matches,live:s.live??null,currentTeams:s.currentTeams??null,conquest:s.conquest?{id:s.conquest.id,winner:s.conquest.winner,loser:s.conquest.loser,stage:s.conquest.stage,options:s.conquest.options,stealId:s.conquest.stealId,releaseId:s.conquest.releaseId}:null,transfers:s.transfers,standings:standings(s),pending:[...s.requests.values()].map(({id,team,view,defaultPlan})=>({id,team,view,defaultPlan}))};
+  return {id:s.id,config:s.config,phase:s.phase,botBusy:s.botBusy,error:s.error??null,draft:publicDraft(draftView(s)),expansion:s.expansion?{...s.expansion,resolve:undefined}:null,expansionHistory:s.expansionHistory??[],matches:s.matches,live:s.live??null,currentTeams:s.currentTeams??null,conquest:s.conquest?{id:s.conquest.id,winner:s.conquest.winner,loser:s.conquest.loser,stage:s.conquest.stage,options:s.conquest.options,stealId:s.conquest.stealId,releaseId:s.conquest.releaseId}:null,transfers:s.transfers,standings:standings(s),pending:[...s.requests.values()].map(({id,team,view,defaultPlan})=>({id,team,view:humanCoachView(view),defaultPlan}))};
  }
  function standings(s) {
   const rows=s.config.seats.map((x,i)=>({team:i,name:x.name,wins:0,losses:0,for:0,against:0,net:0}));
@@ -150,6 +178,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
   };
  }
  async function processConquest(s,pair,winnerSide){
+  const pool=s.playerPool;
   const {resolveConquest}=await import('./src/conquest.mjs');
   const winner=pair[winnerSide],loser=pair[1-winnerSide],teams=s.currentTeams;
   const budgets=s.config.mode==='budget'?Array(teams.length).fill(s.config.budget):null;
@@ -206,6 +235,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
   s.transfers.push({winner,loser,stolen:result.stolen,released:result.released,refill:result.refill});
  }
  async function runExpansion(s,seat,target,freeCount){
+  const pool=s.playerPool;
   const initial=draftView(s).teams.map(t=>[...t]),oldCount=initial.length,oldSeats=s.config.seats;
   const seats=[...oldSeats,seat], protectedByTeam=[],freePicks=[],steals=[],refills=[],working=initial.map(t=>[...t]);working.push([]);
   const byValue=(a,b)=>(pool[b].valueScore??0)-(pool[a].valueScore??0)||a.localeCompare(b);
@@ -253,6 +283,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
   finally{s.expansion=null;s.phase='ready';}
  }
  async function runLeague(s,seed,manual){
+  const pool=s.playerPool;
   try{
    const dv=draftView(s);
    s.currentTeams=dv.teams.map(team=>[...team]);
@@ -271,7 +302,13 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
      s.coachViews[team].decision=validatePlan(plan,v);return plan;
     })});
     if(s.cancelled)return;
-    s.matches.push({pair,result,teamStats:summarize(result)});
+    const match={pair,result,teamStats:summarize(result),playedAt:new Date().toISOString(),historyId:null};
+    if(historyStore){
+     try{
+      match.historyId=historyStore.save({sessionId:s.id,matchIndex:s.matches.length,playedAt:match.playedAt,teams:pair.map((i,j)=>({name:s.config.seats[i].name,players:gameRosters[j].map(p=>({n:p.n,cn:p.cn,season:p.season,fullName:p.fullName,basketballCountry:p.basketballCountry}))})),config:s.config,result,pair}).id;
+     }catch{match.historyWarning='本场比分与统计有效，但本地战绩保存失败。请检查历史目录权限。';s.error=match.historyWarning;}
+    }else if(historyError){match.historyWarning=historyError;s.error=historyError;}
+    s.matches.push(match);
     if(s.config.conquest){s.live=null;await processConquest(s,pair,result.winner);}
    }
    s.live=null;s.phase='finished';
@@ -341,13 +378,46 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
       }
       throw err('页面不存在',404);
     }
+    if(path==='/api/history'&&req.method==='GET'){
+     const offset=Number(url.searchParams.get('offset')??0),limit=Number(url.searchParams.get('limit')??20);
+     if(!Number.isSafeInteger(offset)||offset<0||offset>1e6||!Number.isInteger(limit)||limit<1||limit>100)throw err('历史分页参数无效');
+     if(!historyStore)return json(res,{enabled:false,error:historyError,items:[],total:0,offset,limit,skipped:0});
+     return json(res,{enabled:true,...historyStore.list({offset,limit})});
+    }
+    if(path.startsWith('/api/history/')&&req.method==='GET'){
+     if(!historyStore)throw err(historyError??'历史战绩未启用',409);
+     const id=path.slice('/api/history/'.length);const record=historyStore.get(id);if(!record)throw err('没有该场可读历史战绩',404);
+     return json(res,record);
+    }
+    if(path==='/api/custom-players'&&req.method==='GET')return json(res,{enabled:customEnabled(),error:customStoreError,players:Object.values(customPlayers).map(p=>publicCustomPlayer(p,{includeValueScore:true}))});
+    if(path.startsWith('/api/custom-players')&&req.method==='POST'){
+     checkCustomEdit();
+     const data=await body(req);
+     if(path==='/api/custom-players/roll'){
+      purgeRolls();const seed=randomBytes(4).readUInt32LE(0)||1,rollId=randomUUID(),expiresAt=Date.now()+15*60*1000;
+      const {tier,valueScore}=rollCustomTalent({pool:stockPool,seed});talentRolls.set(rollId,{seed,expiresAt});
+      return json(res,{rollId,talentTier:tier,valueScore,expiresAt},201);
+     }
+     if(path==='/api/custom-players'){
+      const roll=talentRolls.get(data.rollId);if(!roll||roll.expiresAt<=Date.now())throw err('天赋抽取已失效，请重新抽取',409);
+      if(!data.player||typeof data.player!=='object'||Array.isArray(data.player))throw err('需要球员配置');
+      if(Object.keys(customPlayers).length>=1000)throw err('自定义球员数量超过上限');
+      const card=generateCustomPlayer(data.player,{pool:stockPool,seed:roll.seed,existingIds:Object.keys(pool)});
+      saveCustom({...customPlayers,[card.n]:card});talentRolls.delete(data.rollId);
+      return json(res,{player:publicCustomPlayer(card,{includeValueScore:true}),count:Object.keys(customPlayers).length},201);
+     }
+     if(path==='/api/custom-players/remove'){
+      if(typeof data.id!=='string'||!Object.hasOwn(customPlayers,data.id))throw err('没有该自定义球员',404);
+      const next={...customPlayers};delete next[data.id];saveCustom(next);return json(res,{removed:true,count:Object.keys(next).length});
+     }
+    }
     if(path==='/api/catalog'&&req.method==='GET')return json(res,{players:items.map(p=>({...p,...avatars.info(p.id)})),decades:[...new Set(items.map(p=>p.decade).filter(Number.isFinite))].sort(),models:Object.keys(models).map(id=>({id,label:models[id].label??id,usingPlan:planModelIds.has(id)})),databaseNotice:database.notice,countryNotice:database.countryNotice});
     if(path==='/api/sessions'&&req.method==='POST'){
      if(sessions.size>=MAX_SESSIONS)throw err('本机已达到会话上限，请重启服务',409);
      const config=normalizeConfig(await body(req),models);
      if(authPending&&config.seats.some(x=>planModelIds.has(x.model)))throw err('请先完成订阅授权',409);
      const draft=createDraft({pool,teamCount:config.teamCount,rosterSize:config.rosterSize,mode:config.mode,budget:config.budget,decades:config.seats.some(x=>x.era)?Object.fromEntries(config.seats.map((x,i)=>[i,x.era?[x.era]:config.decades.length?config.decades:null])):config.decades.length?{all:config.decades}:null,groupCounts:config.groupCounts,countryPools:config.seats.map(x=>x.countryPool)});
-     const s={id:randomUUID(),config,draft,abort:new AbortController(),modelConfigs:Object.fromEntries(config.seats.filter(x=>x.type==='llm').map(x=>[x.model,models[x.model]])),phase:'draft',matches:[],requests:new Map(),transfers:[],coachViews:{},botBusy:false};
+     const s={id:randomUUID(),config,draft,playerPool:pool,abort:new AbortController(),modelConfigs:Object.fromEntries(config.seats.filter(x=>x.type==='llm').map(x=>[x.model,models[x.model]])),phase:'draft',matches:[],requests:new Map(),transfers:[],coachViews:{},botBusy:false};
      sessions.set(s.id,s);void runDraft(s);return json(res,view(s),201);
     }
     const match=path.match(/^\/api\/sessions\/([a-f0-9-]+)(?:\/(pick|start|coach|retry|cancel|conquest|interview|expand|expansion-pick))?$/);
@@ -371,7 +441,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
       if(!Number.isInteger(target)||target<s.config.rosterSize||target>12)throw err('扩军目标人数不得少于原阵容且最多12人');
       const freeCount=data.freeCount??Math.max(0,target-s.config.teamCount-1);
       if(!Number.isInteger(freeCount)||freeCount<0||freeCount+s.config.teamCount>target)throw err('新队自由选秀数量不合法');
-      if(Object.keys(pool).length<(s.config.teamCount+1)*target)throw err('球员库人数不足');
+      if(Object.keys(s.playerPool).length<(s.config.teamCount+1)*target)throw err('球员库人数不足');
       const planned=normalizeConfig({...s.config,teamCount:s.config.teamCount+1,rosterSize:target,seats:[...s.config.seats,data.seat]},models);
       const seat=planned.seats.at(-1);if(seat.era||seat.countryPool!=='all')throw err('扩军球队不可限定年代或国籍');
       s.error=null;s.phase='expanding';void runExpansion(s,seat,target,freeCount);return json(res,view(s),202);
@@ -403,7 +473,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
       const recentGame=[...s.matches].reverse().find(m=>m.pair.includes(team));
       const dv=draftView(s),draftRoster=dv.teams[team];
       if(!draftRoster.length&&!latest&&!recentGame)throw err('球队尚未选人或比赛，无可供采访的事实',409);
-      const context={team:seat.name,phase:s.phase,draft:{mode:s.config.mode,ownRoster:draftRoster.map(id=>pool[id]),remainingBudget:dv.remainingBudgets[team],complete:dv.complete},latestCheckpoint:latest?{pair:latest.pair.map(i=>s.config.seats[i].name),view:latest.view,decision:latest.decision,previousDecision:latest.previousDecision}:null};
+      const context={team:seat.name,phase:s.phase,draft:{mode:s.config.mode,ownRoster:draftRoster.map(id=>s.playerPool[id]),remainingBudget:dv.remainingBudgets[team],complete:dv.complete},latestCheckpoint:latest?{pair:latest.pair.map(i=>s.config.seats[i].name),view:latest.view,decision:latest.decision,previousDecision:latest.previousDecision}:null};
       if(recentGame){const {pair,result,teamStats}=recentGame,side=pair.indexOf(team);context.latestCompletedGame={pair:pair.map(i=>s.config.seats[i].name),score:result.score,winner:pair[result.winner]===team,quarters:result.quarters,ownTeamStats:teamStats[side],ownPlayerStats:result.stats[side],ownDecisions:result.decisions.map(d=>({reason:d.reason,quarter:d.quarter,clock:d.clock,score:d.score,plan:d.plans[side]}))};}
       const {createLLMInterview}=await import('./src/llm.mjs');
       const interview=createLLMInterview(modelFor(s,team));
@@ -423,5 +493,5 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const port=Number(process.env.PORT||3000);
- createArenaServer().listen(port,'127.0.0.1',()=>console.log('NBA Cyber Arena: http://127.0.0.1:'+port));
+ createArenaServer({customPlayerFile:process.env.NBA_CUSTOM_PLAYER_FILE||fileURLToPath(new URL('./data-local/custom-players.json',import.meta.url)),historyDirectory:process.env.NBA_HISTORY_DIR||fileURLToPath(new URL('./data-local/history/',import.meta.url))}).listen(port,'127.0.0.1',()=>console.log('NBA Cyber Arena: http://127.0.0.1:'+port));
 }
