@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import {aggregateExpeditionHall,lineupHallCandidate} from '../../src/expedition-hall.mjs';
+import {expeditionChallengeCatalog,expeditionChallengeProgress} from '../../src/expedition-challenges.mjs';
 import { database } from '../../src/data.mjs';
 import { validateStored } from '../../src/custom-player.mjs';
 import { makeRecord, historySummary, ID_PATTERN } from '../../src/history-store.mjs';
@@ -58,7 +60,7 @@ function view({id,createdAt,updatedAt,state}){
   return {id,createdAt,updatedAt,...expeditionView(state)};
 }
 function summary({id,updatedAt,state:s}){
-  return {id,updatedAt,phase:s.phase,round:s.round+1,seed:s.seed,played:s.matches.length,roster:s.roster.length,poolPreset:s.poolPreset??'all'};
+  return {id,updatedAt,phase:s.phase,round:s.round+1,seed:s.seed,played:s.matches.length,roster:s.roster.length,poolPreset:s.poolPreset??'all',challenge:s.challenge?.id??null,challengeStatus:expeditionChallengeProgress(s)?.status??null};
 }
 function checkId(id){
   if(typeof id!=='string'||!runId.test(id))throw error('无效征途ID',404);
@@ -74,12 +76,31 @@ function expeditions(db){
     async list(){
       const rows=await db.list('runList');
       const runs=rows.filter(row=>runId.test(row?.id)&&typeof row.updatedAt==='string').sort(latest('updatedAt'));
-      return {runs,unreadable:rows.length-runs.length,templates:expeditionTemplates(),poolOptions:expeditionPoolOptions()};
+      return {runs,unreadable:rows.length-runs.length,templates:expeditionTemplates(),poolOptions:expeditionPoolOptions(),challenges:expeditionChallengeCatalog()};
+    },
+    async hall(){
+      const raw=await db.list('runs'),rows=[];let unreadableRuns=0;
+      for(const saved of raw)try{
+        const row=readRun(saved,saved?.id);
+        // Legacy mobile records have only box scores in the run, and immutable
+        // replays in a separate store. Read those once per aggregate if needed;
+        // never modify/migrate the saved rows from a Hall read.
+        const matches=[];
+        for(let i=0;i<row.state.matches.length;i++){
+          const m=row.state.matches[i];
+          if(!m||m.hallLineup!==undefined||Array.isArray(m.result?.history)){matches.push(m);continue}
+          let candidate=null;
+          try{const replay=await db.get('replays',[row.id,i]);if(replay?.round===m.round&&JSON.stringify(replay.result?.score)===JSON.stringify(m.result?.score)&&replay.result?.winner===m.result?.winner)candidate=lineupHallCandidate(replay)}catch{}
+          matches.push({...m,hallLineup:candidate});
+        }
+        rows.push({...row,state:{...row.state,matches}});
+      }catch{unreadableRuns++}
+      return aggregateExpeditionHall(rows,{unreadableRuns});
     },
     async create(input={}){
       const id=randomUUID(),stamp=now();
       const seed=input.seed??(crypto.getRandomValues(new Uint32Array(1))[0]||1);
-      const state=createExpedition({seed,difficulty:input.difficulty,rules:input.rules,template:input.template,poolPreset:input.poolPreset});
+      const state=createExpedition({seed,difficulty:input.difficulty,rules:input.rules,template:input.template,poolPreset:input.poolPreset,challenge:input.challenge});
       const row={id,createdAt:stamp,updatedAt:stamp,state},result=view(row);
       await db.update(['runs','runList'],id,(_,tx)=>{
         tx.add('runs',id,row);
@@ -109,7 +130,7 @@ function expeditions(db){
           // Keep box scores for campaign awards and fatigue. The immutable
           // replay lives separately so each subsequent move need not copy it.
           const {history,decisions,...box}=match.result;
-          state.matches[index]={...match,result:box};
+          state.matches[index]={...match,result:box,hallLineup:lineupHallCandidate(match)};
         }
         await db.update(['runs','runList','replays'],id,(current,tx)=>{
           if(readRun(current,id).state.revision!==prev.state.revision)

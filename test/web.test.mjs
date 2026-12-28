@@ -21,7 +21,7 @@ async function until(request,id,pred){
 }
 test('HTTP lobby, catalog redaction, human draft, two NPCs and actual seeded league',async()=>{
  await withServer(async(request,base)=>{
-  const r=await fetch(base+'/');assert.equal(r.status,200);assert.match(await r.text(),/赛博篮球竞技场/);
+  const r=await fetch(base+'/');assert.equal(r.status,200);assert.match(await r.text(),/NBA赛博斗蛐蛐/);
   const c=await request('/api/catalog');assert.equal(c.status,200);assert.ok(c.data.players.length>=20);assert.equal(JSON.stringify(c.data).includes('SECRET_KEY'),false);
   const v={teamCount:2,rosterSize:10,mode:'snake',seats:[{type:'human'},{type:'npc',difficulty:'normal'}]};
   assert.equal((await request('/api/sessions',v,'https://evil.example')).status,403);

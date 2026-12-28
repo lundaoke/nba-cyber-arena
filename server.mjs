@@ -16,6 +16,7 @@ import { playerTraits, synergyCatalog } from './src/traits.mjs';
 import { canCallPlays, courtBrain } from './src/playbook.mjs';
 import { createExpeditionStore } from './src/expedition-store.mjs';
 import { historicalCatalog,historicalDuelRosters } from './src/expedition.mjs';
+import {reviewMatch} from './src/expedition-scout.mjs';
 import { gameMvp,campaignMvp,openingEnergy } from './src/mode-awards.mjs';
 import { MODE_STYLES,modeNpcCoach,modeNpcPick,npcTradeAccept } from './src/mode-coaches.mjs';
 import {createAuction,getAuctionView,auctionAction,npcAuctionAction} from './src/auction.mjs';
@@ -451,6 +452,10 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
      }
     }
     if(path==='/api/expedition-bosses'&&req.method==='GET')return json(res,historicalCatalog());
+    if(path==='/api/expedition-hall'&&req.method==='GET'){
+     if(!expeditionStore)throw err('征途存档目录不可用，未修改原存档',409);
+     return json(res,await expeditionStore.hall());
+    }
     if(path==='/api/expeditions'&&['GET','POST'].includes(req.method)){
      if(!expeditionStore)throw err('征途存档目录不可用，未修改原存档',409);
      if(req.method==='GET')return json(res,expeditionStore.list());
@@ -461,7 +466,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
      if(!expeditionStore)throw err('征途存档目录不可用',409);
      const [,id,operation,index]=expeditionMatch;
      if(req.method==='GET'&&!operation)return json(res,expeditionStore.get(id));
-     if(req.method==='GET'&&operation==='matches'&&index!=null)return json(res,expeditionStore.match(id,Number(index)));
+     if(req.method==='GET'&&operation==='matches'&&index!=null){const m=expeditionStore.match(id,Number(index));return json(res,{...m,scoutingReview:m.scoutingReview??reviewMatch(m)});}
      if(req.method==='POST'&&operation==='action'&&index==null)return json(res,await expeditionStore.action(id,await body(req)));
      throw err('不支持的征途请求',405);
     }

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>传奇征途 · NBA CYBER ARENA</title>
+<title>传奇征途 · NBA赛博斗蛐蛐</title>
 <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/expedition.css">
 </head>
 <body>
@@ -21,23 +21,27 @@
   <p id="exp-pool-info" class="muted"></p>
   <details id="template-picker">
    <summary id="core-summary">建队核心 · 默认随机</summary>
-   <p class="muted">可选一名传奇作为初始核心，也可保持随机。</p>
+   <p class="muted">可选本年代池的一名高身价球员作为初始核心，也可保持随机；不是NBA历史地位排名。</p>
    <label for="core-template">选择核心</label>
    <div id="featured-cores"></div>
-   <select id="core-template"><option value="">随机传奇三选一 · 再选四个位置</option></select>
+   <select id="core-template"><option value="">本池高身价核心三选一 · 再选四个位置</option></select>
    <div id="core-info" hidden></div>
   </details>
+  <label for="exp-challenge">征途挑战 <small>可选</small></label>
+  <select id="exp-challenge"><option value="none">自由征途 · 不设挑战</option></select>
+  <div id="exp-challenge-info" hidden></div>
   <label>难度<select id="difficulty"><option value="easy">轻松</option><option value="normal" selected>标准</option><option value="hard">挑战</option></select></label>
   <details><summary>指定种子</summary><input aria-label="随机种子" id="exp-seed" type="number" min="1" max="4294967295" placeholder="留空随机"></details>
   <button class="primary" id="exp-new">选择教练 →</button>
  </div>
- <section><h3>继续征途</h3><div id="exp-saves"></div></section>
+ <section><div class="hall-entry"><div class="kicker">LEGACY / 本机荣誉</div><h3>球队名人堂</h3><p class="muted">历次征途的纪录、MVP、传奇收藏与挑战成就。</p><button type="button" data-act="hall" id="exp-hall">查看名人堂 →</button></div><h3>继续征途</h3><div id="exp-saves"></div></section>
 </section>
 <section id="exp-run" hidden>
  <div class="exp-top"><div><div id="exp-sub" class="kicker"></div><h2 id="exp-title"></h2></div>
   <div class="tools"><button id="exp-team" data-act="team">球队</button><button data-act="history" id="exp-records">战绩</button><button id="exp-home-btn">存档</button></div>
  </div>
  <div id="exp-route" class="track"></div>
+ <div id="exp-challenge-progress" hidden></div>
  <p id="exp-notice" role="status" hidden></p>
  <section id="exp-decision"></section>
 </section>

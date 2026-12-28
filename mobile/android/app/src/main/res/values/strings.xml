@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">赛博篮球竞技场</string>
-    <string name="title_activity_main">赛博篮球竞技场</string>
+    <string name="app_name">NBA赛博斗蛐蛐</string>
+    <string name="title_activity_main">NBA赛博斗蛐蛐</string>
     <string name="package_name">com.lundaoke.cyberarena</string>
     <string name="custom_url_scheme">com.lundaoke.cyberarena</string>
 </resources>

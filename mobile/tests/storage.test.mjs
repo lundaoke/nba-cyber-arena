@@ -173,7 +173,7 @@ test('legacy version-1 run resumes without redrafting and its old replay survive
   const created=await initial.create({seed:42}),{id}=created;
   // Prior mobile saves had no frozen TOP 15 list or legend-first draft.
   const prior=db.get('runs',id);
-  delete prior.state.top15;delete prior.state.draftOrder;delete prior.state.coreSlot;
+  delete prior.state.top15;delete prior.state.draftOrder;delete prior.state.coreSlot;delete prior.state.draftBudget;
   db.update(['runs'],id,(_,tx)=>tx.put('runs',id,prior));
   const draft=await act(initial,created,'hireCoach',{id:created.coachOffer.find(c=>c.id!=='grandma').id});
   const old=db.get('runs',id);

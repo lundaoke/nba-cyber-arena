@@ -16,7 +16,18 @@ async function draft(s,seed){
   assert.ok(s.offer.every(id=>legal(s.pool[id],view.poolPreset)));
   if(view.starRound){assert.equal(view.draftSlot,null);assert.ok(s.offer.every(id=>s.top15.includes(id)))}
   else assert.ok(s.offer.slice(0,2).every(id=>s.pool[id].pos.includes(view.draftSlot)));
-  if(s.refreshes&&s.draftRound===4){s=await act(s,'refresh');assert.ok(s.offer.every(id=>legal(s.pool[id],view.poolPreset)))}
+  if(s.refreshes&&s.draftRound===4){
+   const before=structuredClone(s),oldIds=new Set(s.offer.map(id=>identity(s.pool[id])));
+   try{
+    s=await act(s,'refresh');
+    assert.ok(s.offer.every(id=>legal(s.pool[id],view.poolPreset)&&!oldIds.has(identity(s.pool[id]))));
+    assert.equal(s.refreshes,before.refreshes-1);
+   }catch(e){
+    // A frozen budget may leave fewer than three new valid identities.
+    // The offer is still playable, and failed refresh is fully atomic.
+    assert.equal(e.status,409);assert.match(e.message,/身价规划内没有足够/);assert.deepEqual(s,before);
+   }
+  }
   s=await act(s,'draft',{id:s.offer[seed%3]});
  }
  return s;

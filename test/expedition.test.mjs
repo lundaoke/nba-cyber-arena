@@ -450,7 +450,7 @@ test('Death Stare also qualifies after three nonconsecutive regular losses, neve
 });
 
 test('pre-existing random draft saves still use positional first round and fifth-round legend guarantee',async()=>{
- let s=createExpedition({seed:42});delete s.draftOrder;delete s.coreSlot;
+ let s=createExpedition({seed:42});delete s.draftOrder;delete s.coreSlot;delete s.draftBudget;
  s=await act(s,'hireCoach',{id:s.coachOffer.find(id=>id!=='grandma')});
  assert.equal(expeditionView(s).draftSlot,0);assert.equal(expeditionView(s).starRound,false);
  for(let i=0;i<4;i++)s=await act(s,'draft',{id:s.offer[0]});

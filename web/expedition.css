@@ -251,3 +251,78 @@ dialog::backdrop{background:#070c0de0}
 /* Multiple specialist badges must wrap without widening a mobile card. */
 .exp-pick .traits{flex-wrap:wrap;white-space:normal;min-width:0}
 .exp-pick .traits span:last-child{white-space:nowrap}
+
+/* Challenge, scouting and career overview reuse the expedition palette. */
+#exp-challenge-info,.challenge-progress,.hall-entry,.insight-panel,.hall-banner,.hall-record,.hall-unit{
+ border:1px solid var(--line);border-radius:12px;padding:15px;background:#1b2627;min-width:0;overflow-wrap:anywhere
+}
+#exp-challenge-info{margin-top:-10px;padding:10px 12px}
+#exp-challenge-info p,.challenge-progress p{margin:5px 0}
+.challenge-hint{margin-top:6px;color:var(--accent2)!important}
+.challenge-progress{margin:0 0 14px}
+.challenge-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:7px}
+.challenge-head strong{font-size:18px}
+.challenge-counter{text-align:right;flex:none}
+.challenge-counter b{font:800 24px/1 system-ui;color:var(--accent)}
+.challenge-progress details summary{color:var(--muted);cursor:pointer;font-size:13px}
+.hall-entry{margin-bottom:26px;background:linear-gradient(145deg,#302b23,#1b2627 70%)}
+.hall-entry p{margin:8px 0 14px}
+.hall-entry button{width:100%;text-align:left;border-color:#87683e;color:var(--accent)}
+.insight-panel{margin:10px 0}
+.insight-panel .kicker{margin-bottom:8px}
+.insight{padding:11px 0;border-top:1px solid var(--line)}
+.insight strong{display:block;color:#f1f0e7}
+.insight p{margin:5px 0;color:var(--muted);font-size:14px}
+.insight small{color:var(--accent2)}
+.insight-note{color:var(--muted);margin-top:8px;font-size:12px}
+.scout-recommendations .kicker{color:var(--accent2)}
+.hall-banner{background:linear-gradient(145deg,#45361f,#243335 65%);padding:20px}
+.hall-banner h2{margin:6px 0 16px}
+.hall-metrics,.hall-records,.hall-rank-grid,.hall-collection{display:grid;gap:10px;min-width:0}
+.hall-metrics{grid-template-columns:repeat(4,minmax(0,1fr));text-align:center}
+.hall-metrics>div{border-right:1px solid #ffffff28}
+.hall-metrics>div:last-child{border:0}
+.hall-metrics b{font:800 26px/1.4 system-ui;color:var(--accent)}
+.hall-section{margin:18px 0}
+.hall-section h4{font-size:16px;margin-bottom:9px}
+.hall-records{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hall-record{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.hall-record b{font:800 28px/1.1 system-ui;color:var(--accent)}
+.hall-record button,.hall-unit button{white-space:normal;align-self:flex-start;padding:4px 0}
+.hall-unit{margin-top:9px;display:grid;gap:5px}
+.hall-rank-grid{grid-template-columns:1fr 1fr}
+.hall-rank>div{display:grid;grid-template-columns:auto 1fr auto;gap:10px;border-bottom:1px solid var(--line);padding:8px 0}
+.hall-rank span,.hall-rank b{color:var(--accent2)}
+.hall-collection{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hall-collection article{background:#1c2a2c;border:1px solid var(--line);border-radius:8px;padding:10px;overflow-wrap:anywhere}
+.hall-collection article.achieved{border-color:#a78147;color:#ffce83}
+@media(max-width:760px){
+ .hall-entry{margin-bottom:16px}
+ .hall-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hall-metrics>div:nth-child(2){border:0}
+ .hall-records{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hall-rank-grid{grid-template-columns:1fr;gap:0}
+ .hall-collection{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #exp-saves button{white-space:normal;overflow-wrap:anywhere}
+}
+.versus .scout-panel{text-align:left}
+.post-review{padding:8px 10px;color:var(--muted)}
+.post-review summary{cursor:pointer}
+.insight button{margin-top:7px;white-space:normal;text-align:left}
+.threat-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0 0}
+.threat-chips span{border:1px solid #8d703d;background:#3a3022;color:var(--accent);border-radius:5px;padding:3px 7px;font-size:12px}
+
+/* A player's value determines draft choice; never hide it in ellipsized bio. */
+.exp-pick .identity .identity-meta{min-width:0;flex:1}
+.exp-pick .identity strong,.exp-pick .identity .player-meta{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.identity-facts{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center;margin-top:5px}
+.exp-value{display:inline-flex;align-items:center;gap:5px;width:max-content;max-width:100%;white-space:nowrap;padding:3px 7px;border:1px solid #ad8450;background:#49351e;color:#ffce85;border-radius:6px;font-size:12px;line-height:1.25;font-weight:700}
+.exp-value b{font-size:16px;line-height:1.1;color:#ffc675}
+.exp-card-energy{font-size:12px;color:var(--muted)}
+
+.draft-budget{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 13px;margin:8px 0 12px;border:1px solid #81714e;border-radius:10px;background:#302a20;min-width:0}
+.draft-budget strong{font:800 22px/1.25 system-ui;color:var(--accent);display:flex;flex-wrap:wrap;align-items:baseline;gap:5px}
+.draft-budget strong small{font-size:12px;color:var(--muted)}
+.budget-remain{text-align:right}
+.budget-remain b{color:#f6dbb0}
+.budget-ok{color:#91d6ba;font-weight:700;font-size:12px}

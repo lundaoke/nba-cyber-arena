@@ -1,4 +1,4 @@
-# 赛博篮球竞技场 · Android 0.3.11
+# NBA赛博斗蛐蛐 · Android 0.3.11
 
 手机在本机运行比赛，不依赖电脑、Node 服务或局域网。此版以 Capacitor 9.2.1 承载原网页，正式版包名为 `com.lundaoke.cyberarena.release`，最低 Android 8.0（API 26），建议使用已更新的 Android System WebView。正式版使用独立签名，通过 GitHub Releases 分发。
 

@@ -1,6 +1,7 @@
 import {database} from '../../src/data.mjs';
 import {synergyCatalog} from '../../src/traits.mjs';
 import {historicalCatalog} from '../../src/expedition.mjs';
+import {reviewMatch} from '../../src/expedition-scout.mjs';
 import {generateCustomPlayer, publicCustomPlayer, rollCustomTalent} from '../../src/custom-player.mjs';
 import {createSessions} from './sessions.mjs';
 import {catalogItem} from './catalog.mjs';
@@ -77,11 +78,12 @@ const initial=openStorage().then(async db=>{
       return {enabled:true,players:custom.map(p=>publicCustomPlayer(p,{includeValueScore:true}))};
     if(path.startsWith('/api/custom-players')&&method==='POST')return edit(path,data);
     if(path==='/api/expedition-bosses')return historicalCatalog();
+    if(path==='/api/expedition-hall'&&method==='GET')return db.expedition.hall();
     if(path==='/api/expeditions')return method==='GET'?db.expedition.list():db.expedition.create(data);
     const exp=path.match(/^\/api\/expeditions\/([\da-f-]+)(?:\/(action|matches)(?:\/(\d+))?)?$/);
     if(exp){
       if(method==='POST'&&exp[2]==='action')return db.expedition.action(exp[1],data);
-      if(method==='GET'&&exp[2]==='matches')return db.expedition.match(exp[1],Number(exp[3]));
+      if(method==='GET'&&exp[2]==='matches'){const m=await db.expedition.match(exp[1],Number(exp[3]));return {...m,scoutingReview:m.scoutingReview??reviewMatch(m)};}
       if(method==='GET'&&!exp[2])return db.expedition.get(exp[1]);
     }
     if(path==='/api/history'&&method==='GET')

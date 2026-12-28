@@ -1,6 +1,8 @@
-# NBA Cyber Arena · NBA 赛博斗蛐蛐
+# NBA Cyber Arena · NBA赛博斗蛐蛐
 
 跨时代篮球阵容竞技游戏。你可以挑选历史球星、自建球员、管理阵容和战术，让统一比赛引擎模拟对抗，或交给不同的 AI 教练展开较量。
+
+传奇征途内含[可选挑战](docs/CHALLENGES.md)、[赛前球探与赛后复盘](docs/SCOUTING.md)、[球队名人堂](docs/HALL_OF_FAME.md)。
 
 ## 快速开始
 

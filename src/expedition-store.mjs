@@ -2,6 +2,8 @@
 import {randomUUID} from 'node:crypto';
 import {mkdirSync,readFileSync,readdirSync,writeFileSync,renameSync,unlinkSync,lstatSync,openSync,fsyncSync,closeSync} from 'node:fs';
 import {join} from 'node:path';
+import {aggregateExpeditionHall,lineupHallCandidate} from './expedition-hall.mjs';
+import {expeditionChallengeCatalog,expeditionChallengeProgress} from './expedition-challenges.mjs';
 import {EXPEDITION_VERSION,createExpedition,expeditionAction,expeditionView,expeditionTemplates,expeditionPoolOptions} from './expedition.mjs';
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX=64*1024*1024;
@@ -33,17 +35,33 @@ export function createExpeditionStore({directory=null,stock}={}){
    renameSync(temp,dest);
   }catch(e){try{unlinkSync(temp)}catch{}throw err('征途保存失败，原存档未修改',500)}
  }
+ function storedIds(){return directory?readdirSync(directory).filter(n=>n.endsWith('.json')&&ID.test(n.slice(0,-5))).map(n=>n.slice(0,-5)):[...memory.keys()]}
  const view=x=>({id:x.id,createdAt:x.createdAt,updatedAt:x.updatedAt,...expeditionView(x.state)});
  return {
   list(){
-   const ids=directory?readdirSync(directory).filter(n=>n.endsWith('.json')&&ID.test(n.slice(0,-5))).map(n=>n.slice(0,-5)):[...memory.keys()];
+   const ids=storedIds();
    const rows=[],errors=[];
-   for(const id of ids)try{const x=read(id),s=x.state;rows.push({id,updatedAt:x.updatedAt,phase:s.phase,round:s.round+1,seed:s.seed,played:s.matches.length,roster:s.roster.length,poolPreset:s.poolPreset??'all'})}catch{errors.push(id)}
-   return {runs:rows.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),unreadable:errors.length,templates:expeditionTemplates(stock),poolOptions:expeditionPoolOptions(stock)};
+   for(const id of ids)try{const x=read(id),s=x.state;rows.push({id,updatedAt:x.updatedAt,phase:s.phase,round:s.round+1,seed:s.seed,played:s.matches.length,roster:s.roster.length,poolPreset:s.poolPreset??'all',challenge:s.challenge?.id??null,challengeStatus:expeditionChallengeProgress(s)?.status??null})}catch{errors.push(id)}
+   return {runs:rows.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),unreadable:errors.length,templates:expeditionTemplates(stock),poolOptions:expeditionPoolOptions(stock),challenges:expeditionChallengeCatalog()};
+  },
+  hall(){
+   const rows=[];let unreadableRuns=0;
+   for(const id of storedIds())try{
+    const x=read(id),state=x.state;
+    // Release large replay arrays as each run is read. Keep only the verified
+    // lineup candidate and box scores in the temporary aggregate, never write it.
+    const matches=state.matches.map(m=>{
+     if(!m?.result)return m;
+     const {history,decisions,...box}=m.result;
+     return {...m,result:box,hallLineup:lineupHallCandidate(m)??m.hallLineup??null};
+    });
+    rows.push({...x,state:{...state,live:null,matches}});
+   }catch{unreadableRuns++}
+   return aggregateExpeditionHall(rows,{unreadableRuns})
   },
   create(input){
    const now=new Date().toISOString(),id=randomUUID();
-   const x={id,createdAt:now,updatedAt:now,state:createExpedition({seed:input.seed,difficulty:input.difficulty,rules:input.rules,stock,template:input.template,poolPreset:input.poolPreset})};
+   const x={id,createdAt:now,updatedAt:now,state:createExpedition({seed:input.seed,difficulty:input.difficulty,rules:input.rules,stock,template:input.template,poolPreset:input.poolPreset,challenge:input.challenge})};
    commit(x);return view(x)
   },
   get(id){return view(read(id))},
