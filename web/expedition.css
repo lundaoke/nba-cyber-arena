@@ -332,3 +332,15 @@ dialog::backdrop{background:#070c0de0}
 .budget-remain{text-align:right}
 .budget-remain b{color:#f6dbb0}
 .budget-ok{color:#91d6ba;font-weight:700;font-size:12px}
+
+/* Touch-friendly contextual synergy descriptions; buttons keep their own column. */
+.candidate-synergies{border:1px solid #3b5353;border-radius:9px;padding:8px 10px;min-width:0;overflow-wrap:anywhere;color:#a8d4ca;font-size:.85rem}
+.candidate-synergies summary{cursor:pointer;line-height:1.45;font-weight:600}
+.candidate-synergies p{margin:7px 0;color:var(--text);line-height:1.45}
+.candidate-synergies small{display:block;margin-top:3px;line-height:1.45}
+.exp-pick .candidate-synergies{grid-column:1/-1;grid-row:auto}
+@media(max-width:760px){
+ .exp-pick .identity{grid-row:1;grid-column:1}
+ .exp-pick .pick-buttons{grid-row:1;grid-column:2}
+ .exp-pick .candidate-synergies{grid-row:4;grid-column:1/-1}
+}

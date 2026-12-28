@@ -87,7 +87,7 @@ test('no-superstar compatible opening/refresh in each era pool, prevents forced 
    const pick=s.offer.find(id=>s.pool[id].valueScore<6);assert.ok(pick,'offer must include non-superstar');
    s=await act(s,'draft',{id:pick});
   }
-  assert.equal(s.phase,'ready');assert.equal(s.roster.length,8);assert.ok(s.roster.every(id=>s.pool[id].valueScore<6));
+  assert.equal(s.phase,'ready');assert.equal(s.roster.length,12);assert.ok(s.roster.every(id=>s.pool[id].valueScore<6));
  }
 });
 test('actual expedition state machine stores completed game participation evidence, not client counters',async()=>{

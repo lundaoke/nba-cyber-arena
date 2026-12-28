@@ -72,7 +72,7 @@ test('template counts once, gifted Shaq and temporary bench excluded, saved old 
  s=await act(grandma,'hireCoach',{id:'grandma'});
  assert.deepEqual(s.roster,['Shaq']);assert.equal(s.draftBudget.selectedUnits,0);
  for(let i=0;i<5;i++)s=await act(s,'draft',{id:s.offer[0]});
- assert.equal(s.roster.length,9);assert.equal(s.draftBudget.selectedIds.length,5);assert.ok(!s.draftBudget.selectedIds.includes('Shaq'));
+ assert.equal(s.roster.length,12);assert.equal(s.draftBudget.selectedIds.length,5);assert.ok(!s.draftBudget.selectedIds.includes('Shaq'));
  let legacy=createExpedition({seed:42});delete legacy.draftBudget;
  legacy=await act(legacy,'hireCoach',{id:legacy.coachOffer[0]});
  for(let i=0;i<5;i++)legacy=await act(legacy,'draft',{id:legacy.offer[0]});

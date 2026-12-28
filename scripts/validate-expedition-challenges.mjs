@@ -22,16 +22,17 @@ for(const challenge of expeditionChallengeCatalog())for(const seed of seeds.slic
  let steps=0;
  while(!['won','lost'].includes(s.phase)&&steps++<65){
   if(s.phase==='reward'){
-   const card=['recruit','rest','revive','shield'].find(c=>s.reward.includes(c))??s.reward[0];
+   const card=['seat','recruit','rest','revive','shield'].find(c=>s.reward.includes(c))??s.reward[0];
    s=await act(s,'reward',{card});continue;
   }
   assert.equal(s.phase,'ready');
   if(s.route[s.round].hidden){s=await act(s,'skipHidden');continue}
-  if(s.cards.recruit>0&&s.roster.length<12){
+  if(s.cards.seat&&s.rosterLimit<12)s=await act(s,'restoreSeat');
+  if(s.cards.recruit>0&&s.roster.length<(s.rosterLimit??12)){
    s=await act(s,'recruitOpen');const id=choose(s,s.recruitOffer);if(id)s=await act(s,'recruit',{id});
   }
   if(s.cards.rest&&!s.restBoost)s=await act(s,'rest');
-  if(s.cards.revive>0&&s.roster.length<12&&s.eliminated.length){const id=choose(s,s.eliminated);if(id)s=await act(s,'restore',{id})}
+  if(s.cards.revive>0&&s.roster.length<(s.rosterLimit??12)&&s.eliminated.length){const id=choose(s,s.eliminated);if(id)s=await act(s,'restore',{id})}
   if(s.cards.shield&&!s.shielded){const id=choose(s,s.roster.filter(id=>!s.autoBench.includes(id)));if(id)s=await act(s,'shield',{id})}
   const directive=challenge.id==='twin-towers'?'paint':challenge.id==='underdog'?'depth':challenge.id==='international'?'trust':'control';
   if(s.directive!==directive)s=await act(s,'directive',{directive});
@@ -47,7 +48,7 @@ for(const challenge of expeditionChallengeCatalog())for(const seed of seeds.slic
   if(interactive){
    s=await act(s,'reviewContinue');
    if(s.phase==='postgame'){const id=choose(s,s.postOffer),worst=s.roster.filter(k=>k!==s.shielded).sort((a,b)=>s.pool[a].valueScore-s.pool[b].valueScore)[0];
-    if(id&&(s.roster.length<12||s.pool[id].valueScore>s.pool[worst].valueScore))s=await act(s,'postPick',{id,release:s.roster.length<12?null:worst});
+    if(id&&(s.roster.length<(s.rosterLimit??12)||s.pool[id].valueScore>s.pool[worst].valueScore))s=await act(s,'postPick',{id,release:s.roster.length<(s.rosterLimit??12)?null:worst});
     else s=await act(s,'postSkip');
    }
   }

@@ -160,8 +160,8 @@ test('offline live checkpoints survive restart, settle once and retain the entir
   assert.equal(saved.singleRefreshes,0);
   await assert.rejects(act(reopened,saved,'refreshOne',{id:saved.postOffer[0].id}),{status:409});
   const signed=saved.postOffer[2].id;
-  run=await act(reopened,saved,'postPick',{id:signed});
-  await assert.rejects(act(final,saved,'postPick',{id:signed}),{status:409});
+  run=await act(reopened,saved,'postPick',{id:signed,release:saved.roster.length>=saved.rosterLimit?saved.roster.at(-1).id:null});
+  await assert.rejects(act(final,saved,'postPick',{id:signed,release:saved.roster.length>=saved.rosterLimit?saved.roster.at(-1).id:null}),{status:409});
   assert.equal(run.roster.filter(p=>p.id===signed).length,1);
   assert.equal(run.postOffer,null);
   assert.deepEqual(await final.get(id),run);

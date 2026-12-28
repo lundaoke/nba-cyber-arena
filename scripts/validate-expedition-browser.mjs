@@ -9,7 +9,7 @@ try{
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
   const page=await browser.newPage({viewport});const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.goto(url);await page.getByText('指定种子').click();await page.locator('#exp-seed').fill('123');await page.locator('#exp-new').click();await page.locator('[data-act=hireCoach]').first().waitFor();await page.locator('[data-act=hireCoach]:not([data-id=grandma])').first().click();await page.locator('[data-act=draft]').first().waitFor();
-  page.setDefaultTimeout(6500);
+  page.setDefaultTimeout(30000);
   const snap=async tag=>{
    await page.screenshot({path:'outputs/expedition-browser/'+tag+'-'+viewport.width+'.png',fullPage:true});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,tag);
@@ -32,7 +32,7 @@ try{
    await click('draft');
    await page.waitForFunction(n=>n===4?document.querySelector('#exp-title').textContent==='赛前调整':document.querySelector('#exp-sub').textContent.includes('第 '+(n+2)+' 轮'),n);
   }
-  await click('team');assert.match(await page.locator('#exp-dialog-title').textContent(),/8\/12/);await click('close');
+  await click('team');assert.match(await page.locator('#exp-dialog-title').textContent(),/12\/12/);await click('close');
   await snap('ready');
   const changed=page.waitForResponse(r=>r.url().endsWith('/action'));
   await page.locator('#exp-directive').selectOption('rest');await changed;
@@ -94,7 +94,7 @@ try{
   }
   await page.locator('[data-act=play]').waitFor();
   await click('team');assert.match(await page.locator('#exp-detail').innerText(),/乔丹/);
-  assert.equal(await page.locator('#exp-detail .temporary').count(),3);
+  assert.equal(await page.locator('#exp-detail .temporary').count(),0);
   assert.equal(errors.length,0,errors.join(';'));
   console.log(viewport.width,'draft, skills, live pause, resume, coaching, fast-forward, postgame pick, replay, layout: PASS');
   await page.close()

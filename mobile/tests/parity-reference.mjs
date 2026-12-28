@@ -99,7 +99,7 @@ async function expeditionReference(interactive=false){
   assert.equal(run.phase,'postgame');
   await swapFirst('postOffer');
   const signing=run.postOffer[0].id;
-  await act({type:'postPick',id:signing,release:null});
+  await act({type:'postPick',id:signing,release:run.roster.length>=run.rosterLimit?run.roster.at(-1).id:null});
   assert.ok(idsOf(run.roster).includes(signing));
   const replay=await request(path+'/matches/0');
   assert.ok(replay.result.decisions[0].plans[0].lineup.includes(star));

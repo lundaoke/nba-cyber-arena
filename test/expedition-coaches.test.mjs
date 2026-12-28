@@ -25,7 +25,7 @@ test('coach three choices deterministic and locked; GM directive only, no direct
  let s=createExpedition({seed:22});assert.equal(s.phase,'coach');assert.equal(s.coachOffer.length,3);assert.deepEqual(s.coachOffer,createExpedition({seed:22}).coachOffer);
  await assert.rejects(act(s,'draft',{id:'Jordan'}));await assert.rejects(act(s,'hireCoach',{id:COACH_POOL.find(c=>!s.coachOffer.includes(c.id)).id}));
  s=await act(s,'hireCoach',{id:s.coachOffer.find(id=>id!=='grandma')});for(let i=0;i<5;i++)s=await act(s,'draft',{id:s.offer[0]});
- assert.equal(s.roster.length,8);assert.equal(s.phase,'ready');const before=s.roster.slice();
+ assert.equal(s.roster.length,12);assert.equal(s.phase,'ready');const before=s.roster.slice();
  await assert.rejects(act(s,'order',{ids:[...s.roster].reverse()}));await assert.rejects(act(s,'style',{style:'space'}));
  s=await act(s,'directive',{directive:'rest'});assert.deepEqual(s.roster,before);assert.equal(expeditionView(s).directive,'rest');
  const played=await act(s,'play');assert.ok(played.matches[0].coachReport.decisions>0);assert.equal(played.matches[0].coachReport.directive.id,'rest');
@@ -35,7 +35,7 @@ test('grandma hires a gifted Shaq, early Boss historical reserves, own +5%, late
  assert.ok(s.coachOffer.includes('grandma'));assert.ok(s.route.some(r=>r.bossId==='lakers-2001'));
  const base=structuredClone(s.pool.Shaq);s=await act(s,'hireCoach',{id:'grandma'});assert.deepEqual(s.roster,['Shaq']);assert.ok(!s.bosses['lakers-2001'].members.includes('Shaq'));
  for(let i=0;i<5;i++)s=await act(s,'draft',{id:s.offer[0]});
- assert.equal(s.roster.length,9);assert.equal(s.autoBench.length,3);assert.equal(s.draftRound,5);
+ assert.equal(s.roster.length,12);assert.equal(s.autoBench.length,0);assert.equal(s.draftRound,5);
  s.events.used=['diesel']; // isolate passive coach effect from the random Diesel event
  for(let i=0;i<11;i++){s=await act(s,'play',{}, {runner:fake});while(s.phase==='reward')s=await act(s,'reward',{card:s.reward[0]})}
  assert.equal(s.round,11);const overlap=expeditionView(s).mirrors.find(p=>p.ownId==='Shaq');assert.equal(overlap.trueSide,0);assert.equal(overlap.forcedByCoach,true);

@@ -55,7 +55,7 @@ test('six pools freeze the representative years and constrain core, draft, redra
    assert.equal(before.cards.scout,1);
    const reroll=await act(after,'recruitRefresh');
    assert.ok(reroll.recruitOffer.every(id=>legal(reroll.pool[id],preset)&&!after.recruitOffer.includes(id)));
-   s=await act(reroll,'recruit',{id:reroll.recruitOffer[0]});
+   s=await act(reroll,'recruit',{id:reroll.recruitOffer[0],release:reroll.roster.at(-1)});
    assert.ok(s.roster.every(id=>legal(s.pool[id],preset)));
    // Staged state transitions retain the pool after JSON save/reopen.
    s=JSON.parse(JSON.stringify(s));

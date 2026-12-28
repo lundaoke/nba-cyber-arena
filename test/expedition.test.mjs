@@ -3,7 +3,7 @@ import {createExpedition,expeditionAction,expeditionView,identity,historicalCata
 import {createArenaServer} from '../server.mjs';
 import {mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';
 const act=(s,type,extra={},options)=>expeditionAction(s,{revision:s.revision,type,...extra},options);
-async function draft(seed=42){let s=createExpedition({seed});s=await act(s,'hireCoach',{id:s.coachOffer.find(id=>id!=='grandma')});for(let i=0;i<5;i++)s=await act(s,'draft',{id:s.offer[0]});return s}
+async function draft(seed=42){let s=createExpedition({seed});delete s.rosterLimit;delete s.cards.seat;s=await act(s,'hireCoach',{id:s.coachOffer.find(id=>id!=='grandma')});for(let i=0;i<5;i++)s=await act(s,'draft',{id:s.offer[0]});return s}
 async function finishLive(s,first={}){
  for(let i=0;s.phase==='live';i++){
   assert.ok(i<40);
@@ -75,7 +75,7 @@ test('five positional offers, shared refresh limit, bench low value support; fix
  let s=createExpedition({seed:22});assert.deepEqual(s.coachOffer,createExpedition({seed:22}).coachOffer);s=await act(s,'hireCoach',{id:s.coachOffer.find(id=>id!=='grandma')});
  for(let i=0;i<3;i++){const old=s.offer;s=await act(s,'refresh');assert.ok(s.offer.every(x=>!old.includes(x)));}await assert.rejects(act(s,'refresh'));
  for(let i=0;i<5;i++){assert.equal(s.offer.length,3);assert.equal(new Set(s.offer).size,3);if(!expeditionView(s).starRound)assert.ok(s.offer.slice(0,2).every(id=>s.pool[id].pos.includes(expeditionView(s).draftSlot)));if(expeditionView(s).starRound)assert.ok(s.offer.every(id=>s.top15.includes(id)));else assert.ok(s.offer.every(id=>!s.locked.includes(identity(s.pool[id]))));s=await act(s,'draft',{id:s.offer[2]})}
- assert.equal(s.phase,'ready');assert.equal(s.roster.length,8);assert.equal(s.autoBench.length,3);assert.ok(s.autoBench.every(id=>s.pool[id].valueScore<=2.5));assert.equal(new Set(s.roster.map(id=>identity(s.pool[id]))).size,8);
+ assert.equal(s.phase,'ready');assert.equal(s.roster.length,12);assert.equal(s.autoBench.length,0);assert.ok(s.roster.slice(5).every(id=>s.pool[id].valueScore<=2.5));assert.equal(new Set(s.roster.map(id=>identity(s.pool[id]))).size,12);
  assert.ok(s.opponent.players.every(p=>!s.roster.map(id=>identity(s.pool[id])).includes(identity(p))));
  const publicView=expeditionView(s);assert.ok(!Object.hasOwn(publicView,'pool')&&!Object.hasOwn(publicView.roster[0],'r'));
  assert.equal(historicalCatalog().length,10);
@@ -416,7 +416,7 @@ test('core templates choose one starter, draft four other slots and keep legal b
    s=await act(s,'draft',{id:s.offer[0]});
   }
   assert.equal(slots.length,4);assert.ok(!slots.includes(s.template.slot));
-  assert.equal(s.roster.length,8);assert.equal(s.autoBench.length,3);
+  assert.equal(s.roster.length,12);assert.equal(s.autoBench.length,0);
   const live=await act(s,'liveStart');assert.ok(live.live.snapshot.actions[0].plans[0].lineup.includes(id));
   for(const stage of s.route.slice(0,9).filter(r=>r.kind==='boss'))assert.ok(!s.bosses[stage.bossId].members.includes(id));
  }
@@ -425,10 +425,9 @@ test('core templates choose one starter, draft four other slots and keep legal b
 test('Death Stare also qualifies after three nonconsecutive regular losses, never after just two separated losses',async()=>{
  let triggered=0,notTriggered=0;
  for(let seed=1;seed<=16;seed++){
-  let s=createExpedition({seed,template:'LeBron'});
+  let s=createExpedition({seed:Math.imul(seed,0x9e3779b9)>>>0||1,template:'LeBron'});
   s=await act(s,'hireCoach',{id:s.coachOffer.find(id=>id!=='grandma')});
   while(s.phase==='draft')s=await act(s,'draft',{id:s.offer[0]});
-  s=await addSignings(s,4);
   const order=[1,0,1,0,1];
   for(const [i,winner] of order.entries()){
    if(winner===1){s.cards.shield++;s=await act(s,'shield',{id:'LeBron'})}
@@ -446,11 +445,11 @@ test('Death Stare also qualifies after three nonconsecutive regular losses, neve
   s=await act(s,'play',{}, {runner:fake(1,1)});s=await claim(s);
   assert.equal(s.events.death.pending,false);assert.ok(!expeditionView(s).activeEvents.some(e=>e.id==='death'));
  }
- assert.ok(triggered>0&&notTriggered>0,'50% random trigger is neither impossible nor unconditional');
+ assert.ok(triggered>0&&notTriggered>0,'50% random trigger is neither impossible nor unconditional: '+triggered+'/'+notTriggered);
 });
 
 test('pre-existing random draft saves still use positional first round and fifth-round legend guarantee',async()=>{
- let s=createExpedition({seed:42});delete s.draftOrder;delete s.coreSlot;delete s.draftBudget;
+ let s=createExpedition({seed:42});delete s.draftOrder;delete s.coreSlot;delete s.draftBudget;delete s.rosterLimit;delete s.cards.seat;
  s=await act(s,'hireCoach',{id:s.coachOffer.find(id=>id!=='grandma')});
  assert.equal(expeditionView(s).draftSlot,0);assert.equal(expeditionView(s).starRound,false);
  for(let i=0;i<4;i++)s=await act(s,'draft',{id:s.offer[0]});

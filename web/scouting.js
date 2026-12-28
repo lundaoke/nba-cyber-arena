@@ -141,3 +141,14 @@ export function visibleTraits(card){
  const list=card?.traits??[];
  return list.filter(t=>t.id!=='brain'&&!(t.id==='spacer'&&list.some(x=>x.id==='shooter')));
 }
+
+// Explain candidate-specific partners, not unrelated pairings already on the roster.
+export function candidatePairings(candidate,roster=[],definitions=[]){
+ const id=p=>p?.id??p?.n, person=p=>p?.canonicalId??id(p), has=(p,t)=>(p?.traits??[]).some(x=>x.id===t);
+ if(!id(candidate))return [];
+ return definitions.flatMap(d=>{
+  const partners=roster.filter(p=>id(p)&&person(p)!==person(candidate)&&
+   (has(candidate,d.actorTrait)&&has(p,d.partnerTrait)||has(candidate,d.partnerTrait)&&has(p,d.actorTrait)));
+  return partners.length?[{...d,partners}]:[];
+ });
+}

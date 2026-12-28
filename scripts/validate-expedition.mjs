@@ -18,12 +18,13 @@ const score=(s,id)=>{
  return q(p)+missing+.02*(p.pass+p.handle+p.reb+p.r[2]+p.d[0]+p.d[2]-480);
 }
 const sorted=(s,ids)=>[...ids].sort((a,b)=>score(s,b)-score(s,a)||a.localeCompare(b));
-function releaseFor(s,id){if(s.roster.length<12)return null;const pool=s.roster.filter(k=>k!==s.shielded);const current=[...pool].sort((a,b)=>q(s.pool[a])-q(s.pool[b]))[0];return q(s.pool[id])>=q(s.pool[current])+.5?current:undefined}
+function releaseFor(s,id){if(s.roster.length<(s.rosterLimit??12))return null;const pool=s.roster.filter(k=>k!==s.shielded);const current=[...pool].sort((a,b)=>q(s.pool[a])-q(s.pool[b]))[0];return q(s.pool[id])>=q(s.pool[current])+.5?current:undefined}
 function reward(s){
  const c=s.reward;
+ if(c.includes('seat'))return 'seat';
  if(c.includes('summon'))return 'summon';
  if(c.includes('revive')&&s.eliminated.length&&s.roster.length<9)return 'revive';
- if(c.includes('recruit')&&s.roster.length<12)return 'recruit';
+ if(c.includes('recruit')&&s.roster.length<(s.rosterLimit??12))return 'recruit';
  if(c.includes('real')&&s.round>=8&&s.cards.real===0)return 'real';
  if(c.includes('rest')&&s.cards.rest===0)return 'rest';
  if(c.includes('shield')&&s.cards.shield===0)return 'shield';
@@ -32,8 +33,9 @@ function reward(s){
 }
 async function manage(s,report){
  const use=async(k,extra={})=>{const next=await act(s,k,extra);if(k in options)options[k]++;return next};
+ if(s.cards.seat&&s.rosterLimit<12)s=await use('restoreSeat');
  if(expeditionView(s).canSummon){
-  const release=s.roster.length<12?null:sorted(s,s.roster.filter(id=>id!==s.shielded)).at(-1);
+  const release=s.roster.length<(s.rosterLimit??12)?null:sorted(s,s.roster.filter(id=>id!==s.shielded)).at(-1);
   s=await use('summon',{release});report.cards.push('summon:'+s.roster.at(-1));
  }
  if(s.cards.revive&&s.eliminated.length){
@@ -86,7 +88,7 @@ for(const [difficulty,strategy] of scenarios)for(const seed of seeds){
   for(const [t,stats] of r.stats.entries())assert.equal(sum(stats.map(x=>x.pts)),r.score[t]);
   for(const p of m.teams[0])assert.equal(r.initialEnergyByPlayer[p.id],m.initialEnergyByPlayer[p.id]);
   assert.equal(!!m.eliminated,r.winner===1);
-  assert.deepEqual(s.roster,prev.filter(id=>id!==m.eliminated?.id&&id!==m.departed?.id));
+  assert.deepEqual(s.roster,prev.filter(id=>!(m.eliminatedPlayers??[m.eliminated]).some(p=>p?.id===id)&&id!==m.departed?.id));
   report.games.push({round:m.round,hidden:m.hidden,opp:m.opponent,winner:r.winner,score:r.score,eliminated:m.eliminated?.name,energy:Math.round(sum(Object.values(r.initialEnergyByPlayer))/Object.keys(r.initialEnergyByPlayer).length),mvp:m.mvp.name,events:m.events.map(e=>e.name)});
  }
  assert.ok(['lost','won'].includes(s.phase),'campaign did not reach a terminal state');

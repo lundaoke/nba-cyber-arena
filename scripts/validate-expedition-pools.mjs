@@ -21,7 +21,8 @@ for(const preset of expeditionPoolOptions())for(let i=0;i<n;i++){
    assert.ok(s.opponent.players.every(p=>valid(p,preset)));
    if(s.round<9)assert.ok(s.opponent.players.every(p=>!s.roster.some(id=>identity(s.pool[id])===identity(p))));
   }
-  if(s.cards.recruit>0&&s.roster.length<12){
+  if(s.cards.seat&&s.rosterLimit<12)s=await act(s,'restoreSeat');
+  if(s.cards.recruit>0&&s.roster.length<(s.rosterLimit??12)){
    s=await act(s,'recruitOpen');assert.ok(s.recruitOffer.every(id=>valid(s.pool[id],preset)));
    s=await act(s,'recruit',{id:s.recruitOffer.sort((a,b)=>s.pool[b].valueScore-s.pool[a].valueScore)[0]});
   }
