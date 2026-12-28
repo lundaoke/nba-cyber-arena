@@ -749,7 +749,7 @@ function playerStatus(s){
   pts:p.pts,reb:p.orb+p.drb,ast:p.ast,stl:p.stl,blk:p.blk,to:p.to,fgm:p.fgm,fga:p.fga
  })));
 }
-function coachPlanView(plans){return (plans??[]).map(p=>p?{pace:p.pace,emphasis:p.emphasis,playFocus:p.playFocus??'auto',defense:p.defense,doubleTarget:p.doubleTarget,crash:p.crash,handler:p.handler,secondary:p.secondary,lineup:p.lineup,matchups:p.matchups,reason:p.reason}:null);}
+function coachPlanView(plans){return (plans??[]).map(p=>p?Object.fromEntries(Object.entries({pace:p.pace,emphasis:p.emphasis,playFocus:p.playFocus??'auto',defense:p.defense,doubleTarget:p.doubleTarget,crash:p.crash,handler:p.handler,secondary:p.secondary,lineup:p.lineup,matchups:p.matchups,reason:p.reason}).filter(([,value])=>value!==undefined)):null);}
 function liveView(live){
  if(!live)return null;
  const names=Object.fromEntries(live.match.teams.flat().map(p=>[p.n,p.cn||p.n]));
