@@ -8,12 +8,13 @@ import {readCourt,passingWindow} from './spatial-reads.mjs';
 import {liveEffort} from './energy.mjs';
 import {shotContact,finishThroughContact,handPressure,whistleScale} from './officiating.mjs';
 import {transitionChance} from './floor-balance.mjs';
-import {gatherChance} from './execution.mjs';
+import {gatherChance,readProfile} from './execution.mjs';
+import {synergyLedger,hasTrait} from './traits.mjs';
 
 const calls={roll:'挡拆顺下',pop:'挡拆外弹',handoff:'手递手',offball:'无球掩护',post:'低位',isolation:'单打',transition:'快攻'};
 const motions={screen:'掩护到位',switch:'交换防守人',cut:'空切',double:'包夹落位',help:'协防到位'};
 const matchLoad={drive:'drive',sprint:'sprint',cut:'cut',roll:'roll',pop:'pop',offball:'offball',screen:'screen',
- handoff:'handoff',guard:'guard',trail:'trail',close:'close',rotate:'rotate',trap:'trap',press:'press',hedge:'rotate',
+ handoff:'handoff',guard:'guard',zone:'trail',under:'trail',drop:'trail',trail:'trail',close:'close',rotate:'rotate',post:'post',shoot:'shot',switch:'rotate',trap:'trap',press:'press',hedge:'rotate',
  crash:'crash',pursue:'pursue',boxOut:'boxOut'};
 const round=x=>Math.round(x*100)/100+0;
 const tenth=x=>Math.round(x*10)/10;
@@ -45,42 +46,65 @@ function player(card,i,spot,energy){
 function positionSnapshot(s){
  const w=s.spatial.world??s.spatial.previous;
  if(!w)return null;
- return {tick:s.spatial.tick,q:s.q,clock:s.clock,team:w.team,dir:w.dir,phase:w.phase,
+ return {tick:s.spatial.tick,q:s.q,clock:s.clock,team:s.ball,dir:w.dir,phase:w.phase,
    shotClock:w.shotClock,action:w.action,defense:w.defense,score:[...s.score],
    players:structuredClone(w.players),ball:structuredClone(w.ball)};
 }
 
 export function spatialMode(K){
  const {players:rosters,rules,rand,pick}=K;
- const rosterIds=rosters.map(team=>team.map(p=>p.n));
- const make=(seed,energy)=>({...K.make(seed,energy),spatial:{v:1,tick:0,world:null,previous:null}});
+ // Check the exact cards, including any expedition upgrades.
+ const definition=JSON.stringify({rosters,synergies:K.synergies});
+ function make(seed,energy){
+  if(!Number.isInteger(seed)||seed<1||seed>0xffffffff)throw Error('Seed must be uint32 nonzero');
+  return {...K.make(seed,energy),spatial:{v:1,definition,tick:0,world:null,previous:null}};
+ }
+ function link(w,cards,key,t,i,j){
+  if(!K.synergies||i<0||j<0||w.links.some(x=>x.team===t))return 0;
+  const ledger=synergyLedger();
+  const bonus=ledger.activate(key,t,cards[i],cards[j],cards.slice(t*5,t*5+5));
+  w.links.push(...ledger.entries());
+  return bonus;
+ }
  function validate(s){
+  if(s.spatial?.v!==1||s.spatial.definition!==definition||JSON.stringify(s.rules)!==JSON.stringify(rules))
+   throw Error('Spatial snapshot requires the same rosters and rules');
   K.validate(s);
+  if(!Number.isSafeInteger(s.spatial?.tick)||s.spatial.tick<0||![0,1].includes(s.ball)||
+    !Number.isFinite(s.clock)||s.clock<0||s.clock>(s.q<=4?720:300))throw Error('Invalid spatial clock');
   const w=s.spatial.world;
   if(!w)return true;
-  if(w.team!==s.ball||w.players.length!==10||new Set(ids(w)).size!==10)throw Error('Spatial possession mismatch');
+  if(w.tick!==s.spatial.tick||w.team!==s.ball||w.players.length!==10||new Set(ids(w)).size!==10)throw Error('Spatial possession mismatch');
   const b=w.ball;
-  if(![b.x,b.y,b.z,w.shotClock].every(Number.isFinite)||b.z<0||w.shotClock<0||w.shotClock>24)
+  if(![b.x,b.y,b.z,w.shotClock].every(Number.isFinite)||b.x<0||b.x>LENGTH||b.y<0||b.y>WIDTH||b.z<0||w.shotClock<0||w.shotClock>24)
    throw Error('Invalid spatial ball or shot clock');
-  if(b.owner>=0&&(group(b.owner)!==w.team||w.flight))throw Error('Invalid spatial owner');
+  if(!Number.isInteger(b.owner)||b.owner< -1||b.owner>9||(b.owner>=0)!==(b.kind==='held')||
+    b.owner>=0&&(group(b.owner)!==(w.ft?.team??w.team)||w.handler!==b.owner||w.flight||
+      distance(w.players[b.owner],b)>.001))throw Error('Invalid spatial owner');
+  if((w.phase==='shoot')!==!!w.shot||w.shot&&(!w.flight||w.shot.i!==w.handler||b.kind!=='shot'))
+   throw Error('Invalid spatial release');
   for(const [i,p] of w.players.entries()){
    if(p.id!==rosters[group(i)][idx(w,i)]?.n||![p.x,p.y,p.vx,p.vy,p.tx,p.ty,p.angle,p.energy].every(Number.isFinite)||
-     p.x<0||p.x>LENGTH||p.y<0||p.y>WIDTH)throw Error('Invalid player position');
+     p.x<0||p.x>LENGTH||p.y<0||p.y>WIDTH||p.energy!==s.energy[group(i)][idx(w,i)]||
+     p.tx<0||p.tx>LENGTH||p.ty<0||p.ty>WIDTH)throw Error('Invalid player position');
   }
   return true;
  }
  function snapshot(s){
   validate(s);
-  return structuredClone({schema:1,simulation:'spatial',rosterIds,rules,halfCourt:K.halfCourt,state:s});
+  return structuredClone({schema:1,simulation:'spatial',halfCourt:K.halfCourt,state:s});
  }
  function restore(saved){
-  if(saved?.schema!==1||saved.simulation!=='spatial'||saved.halfCourt!==K.halfCourt||
-     JSON.stringify(saved.rosterIds)!==JSON.stringify(rosterIds)||JSON.stringify(saved.rules)!==JSON.stringify(rules))
+  if(saved?.schema!==1||saved.simulation!=='spatial'||saved.halfCourt!==K.halfCourt)
     throw Error('Spatial snapshot requires the same rosters, rules and court');
   const s=structuredClone(saved.state);
   validate(s);return s;
  }
- function cardsFor(w){return w.act.flatMap((team,t)=>team.map(i=>rosters[t][i]))}
+ const activeCards=new WeakMap();
+ function cardsFor(w){
+  if(!activeCards.has(w))activeCards.set(w,w.act.flatMap((team,t)=>team.map(i=>rosters[t][i])));
+  return activeCards.get(w);
+ }
  function select(s,w,cards,second=false){
   const t=w.team,h=w.handler;
   const d=w.plans[1-t];
@@ -88,47 +112,71 @@ export function spatialMode(K){
     !second&&w.transition,second,null,w.forms,d.defense==='double'&&d.doubleTarget===cards[h].n);
   w.partner=t*5+selected.ps;w.action=selected.action;w.call=selected.call??null;
   w.screener=w.action==='handoff'?h:w.action==='offball'?-1:w.partner;
-  w.motion=null;w.screened=false;w.switched=false;w.helper=-1;
+  w.motion=null;w.screened=false;w.switched=false;w.helper=-1;delete w.rollTiming;
   w.passes=0;w.drove=false;w.reset=false;w.lastPass=null;w.paid=[{},{}];
+ }
+ function announce(w){
+  const p=w.players[w.handler].id;
+  emit(w,'call',{p,action:w.action,tactic:w.action,text:calls[w.action],
+    ...(w.call?{playCaller:p,playReason:w.call.reason,playCallerLevel:w.call.level}:{})});
  }
  function begin(s,plans,capture=true){
   const space=s.spatial;
   if(space.world)return space.world;
   if(s.clock<=0)throw Error('Period over');
   const t=s.ball,prev=space.previous,dir=(t===0?1:-1)*(s.q>=3?-1:1);
-  const act=K.lineup(s,plans);
+  // A live change of possession is not a substitution window.
+  const live=!!prev&&!s.dead&&['steal','drb'].includes(s.prev);
+  const act=live?prev.act:K.lineup(s,plans);
   const cards=act.flatMap((team,k)=>team.map(i=>rosters[k][i]));
   const forms=K.possessionForm(s);
   const energy=act.flatMap((team,k)=>team.map(i=>s.energy[k][i]));
   const spots=initialPositions(t,dir);
-  const live=!!prev&&!s.dead&&['steal','drb'].includes(s.prev);
+  if(!prev&&!K.halfCourt)for(const [i,p] of spots.entries()){
+   const relative=group(i)===t?5.2:10.4;
+   p.x=dir>0?relative:LENGTH-relative;p.y=1.7+(i%5)*2.95;
+  }
   const last=live?cards.findIndex(c=>c.n===prev.ownerId):-1;
   const h=last>=0&&group(last)===t?last:t*5+K.pickHandler(s,act,t,plans[t],forms);
   const lineup=act.map((a,side)=>a.map(i=>rosters[side][i].n));
+  const vacancies=[0,1].map(t=>prev?.players.filter(p=>p.team===t&&!cards.some(c=>c.n===p.id)));
   const ps=cards.map((c,i)=>{
    const old=prev?.players.find(p=>p.id===c.n);
    if(old)return {...old,team:group(i),slot:i%5,energy:energy[i]};
-   return player(c,i,prev?.players[i]??spots[i],energy[i]);
+   return player(c,i,vacancies[group(i)]?.shift()??spots[i],energy[i]);
   });
-  const transition=live&&rand(s)<transitionChance({source:s.prev,pace:plans[t].pace,press:plans[1-t].defense==='press',...s.lastMiss});
+  const breakP=transitionChance({source:s.prev,pace:plans[t].pace,press:plans[1-t].defense==='press',...s.lastMiss});
   const world={tick:space.tick,team:t,dir,clock:s.clock,start:s.clock,before:[...s.score],lineup,act,
-    players:ps,plans:structuredClone(plans),map:K.matchups(act,t,plans),handler:h,
+    players:ps,plans:structuredClone(plans),map:K.matchups(act,t,plans),handler:h,handCheck:rules.handCheck,
     forms,form:act.flatMap((a,k)=>a.map(i=>forms[k][i])),age:0,phaseAge:0,shotClock:24,helper:-1,
-    ball:{},defense:plans[1-t].defense,transition,crash:s.lastMiss?.crash??'balanced',
+    ball:{},defense:plans[1-t].defense,transition:false,links:[],crash:s.lastMiss?.crash??'balanced',
     events:[],frames:[],capture,boards:0};
   const w=space.world=world;
+  let push=0;
+  if(live&&s.lastMiss&&!s.lastMiss.lastFT){
+   const runner=cards.findIndex((a,i)=>group(i)===t&&i!==h&&hasTrait(a,'runner'));
+   push=link(w,cards,'rebound-runner',t,h,runner);
+  }
+  w.transition=!!prev&&breakP>0&&rand(s)<breakP+push;
+  w.startTick=space.tick;
+  w.outlet=live&&s.prev==='drb'&&!K.halfCourt;
+  w.crossed=progress(ps[h],dir)>=LENGTH/2;
+  const margin=s.score[t]-s.score[1-t],late=s.q>=4&&s.clock<90;
+  w.patience=clamp(1-.2*(plans[t].pace??0)+(late?margin>0?.35:margin<0?-.34:0:0),.54,1.55);
+  // A new half-court offense needs time to bring up the trailers, signal
+  // the call and let players reach their spots. Breaks bypass this phase.
+  w.setupSeconds=K.halfCourt?3.2:4.8;
   space.previous=null;s.lastMiss=null;s.lastLineups=lineup;s.poss[t]++;s.dead=false;
   hold(w,h);select(s,w,cards);
   w.initialAction=w.action;
-  setPhase(w,K.halfCourt||!prev?'set':'advance');
+  setPhase(w,K.halfCourt?'set':'advance');
   if(prev&&!live){
    setPhase(w,'dead');
    const endpoint={x:ps[h].x,y:ps[h].y,z:1.18};
    w.ball={...prev.ball,owner:-1,target:h,kind:'inbound'};
    w.flight=arc(w.ball,endpoint,Math.max(.4,distance(w.ball,endpoint)/12),.8);
   }
-  emit(w,'call',{p:cards[h].n,action:w.action,tactic:w.action,text:calls[w.action],
-    ...(w.call?{playCaller:cards[h].n,playReason:w.call.reason,playCallerLevel:w.call.level}:{})});
+  announce(w);
   if(capture)w.frames.push(frame(s,w));
   return w;
  }
@@ -157,18 +205,85 @@ export function spatialMode(K){
    def:w.players[stealer]?.id??null,steal:stealer>=0,reason,text:reason});
   end(s,w,stealer>=0?'steal':'dead',stealer);
  }
+ function onFoul(s,w,j){
+  const t=group(j),id=idx(w,j);
+  const penalty=K.defenseFoul(s,t,id);
+  const stat=s.stats[t][id];
+  if(stat.pf>=6&&K.eligibleIndices(s.stats[t]).includes(id)){
+   w.shortRoster=true;
+   emit(w,'technical',{team:t,p:stat.n,reason:'六犯留场',text:'五人下限，追加技术罚球'});
+  }
+  return penalty;
+ }
+ function substitute(s,w,cards){
+  // Substitute before the last free throw, never during a live rebound.
+  const next=K.lineup(s,w.plans);
+  for(let team=0;team<2;team++){
+   const allowed=K.eligibleIndices(s.stats[team]);
+   for(let slot=0;slot<5;slot++){
+    const i=5*team+slot,old=w.act[team][slot];
+    if(allowed.includes(old))continue;
+    const id=next[team].find(j=>!w.act[team].includes(j));
+    if(id===undefined)throw Error('Missing eligible substitute');
+    w.act[team][slot]=id;
+    cards[i]=rosters[team][id];
+    w.form[i]=w.forms[team][id];
+    w.players[i]=player(cards[i],i,w.players[i],s.energy[team][id]);
+    emit(w,'sub',{team,from:rosters[team][old].n,to:cards[i].n,text:'六犯离场，替补上场'});
+    w.lineupChanged=true;
+   }
+  }
+  w.map=K.matchups(w.act,w.team,w.plans);
+  s.lastLineups=[ids(w).slice(0,5),ids(w).slice(5)];
+ }
+ function inbound(w,receiver){
+  setPhase(w,'dead');
+  const b=w.ball,p=w.players[receiver];
+  w.handler=receiver;b.owner=-1;b.target=receiver;b.kind='inbound';
+  w.flight=arc(b,{x:p.x,y:p.y,z:1.18},Math.max(.5,distance(b,p)/12),.65);
+  w.shotClock=Math.max(14,w.shotClock);
+  w.transition=false;w.lastPass=null;w.restart=true;
+  w.paint=null;
+ }
+ function contact(s,w,cards){
+  const i=w.handler,t=w.team,near=nearest(w,1-t,w.players[i]);
+  const j=near.index,d=cards[j],a=cards[i],delta=s.score[t]-s.score[1-t];
+  const intentional=w.plans[1-t].lateFoul&&s.q>=4&&s.clock<=45&&delta>0&&delta<=6&&s.clock>1;
+  if(near.distance>(intentional?1.85:1.25)||w.phaseAge<.2)return false;
+  if(intentional||w.tick%5===0){
+   const pressure=(w.defense==='press'?1.6:1)*(w.helper>=0?1.45:1);
+   const chance=.0036*whistleScale(rules)*pressure*(1+(90-d.d[3])*.015)*(rules.handCheck?.84:1);
+   if(intentional||rand(s)<chance){
+    const reason=intentional?'战术犯规':'防守接触';
+    const bonus=onFoul(s,w,j);
+    emit(w,'foul',{team:1-t,p:d.n,victim:a.n,reason,bonus,pf:s.stats[1-t][idx(w,j)].pf,
+     qf:s.qf[1-t],text:reason+(bonus?' · 进入罚球奖励':' · 保留球权')});
+    substitute(s,w,cards);
+    if(bonus||w.shortRoster)foulShots(s,w,i,bonus?2:0,'球队犯规奖励');
+    else inbound(w,i);
+    return true;
+   }
+   const strip=clamp(.0022+(88-a.handle)*.00009+(d.d[3]-85)*.00007+
+      (100-w.form[i])*.00004+handPressure(rules,a,d)*.001,.0003,.013)*pressure;
+   if(near.distance<1.1&&rand(s)<strip){
+    turnover(s,w,'持球被抢断',j);return true;
+   }
+  }
+  return false;
+ }
  function pass(s,w,cards,i,path){
   const h=w.handler,b=w.ball,p=w.players[i];
   if(b.owner!==h||w.team!==p.team||i===h)throw Error('Illegal spatial pass');
   const duration=Math.max(.2,path.length/13);
   const to={x:clamp(p.x+p.vx*duration*.62,.4,LENGTH-.4),y:clamp(p.y+p.vy*duration*.62,.4,WIDTH-.4),z:1.3};
-  const hand=w.action==='handoff'&&i===w.partner&&path.length<=1.9;
+  const hand=!path.outlet&&w.action==='handoff'&&i===w.partner&&path.length<=1.9;
   w.flight=arc(b,to,hand?.2:duration,hand?.08:.12+path.length*.04);
   setPhase(w,'pass');w.aim=to;
-  w.delivery={from:h,to:i,window:path.window,risk:path.risk,route:hand?'手递手':path.route,tested:[]};
+  const bonus=!path.outlet&&measure(w,i,cards,K.size).k===2?link(w,cards,'brain-shooter',w.team,h,i):0;
+  w.delivery={from:h,to:i,outlet:!!path.outlet,window:path.window,risk:path.risk*(1-bonus),route:hand?'手递手':path.route,tested:[]};
   b.kind='pass';b.owner=-1;b.target=i;
   emit(w,'pass',{p:cards[h].n,from:cards[h].n,to:cards[i].n,receiver:cards[i].n,passRoute:w.delivery.route,
-    passRisk:path.risk,clearance:round(path.clearance),distance:round(path.length),text:w.delivery.route});
+    passRisk:w.delivery.risk,clearance:round(path.clearance),distance:round(path.length),text:w.delivery.route});
  }
  function passStep(s,w,cards){
   const d=w.delivery,b=w.ball;
@@ -177,16 +292,21 @@ export function spatialMode(K){
    const gap=distance(w.players[j],b);
    if(u<.1||gap>.95||b.z>2.35||d.tested.includes(j))continue;
    d.tested.push(j);
-   const reach=clamp((1-gap)*.43+(cards[j].d[3]-85)*.003+d.risk*.45,.01,.54);
+   const reach=clamp((1-gap)*.15+(cards[j].d[3]-85)*.0012+d.risk*.15,.005,.24);
    if(rand(s)<reach)return turnover(s,w,'传球路线被破坏',j);
   }
   if(u<1)return;
   const target=w.players[d.to],gap=distance(target,b);
-  if(gap>1.55||rand(s)<d.risk*.36)return turnover(s,w,'传球未接稳');
+  if(gap>1.35||rand(s)<d.risk*.23)return turnover(s,w,'传球未接稳');
   hold(w,d.to);w.passes++;w.lastPass={...d,at:w.tick};w.drove=false;
   const delay=gatherChance(cards[d.to],measure(w,d.to,cards,K.size).k,w.form[d.to],d.window);
-  w.wait=rand(s)<delay?.8:.4;
+  w.wait=rand(s)<delay?1.15:.35;
   emit(w,'catch',{p:target.id,from:cards[d.from].n,text:w.wait>.5?'调整接球':'接球'});
+  if(d.outlet){
+   const paid=w.paid;
+   select(s,w,cards);w.paid=paid;
+   setPhase(w,'advance');announce(w);return;
+  }
   setPhase(w,'read');
  }
  function release(s,w,cards){
@@ -225,16 +345,26 @@ export function spatialMode(K){
   if(w.flight.n===1){
    const draw=rand(s);
    if(draw<contact.offensive){
-    K.personal(s,w.team,idx(w,i));
-    emit(w,'offfoul',{p:cards[i].n,def:cards[j].n,reason:'主动造接触',text:'进攻犯规'});
+    const short=K.personal(s,w.team,idx(w,i));
+    w.shot=null;
+    emit(w,'offfoul',{p:cards[i].n,def:cards[j].n,pf:s.stats[w.team][idx(w,i)].pf,reason:'主动造接触',text:'进攻犯规'});
+    if(short){
+     const t=w.team;
+     s.stats[t][idx(w,i)].to++;s.qf[t]++;if(s.clock<=120)s.lateF[t]++;
+     emit(w,'violation',{p:cards[i].n,reason:'进攻犯规',text:'进攻犯规失误'});
+     emit(w,'technical',{team:t,p:cards[i].n,reason:'六犯留场',text:'五人下限，追加技术罚球'});
+     foulShots(s,w,bestFT(w,cards,1-t),1,'六犯留场技术罚球');
+     return;
+    }
     return turnover(s,w,'进攻犯规');
    }
    shot.foul=draw<contact.offensive+contact.foulProb;
    if(shot.foul){
-    K.defenseFoul(s,1-w.team,idx(w,j));
+    onFoul(s,w,j);
     emit(w,'whistle',{team:1-w.team,p:cards[j].n,reason:'投篮犯规',text:'投篮犯规'});
    }
-   shot.block=!shot.foul&&rand(s)<shot.blockP;
+   const reach=distance(w.players[j],w.ball);
+   shot.block=!shot.foul&&reach<=1.65&&w.ball.z<=3.15&&rand(s)<shot.blockP;
   }
   if(!shot.block&&u<1)return;
   const prob=shot.foul?finishThroughContact(shot.prob,shot.sub):shot.prob;
@@ -258,7 +388,7 @@ export function spatialMode(K){
    }
   }
   emit(w,'shot',event);w.shot=null;
-  if(shot.foul)return foulShots(s,w,i,made?1:points,'投篮犯规');
+  if(shot.foul){substitute(s,w,cards);return foulShots(s,w,i,made?1:points,'投篮犯规')}
   if(made||s.clock<=0)return end(s,w,made?'made':'dead');
   loose(s,w,k,false,shot.block);
  }
@@ -293,19 +423,27 @@ export function spatialMode(K){
    s.lastMiss={...w.miss,reboundTeam:group(i),rebounder:cards[i].n};
    return end(s,w,'drb',i);
   }
-  hold(w,i);w.boards++;w.transition=false;
+  hold(w,i);w.boards++;w.transition=false;w.paint=null;
   if(!w.miss.blocked)w.shotClock=14;
   if(w.defense!=='switchAll')w.map=K.matchups(w.act,w.team,w.plans);
-  select(s,w,cards,true);w.wait=.5;
+  select(s,w,cards,true);w.wait=.5;announce(w);
   setPhase(w,'read');
  }
+ function bestFT(w,cards,t){
+  return w.act[t].reduce((best,_,k)=>cards[t*5+k].ft>cards[best].ft?t*5+k:best,t*5);
+ }
  function foulShots(s,w,i,count,reason){
-  setPhase(w,'freeThrow');w.handler=i;w.ft={i,count,reason};
+  if(w.shortRoster){
+   w.shortRoster=false;
+   w.follow={i,count,reason};
+   i=bestFT(w,cardsFor(w),w.team);count=1;reason='六犯留场技术罚球';
+  }
+  setPhase(w,'freeThrow');w.handler=i;w.ft={i,count,reason,team:group(i)};
   w.ball.kind='return';w.ball.owner=-1;w.ball.target=i;
   w.flight=null;
  }
  function freeThrowStep(s,w,cards){
-  const {i,reason}=w.ft,b=w.ball;
+  const {i,reason,team}=w.ft,b=w.ball,dir=team===w.team?w.dir:-w.dir;
   const p=w.players[i],card=cards[i];
   if(b.kind==='return'){
    const gap=distance(b,p),fraction=Math.min(1,1.5/Math.max(.01,gap));
@@ -315,15 +453,21 @@ export function spatialMode(K){
   }
   if(b.owner===i){
    hold(w,i);
-   if(w.phaseAge<1.1||distance(p,{x:w.dir===1?22.86:LENGTH-22.86,y:MID})>.55&&w.phaseAge<6)return;
-   b.z=2;b.owner=-1;b.kind='ft';w.flight=arc(b,rim(w.dir),.8,.96);
+   if(w.phaseAge<1.1||distance(p,{x:dir===1?22.86:LENGTH-22.86,y:MID})>.55&&w.phaseAge<10)return;
+   b.z=2;b.owner=-1;b.kind='ft';w.flight=arc(b,rim(dir),.8,.96);
    return;
   }
   if(fly(b,w.flight)<1)return;
-  const stat=s.stats[w.team][idx(w,i)],roll=rand(s),made=roll<card.ft;
+  const stat=s.stats[team][idx(w,i)],roll=rand(s),made=roll<card.ft;
   stat.fta++;
-  if(made){stat.ftm++;K.ascore(s,w.team,idx(w,i),1,w.act)}
-  emit(w,'ft',{p:card.n,rolls:[{roll,made}],points:Number(made),prob:card.ft,reason,text:made?'罚球命中':'罚球未中'});
+  if(made){stat.ftm++;K.ascore(s,team,idx(w,i),1,w.act)}
+  emit(w,'ft',{team,p:card.n,rolls:[{roll,made}],points:Number(made),prob:card.ft,reason,text:made?'罚球命中':'罚球未中'});
+  if(team!==w.team)return end(s,w,'dead');
+  if(w.follow){
+   const next=w.follow;w.follow=null;w.ft=null;
+   if(next.count)return foulShots(s,w,next.i,next.count,next.reason);
+   return inbound(w,next.i);
+  }
   if(--w.ft.count>0){w.phaseAge=0;b.kind='return';b.target=i;return}
   w.ft=null;
   if(made||s.clock<=0)return end(s,w,'dead');
@@ -341,30 +485,78 @@ export function spatialMode(K){
    w.reset=true;w.wait=1;setPhase(w,'read');emit(w,'reset',{p:cards[w.handler].n,text:'收球重组'});
   }else release(s,w,cards);
  }
+ // A rebounder remains in possession until an outlet is actually caught.
+ function tryOutlet(s,w,cards){
+  const h=w.handler,t=w.team,plan=w.plans[t],a=cards[h];
+  const value=i=>cards[i].handle*.55+cards[i].pass*.45+.08*w.form[i]+
+    (cards[i].n===plan.handler?6:plan.playerTactics?.[cards[i].n]?.role==='organize'?4:0);
+  const options=[0,1,2,3,4].map(i=>t*5+i).filter(i=>i!==h&&value(i)>value(h)+2);
+  let best=null;
+  for(const i of options){
+   const path=passingWindow(w,cards,i,K.size);
+   if(path.length<1.4||path.length>11||path.clearance<.74||path.risk>.14)continue;
+   const score=value(i)-path.risk*55;
+   if(!best||score>best.score)best={i,path,score};
+  }
+  if(!best||rand(s)>readProfile(a.pass*.7+a.handle*.3).outlet)return false;
+  pass(s,w,cards,best.i,{...best.path,outlet:true,route:'后场接应'});
+  return true;
+ }
+ // Count unguarded time in the lane only under frontcourt control.
+ // A drive towards the rim and an attempt in flight suspend this count.
+ function paintViolation(s,w,cards){
+  if(!w.crossed||w.phase==='drive'||w.shotClock<=.4){w.paint=null;return false}
+  w.paint??=Array(10).fill(0);
+  for(const [i,p] of w.players.entries()){
+   const own=p.team===w.team;
+   const inside=progress(p,w.dir)>22.86&&Math.abs(p.y-MID)<2.44;
+   const count=inside&&(own||nearest(w,w.team,p).distance>1.55);
+   w.paint[i]=count?w.paint[i]+1:0;
+   if(w.paint[i]<=30)continue;
+   if(own){
+    s.stats[w.team][idx(w,i)].to++;
+    emit(w,'violation',{p:p.id,reason:'进攻三秒',text:'进攻三秒'});
+    end(s,w,'dead');
+   }else{
+    emit(w,'technical',{team:p.team,p:p.id,reason:'防守三秒',text:'防守三秒，罚球并保留球权'});
+    w.follow={i:w.handler,count:0};
+    foulShots(s,w,bestFT(w,cards,w.team),1,'防守三秒');
+   }
+   return true;
+  }
+  return false;
+ }
  function control(s,w,cards){
   const p=w.players[w.handler];hold(w,w.handler);
   const urgency=Math.min(s.clock,w.shotClock);
   if(urgency<=.4)return release(s,w,cards);
+  if(paintViolation(s,w,cards))return;
+  if(contact(s,w,cards))return;
   if(w.phase==='advance'){
    if(progress(p,w.dir)>=LENGTH/2)w.crossed=true;
    if(!w.crossed&&w.age>=8)return turnover(s,w,'八秒违例',-1,true);
+   if(w.outlet&&w.age>=.5&&!w.crossed&&urgency>4){
+    w.outlet=false;
+    if(tryOutlet(s,w,cards))return;
+   }
    if(progress(p,w.dir)>=17.7||w.age>=7&&w.crossed){
     setPhase(w,w.transition?'read':'set');w.wait=.4;
     emit(w,'set',{p:p.id,text:w.transition?'转换推进':'进入前场'});
    }
-  }else if(w.phase==='set'&&w.phaseAge>=1.2){
+  }else if(w.phase==='set'&&w.phaseAge>=w.setupSeconds*w.patience&&
+    (w.phaseAge>=(w.setupSeconds+1.3)*w.patience||w.players.filter(a=>a.team===w.team&&distance(a,{x:a.tx,y:a.ty})<2).length>=4)){
    setPhase(w,'initiate');
    emit(w,'initiate',{p:p.id,action:w.action,text:'启动'+calls[w.action]});
-  }else if(w.phase==='initiate'&&w.phaseAge>=1.4){
+  }else if(w.phase==='initiate'&&(w.screened||w.phaseAge>=3*w.patience)){
    const screen=['roll','pop','handoff','offball'].includes(w.action);
-   setPhase(w,screen?'screen':'read');w.wait=w.action==='post'?1.5:1.25;
-  }else if(w.phase==='screen'&&(w.screened&&w.phaseAge>=.5||w.phaseAge>=2.4)){
+   setPhase(w,screen?'screen':'read');w.wait=(w.action==='post'?2.1:1.8)*w.patience;
+  }else if(w.phase==='screen'&&(w.screened&&w.motion.contactAge>=.5||w.phaseAge>=2.4)){
    if(!w.screened)emit(w,'brokenScreen',{p:p.id,text:'掩护未形成，重新观察'});
-   setPhase(w,'read');w.wait=w.action==='handoff'?.4:1.2;
+   setPhase(w,'read');w.wait=w.action==='handoff'?.3:w.screened?.65:1.35*w.patience;
   }else if(w.phase==='read'&&w.phaseAge>=w.wait||w.phase==='drive'&&
     (distance(p,rim(w.dir))<1.75||w.phaseAge>=1.7)||urgency<1.3)read(s,w,cards);
  }
- function step(s,plans,capture=true){
+ function step(s,plans,capture=true,keep=true,stream=true){
   if(!s.spatial.world&&s.clock<=0)return null;
   const w=begin(s,plans,capture),start=w.events.length,cards=cardsFor(w);
   const stopped=w.phase==='dead'||w.phase==='freeThrow'||w.shot?.foul;
@@ -372,9 +564,17 @@ export function spatialMode(K){
   w.tick=++s.spatial.tick;w.phaseAge=tenth(w.phaseAge+DT);
   if(activeClock){
    K.tick(s,DT,w.act);w.age=tenth(w.age+DT);w.clock=s.clock;
-   if(!w.shot&&w.phase!=='rebound')w.shotClock=Math.max(0,tenth(w.shotClock-DT));
+   if(!w.shot&&(w.phase!=='rebound'||w.miss?.blocked))w.shotClock=Math.max(0,tenth(w.shotClock-DT));
   }
+  // Pair timing can change routes, never an already resolved shot.
+  if(w.phase==='initiate'&&w.action==='roll'&&w.rollTiming===undefined)
+   w.rollTiming=link(w,cards,'brain-roll',w.team,w.handler,w.partner);
   const moved=movePlayers(w,cards);
+  const helping=w.motion?.help;
+  if(w.phase==='drive'&&helping&&!helping.trap&&helping.pace===undefined){
+   helping.pace=1+link(w,cards,'lockdown-rim',1-w.team,helping.defender,helping.helper)
+     -link(w,cards,'slasher-space',w.team,w.handler,helping.leftOpen);
+  }
   const charge=liveEffort(rosters,s.energy,w.paid);
   for(const [i,p] of w.players.entries()){
    const team=p.team,id=idx(w,i);
@@ -390,8 +590,16 @@ export function spatialMode(K){
   if(w.phase==='shoot')shotStep(s,w,cards);
   else if(w.phase==='freeThrow')freeThrowStep(s,w,cards);
   else if(w.phase==='dead'){
+   const p=w.players[w.handler];
+   w.flight.to={x:p.x,y:p.y,z:1.18};
    if(fly(w.ball,w.flight)>=1){
-    hold(w,w.handler);setPhase(w,'advance');emit(w,'advance',{p:cards[w.handler].n,text:'发球推进'});
+    hold(w,w.handler);
+    if(w.restart){
+     w.restart=false;w.motion=null;w.screened=false;w.switched=false;
+     setPhase(w,w.crossed||progress(w.ball,w.dir)>=LENGTH/2?'initiate':'advance');
+     w.age=0;
+    }else setPhase(w,'advance');
+    emit(w,'advance',{p:cards[w.handler].n,text:'发球推进'});
    }
   }else if(s.clock===0){
    emit(w,'buzzer',{text:'本节结束'});end(s,w,'dead');
@@ -399,27 +607,32 @@ export function spatialMode(K){
   else if(w.phase==='pass')passStep(s,w,cards);
   else if(w.phase==='rebound')boardStep(s,w,cards);
   else control(s,w,cards);
-  const events=w.events.slice(start);
-  const row=frame(s,w);
-  if(w.capture&&(events.length||w.tick%2===0||w.done))w.frames.push(row);
+  const events=w.events.slice(w.tick===w.startTick+1?0:start);
+  const save=w.capture&&(events.length||w.tick%2===0||w.done);
+  const row=save||stream?frame(s,w):null;
+  if(save)w.frames.push(row);
   let record=null;
   if(w.done){
    record={q:s.q,start:w.start,clock:s.clock,team:w.team,before:w.before,score:[...s.score],lineup:w.lineup,
     events:w.events,momentum:[...s.momentum],qf:[...s.qf]};
    if(w.capture)record.spatial={v:1,ids:w.lineup.flat(),dir:w.dir,action:w.initialAction,
      defense:w.defense,focus:w.plans[w.team].playFocus??'auto',frames:w.frames};
-   s.spatial.previous={players:w.players,ball:w.ball,ownerId:w.ownerId,phase:w.phase,shotClock:w.shotClock,
+   if(w.links.length)record.synergies=w.links;
+   s.spatial.previous={players:w.players,act:w.act,ball:w.ball,ownerId:w.ownerId,phase:w.phase,shotClock:w.shotClock,
      team:w.team,dir:w.dir,action:w.action,defense:w.defense};
    s.spatial.world=null;
+   if(keep)s.history.push(record);
   }
-  return {frame:row,events,record};
+  const context=stream?{q:s.q,team:w.team,dir:w.dir,action:w.action,defense:w.defense,
+    focus:w.plans[w.team].playFocus??'auto',ids:ids(w)}:null;
+  return {frame:row,events,record,context};
  }
  function play(s,plans,keep=true,onFrame,capture=keep){
   if(!s.spatial.world&&s.clock<=0)return null;
   for(let n=0;n<3000;n++){
-   const x=step(s,plans,capture);
-   if(onFrame)onFrame(x.frame.slice(),structuredClone(x.events));
-   if(x.record){if(keep)s.history.push(x.record);return x.record}
+   const x=step(s,plans,capture,keep,!!onFrame);
+   if(onFrame)onFrame(x.frame.length===101?x.frame.slice():structuredClone(x.frame),structuredClone(x.events),x.context);
+   if(x.record)return x.record;
   }
   throw Error('Spatial possession did not terminate');
  }

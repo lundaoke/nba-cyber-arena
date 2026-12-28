@@ -72,7 +72,8 @@ function offense(w,m,p,attack,cards,owner,target,events){
       aim(a,slot>=3?24.6:20.9,C+wing*(slot>=3?6.85:5.15)+adjust*.38,'space',.82);
     }
   }
-  aim(p[h],play==='transition'?25.8:19.1,C,'advance',play==='transition'?1.08:.94);
+  const bringUp=clamp(.65/(w.patience??1),.50,.92);
+  aim(p[h],play==='transition'?25.8:19.1,C,'advance',play==='transition'?1.08:bringUp);
   if(live){
     if(set){
       if(play==='offball'){
@@ -82,7 +83,7 @@ function offense(w,m,p,attack,cards,owner,target,events){
         aim(p[h],20.1,C+side*2.6,'screen');
         aim(p[runner],19.4,C+side*3.35,'handoff');
       }else{
-        aim(p[screener],20.05,C+side*.83,'screen');
+        aim(p[screener],20.05,C+side*.83,'screen',1+(w.rollTiming??0));
       }
     }else if(screen){
       if(play==='offball'){
@@ -92,7 +93,8 @@ function offense(w,m,p,attack,cards,owner,target,events){
         aim(p[h],20.55,C+side*2.6,'handoff');
         aim(p[partner],19.65,C+side*2.15,'handoff');
       }else{
-        aim(p[h],22.8,C+side*2.25,'drive');
+        const pullUp=w.defense==='under'&&w.screened&&cards[h].r[2]>=78;
+        aim(p[h],pullUp?19.3:22.8,C+side*2.25,pullUp?'isolate':'drive');
         if(play==='roll')aim(p[partner],26.05,C-side*1.05,'roll');
         else aim(p[partner],19.6,C-side*3.1,'pop');
       }
@@ -171,9 +173,12 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
   }
   for(const i of attack){
     const j=def+w.map[i-off],a=p[i],b=p[j];
-    const guarding=i===focus,press=scheme==='press';
-    const gap=1.04+(85-cards[j].d[0])*.009+(100-b.energy)*.003;
-    const radius=guarding?(press?.71:gap):hasTrait(cards[i],'spacer')?1.08:1.54;
+    // A defender needs time to see the flight and reverse direction. In
+    // help coverage the closeout starts deeper than in straight man defense.
+    const reacting=owner<0&&w.phase==='pass'&&w.phaseAge<.22+(95-cards[j].d[0])*.006;
+    const guarding=i===focus&&!reacting,press=scheme==='press';
+    const gap=1.04+(85-cards[j].d[0])*.009+(100-b.energy)*.003-(w.handCheck&&guarding?.12:0);
+    const radius=guarding?(press?.71:gap):hasTrait(cards[i],'spacer')?1.28:1.77;
     const mark=between(a,rim,radius);
     if(recovering&&!press){
       // Crashers pay for turning back up court after chasing the previous miss.
@@ -187,7 +192,7 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
     }
   }
   const {runner,screener,side}=m;
-  if(w.screened&&m.contactAge<1.55&&pickPlays.includes(w.action)){
+  if(w.screened&&m.contactAge<2.1&&pickPlays.includes(w.action)){
     const a=def+w.map[runner-off],b=def+w.map[screener-off];
     if(w.switched){
       p[a].action=p[b].action='switch';
@@ -195,7 +200,7 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
       aim(p[b],Math.max(23.8,Math.min(26,ball.x+2.8)),C+(ball.y-C)*.34,'drop');
     }else if(w.action!=='offball'&&scheme==='under'){
       aim(p[a],Math.max(p[screener].x+1,ball.x+2.1),ball.y+.3*side,'under');
-    }else if(w.action!=='offball'&&scheme==='hedge'&&m.contactAge<1.05){
+    }else if(w.action!=='offball'&&scheme==='hedge'&&m.contactAge<1.35){
       aim(p[b],ball.x+.62,ball.y+side*.58,'hedge');
     }else if(m.contactAge<.55){
       aim(p[a],p[screener].x-.48,p[screener].y-side*.72,'guard',.42);
@@ -250,7 +255,7 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
   const h=m.help,b=p[h.helper];
   w.helpTarget=h.helper;
   const y=ball.y<C?1:-1;
-  aim(b,ball.x+(trap?-.35:.76),ball.y+y*(trap?.77:.72),trap?'trap':'rotate');
+  aim(b,ball.x+(trap?-.35:.76),ball.y+y*(trap?.77:.72),trap?'trap':'rotate',h.pace??1);
   if(distance(b,ball)<1.55&&(!trap||distance(p[primary],ball)<1.65)){
     w.helper=h.helper;
     if(!h.reported){
@@ -360,7 +365,9 @@ function nudge(a,nx,ny,push){
 /** One synchronous 100 ms step. Indices in returned events always refer to
  * world.players; world.map alone uses five local defender slots. */
 export function movePlayers(world,cards){
-  const w=world,events=[],off=w.team*5,def=5-off,dir=w.dir;
+  const w=world,events=[],off=w.team*5,def=5-off;
+  const reverse=w.phase==='freeThrow'&&w.ft?.team===1-w.team;
+  const dir=reverse?-w.dir:w.dir;
   const attack=[off,off+1,off+2,off+3,off+4],defense=[def,def+1,def+2,def+3,def+4];
   const p=w.players.map((a,i)=>({id:a.id,slot:i%5,x:toX(a.x,dir),y:a.y,
     vx:a.vx*dir,vy:a.vy,energy:(a.energy+(w.form?.[i]??a.energy))/2,card:cards[i]}));
@@ -376,13 +383,23 @@ export function movePlayers(world,cards){
   if(w.phase==='dead'){
     for(const a of p)aim(a,a.x,a.y,'idle',0);
   }else if(w.phase==='freeThrow'){
-    freeThrows(p,attack,defense,attack.includes(owner)?owner:w.handler);
+    freeThrows(p,reverse?defense:attack,reverse?attack:defense,w.handler);
+  }else if(w.phase==='shoot'&&owner<0){
+    // Players can anticipate a carom at the rim, never its future location.
+    reboundTargets(w,p,attack,defense,cards,rim);
+    aim(p[w.handler],p[w.handler].x,p[w.handler].y,'shoot',0);
   }else if(w.phase==='rebound'){
     reboundTargets(w,p,attack,defense,cards,target);
   }else{
     offense(w,m,p,attack,cards,owner,target,events);
     checkScreen(w,m,p,off,def,events);
     defenseTargets(w,m,p,attack,defense,cards,owner,events);
+    // Players must actually step clear of the lane. Traffic can delay them.
+    for(const [i,n] of (w.paint??[]).entries())if(n>=19&&i!==owner){
+      const a=p[i],sign=a.y<C?-1:1;
+      if(a.x-22.86<2.44-Math.abs(a.y-C))aim(a,22.34,a.y,'clear');
+      else aim(a,a.x,C+sign*2.97,'clear');
+    }
   }
   integrate(p);
   for(const [i,a] of p.entries()){

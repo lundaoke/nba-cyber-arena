@@ -10,7 +10,8 @@ export function passingWindow(w,cards,receiver,size){
  const length=distance(p[i],p[receiver]),tight=path.clearance<.70;
  const window=tight?'tight':path.clearance>1.5&&target.gap>1.4?'clear':'normal';
  const role=w.plans[t].playerTactics?.[p[receiver].id]?.role;
- const route=passRoute(target.k,w.action,receiver===w.partner,role,w.helper>=0);
+ const closeExchange=w.action==='handoff'&&receiver===w.partner&&length<=1.9;
+ const route=closeExchange?'手递手':passRoute(target.k,w.action==='handoff'?'offball':w.action,receiver===w.partner,role,w.helper>=0);
  const baseline=passLoss(route,cards[i],cards[path.defender<0?target.j:path.defender],{
    contest:target.contest,response:w.defense,space:clamp(target.spacing,0,5),energy:w.form[i],
    forced:w.shotClock<2,escape:w.helper>=0,released:target.gap>2

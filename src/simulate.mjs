@@ -1,18 +1,28 @@
 import { createEngine, MODEL_VERSION } from './engine.mjs';
 import { valuesByPlayer } from './energy.mjs';
 import { publicView, validatePlan, ruleCoach } from './coach.mjs';
+export function normalizeSimulation(value='classic'){
+ if(value!=='classic'&&value!=='spatial')throw Error('Invalid simulation mode');
+ return value;
+}
 /** Public orchestration: independent agents receive identical checkpoint time, private team perspective. */
 export async function playGame(options){
  return (await advanceGame(options)).result;
 }
 /** Resume only from a server-owned snapshot. A playback boundary by itself never
  * calls a coach, takes a timeout, or consumes a random number. */
-export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCoach('balanced')],keepHistory=true,rules,initialEnergyByPlayer},
+export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCoach('balanced')],keepHistory=true,rules,initialEnergyByPlayer,simulation,onSpatialFrame},
  snapshot=null,{interactive=false,changed=false,finishPeriod=false,onFrame}={}){
  if(teams.length!==2||teams.some(t=>t.length<5)||new Set(teams.flat().map(p=>p.n)).size!==teams.flat().length)throw Error('Invalid game rosters');
  if(!Number.isInteger(seed)||seed<1||seed>0xffffffff)throw Error('Seed must be uint32 nonzero');
  if(!Array.isArray(coaches)||coaches.length!==2||coaches.some(c=>typeof c!=='function'))throw Error('Two independent coach functions required');
- const G=createEngine(teams,rules),s=snapshot?.s??G.start(G.make(seed,initialEnergyByPlayer));
+ const mode=normalizeSimulation(simulation===undefined&&snapshot?.s?.spatial?'spatial':simulation);
+ if(snapshot&&!!snapshot.s.spatial!==(mode==='spatial'))throw Error('Simulation and snapshot differ');
+ const G=createEngine(teams,rules,{simulation:mode}),s=snapshot?.s??G.start(G.make(seed,initialEnergyByPlayer));
+ if(snapshot&&mode==='spatial'){
+   if(s.initialSeed!==seed)throw Error('Spatial snapshot seed mismatch');
+   G.validate(s);
+ }
  let {plans,actions=[],quarters=[],steps=0,lastTimeout=[null,null],before=[0,0],midDone=false,pending='opening'}=snapshot??{};
  const offset=s.history.length,startStep=steps;
  async function choose(reason){
@@ -27,7 +37,8 @@ export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCo
  do {
   const mid=s.q<=4?360:150;
   while(s.clock>0){
-   G.play(s,plans);
+   if(mode==='spatial')G.play(s,plans,true,onSpatialFrame,keepHistory||interactive);
+   else G.play(s,plans);
    onFrame?.(s);
    if(++steps>3000)throw Error('Simulation exceeded possession limit');
    for(let t=0;t<2;t++){let p=plans[t];const last=lastTimeout[t];
@@ -49,7 +60,7 @@ export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCo
   await choose('period-break');
  }while(true);
  function checkpoint(){return {offset,snapshot:{s,plans,actions,quarters,steps,lastTimeout,before,midDone,pending}}}
- return {offset,result:{version:MODEL_VERSION,rules:G.rules,seed,score:s.score,winner:s.score[0]>s.score[1]?0:1,quarters,
+ return {offset,result:{version:MODEL_VERSION,...(mode==='spatial'?{simulation:mode}:{}),rules:G.rules,seed,score:s.score,winner:s.score[0]>s.score[1]?0:1,quarters,
    initialEnergyByPlayer:s.initialEnergyByPlayer,finalEnergyByPlayer:valuesByPlayer(s.stats,s.energy),
    secondsByPlayer:valuesByPlayer(s.stats,s.seconds),
    possessions:s.poss,stats:s.stats,seconds:s.seconds,teamTurnovers:s.teamTo,timeouts:s.timeouts,
