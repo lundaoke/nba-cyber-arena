@@ -653,8 +653,8 @@ async function action(type,extra={},segment=false){
   if(playback){playback.paused=true;document.querySelector('[data-act=pause]').textContent='继续'}
  }finally{busy=false}
 }
-async function home(){
- stopPlayback();dialog.close();deferred=false;state=null;error(null);$('exp-heart-series').hidden=true;$('exp-heart-series').replaceChildren();$('exp-run').hidden=true;$('exp-home').hidden=false;dockActions('home');
+async function home({initial=false}={}){
+ stopPlayback();if(!initial)dialog.close();deferred=false;state=null;error(null);$('exp-heart-series').hidden=true;$('exp-heart-series').replaceChildren();$('exp-run').hidden=true;$('exp-home').hidden=false;dockActions('home');
  $('template-picker').open=false;$('core-template').value='';corePreview();$('exp-saves').innerHTML='<small>正在读取存档…</small>';
  try{
   const {runs,unreadable,templates,poolOptions,challenges:availableChallenges}=await api('/api/expeditions');
@@ -737,4 +737,4 @@ try{
  const c=await api('/api/catalog');catalog=new Map(c.players.map(p=>[p.id,p]));
  byCanonical=new Map(c.players.filter(p=>p.canonicalId).map(p=>[p.canonicalId,p]));
 }catch(e){error(e)}
-await home();
+await home({initial:true});
