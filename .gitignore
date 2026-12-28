@@ -16,3 +16,10 @@ data-local/
 mobile/www/
 mobile/.cache/
 mobile/.work/
+
+# Android signing material is never part of the source tree
+*.keystore
+*.jks
+*.p12
+*.pfx
+key.properties

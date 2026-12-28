@@ -6,6 +6,13 @@ def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+def publishedVersion = providers.gradleProperty('releaseVersion').getOrElse(
+    new groovy.json.JsonSlurper().parse(rootProject.file('../../package.json')).version as String)
+def parts = publishedVersion =~ /^(0|[1-9]\d{0,2})\.(0|[1-9]\d?)\.(0|[1-9]\d{0,2})(?:-r([1-9]\d?))?$/
+if (!parts.matches()) throw new GradleException('Use X.Y.Z or X.Y.Z-rN for releaseVersion')
+def numericVersion = 10000000L * parts.group(1).toLong() + 100000 * parts.group(2).toInteger() +
+    100 * parts.group(3).toInteger() + (parts.group(4) ?: '0').toInteger()
+if (numericVersion < 1 || numericVersion > 2100000000) throw new GradleException('Unsupported versionCode')
 
 android {
     namespace = "com.lundaoke.cyberarena"
@@ -13,8 +20,8 @@ android {
     defaultConfig {
         applicationId "com.lundaoke.cyberarena"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 3
-        versionName "0.3.9-r3"
+        versionCode numericVersion.intValue()
+        versionName publishedVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -24,6 +31,7 @@ android {
     }
     buildTypes {
         release {
+            applicationIdSuffix ".release"
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
