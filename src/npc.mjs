@@ -128,7 +128,8 @@ export function npcCoach(difficulty='normal',style='balanced'){
       if(options[0][1]>4)emphasis=options[0][0];
     }else if(spacing>86)emphasis='perimeter';else if(inside>89)emphasis='rim';
     const opponentShooting=avg(opponents.map(p=>vector(p,'r',2)));
-    let defense=hard?(opponentShooting>88&&ownPerim>=84?'switch':ownRim>=85?'drop':ownPerim>=82?'stay':'help'):'stay';
+    const dangerousShooters=opponents.filter(p=>vector(p,'r',2)>=86).length;
+    let defense=hard&&ownRim>=85&&opponentShooting<83&&dangerousShooters<=2?'drop':'stay';
     const instructions={};
     if(canCallPlays(ball[0])){
       const playbook=emphasis==='post'?['roll','post','offball']:
@@ -141,13 +142,15 @@ export function npcCoach(difficulty='normal',style='balanced'){
       const creator=ranked(opponents,p=>stat(p,'handle')+stat(p,'pass'))[0];
       const talentedPasser=opponents.some(p=>id(p)===leader?.n&&canCallPlays(p));
       // Commit help against a concentrated scoring threat, with a higher bar for a playmaker.
-      if(leader&&leader.pts>=10&&leader.pts>=view.score[1-view.side]*(talentedPasser?.43:.32)){
+      const target=opponents.find(p=>id(p)===leader?.n);
+      // Protect the late clock first. Double only when its open-man cost is tolerable.
+      if(closing&&trailing>=7&&view.clock<100)defense='press';
+      else if(leader&&target&&!talentedPasser&&stat(target,'pass')<83&&dangerousShooters<=2&&leader.pts>=10&&leader.pts>=view.score[1-view.side]*.36){
         defense='double';instructions.doubleTarget=leader.n;
-      }else if(closing&&trailing>=7&&view.clock<100)defense='press';
-      else if(opponentShooting<77)defense='zone23';
-      else if(vector(creator,'r',2)<77)defense='under';
-      else if(lineup.every(p=>vector(p,'d',0)>=78))defense='switchAll';
-      else if(vector(creator,'r',2)>=92&&stat(creator,'pass')<90)defense='hedge';
+      }else if(opponentShooting<77&&dangerousShooters<=1&&ownRim>=82)defense='zone23';
+      else if(vector(creator,'r',2)<75&&dangerousShooters<=1)defense='under';
+      else if(dangerousShooters>=3&&lineup.every(p=>vector(p,'d',0)>=82))defense='switchAll';
+      else if(vector(creator,'r',2)>=92&&stat(creator,'pass')<83&&dangerousShooters<=2)defense='hedge';
     }
     return {...instructions,lineup:lineup.map(id),pace:trailing>=10?1:closing&&trailing<=-8?-1:0,emphasis,defense,
       crash:hard?(avg(lineup.map(p=>stat(p,'reb')))>83?'crash':opponentShooting>87?'retreat':'balanced'):'balanced',
