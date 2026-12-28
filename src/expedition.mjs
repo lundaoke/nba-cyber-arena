@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { MODEL_VERSION } from './engine.mjs';
 import { advanceGame, playGame, summarize } from './simulate.mjs';
 import { npcCoach } from './npc.mjs';
-import { canCallPlays } from './playbook.mjs';
+import { canCallPlays, courtBrain } from './playbook.mjs';
 import { normalizeRules } from './officiating.mjs';
 import { database } from './data.mjs';
 import { gameMvp,campaignMvp,openingEnergy } from './mode-awards.mjs';
@@ -31,7 +31,7 @@ function seatYear(season){const match=String(season).match(/^([0-9]{4})/);return
 function year(p){return p.yearEnd||seatYear(p.season)}
 function publicCard(p){
  const skills=p.r&&p.d?{rim:p.r[0],mid:p.r[1],three:p.r[2],post:p.r[3],pass:p.pass,reb:p.reb,perimeter:p.d[0],rimDefense:p.d[2]}:null;
- return {id:p.n,canonicalId:identity(p),name:p.cn||p.fullName||p.n,fullName:p.fullName||p.n,season:p.season,positions:p.pos,role:p.profile?.role||p.role||'',valueScore:p.valueScore??.5,skills,handle:p.handle,playmaker:canCallPlays(p),ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,mirrorRole:p.mirrorRole??null,portraitId:p.portraitId??null}
+ return {id:p.n,canonicalId:identity(p),name:p.cn||p.fullName||p.n,fullName:p.fullName||p.n,season:p.season,positions:p.pos,role:p.profile?.role||p.role||'',valueScore:p.valueScore??.5,skills,handle:p.handle,playmaker:canCallPlays(p),courtBrain:courtBrain(p),ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,mirrorRole:p.mirrorRole??null,portraitId:p.portraitId??null}
 }
 function validatePlayers(array,easter=false){
  const guest=array.filter(p=>p.n==='favor-lebron-michael-curry').length;
@@ -528,19 +528,20 @@ function liveView(live){
  if(!live)return null;
  const names=Object.fromEntries(live.match.teams.flat().map(p=>[p.n,p.cn||p.n]));
  const playmakers=live.match.teams.flat().filter(canCallPlays).map(p=>p.n);
+ const courtBrains=Object.fromEntries(live.match.teams.flat().map(p=>[p.n,courtBrain(p)]));
  if(live.intermission)return {intermission:live.snapshot.quarters,finished:false,frames:[],names,
-  playmakers,lineup:live.snapshot.s.lastLineups,status:live.timeline?.at(-1)??playerStatus(live.snapshot.s)};
+  playmakers,courtBrains,lineup:live.snapshot.s.lastLineups,status:live.timeline?.at(-1)??playerStatus(live.snapshot.s)};
  const history=live.snapshot?.s.history??live.result.history;
  // Keep engine state and random rolls server-side. Resume replays just this segment.
  const frames=history.slice(live.offset).map(({q,start,clock,team,score,before,lineup,event,events})=>({
   q,start,clock,team,score,before,lineup,event,
-  events:events?.map(({event,p,handler,team,subtype,type,made,block,points,reason,steal})=>({event,p,handler,team,subtype,type,made,block,points,reason,steal}))
+  events:events?.map(({event,p,handler,team,subtype,type,made,block,points,reason,steal,tactic,playCaller,playCallerLevel,playReason})=>({event,p,handler,team,subtype,type,made,block,points,reason,steal,tactic,playCaller,playCallerLevel,playReason}))
  }));
- return {frames,finished:!!live.result,names,playmakers,timeline:live.timeline};
+ return {frames,finished:!!live.result,names,playmakers,courtBrains,timeline:live.timeline};
 }
 function reviewView(s){
  const {teams,result:{quarters,stats,seconds}}=s.matches.at(-1);
- return {next:s.reviewNext,quarters,stats,seconds,teams:teams.map(team=>team.map(({id,name,playmaker})=>({id,name,playmaker})))};
+ return {next:s.reviewNext,quarters,stats,seconds,teams:teams.map(team=>team.map(({id,name,playmaker,courtBrain})=>({id,name,playmaker,courtBrain})))};
 }
 function coachReport(s,result,teams){
  const plans=(result.decisions??[]).map(d=>d.plans?.[0]).filter(Boolean),name=id=>teams[0].find(p=>p.n===id)?.cn??id;

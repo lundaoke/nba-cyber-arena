@@ -278,7 +278,7 @@ test('saved live segments equal uninterrupted play, no future score exposed, man
  let s=await act(start,'liveStart'),count=0;
  const view=expeditionView(s);
  assert.equal(view.matches.length,0);assert.ok(view.live.frames.length>0);
- assert.deepEqual(Object.keys(view.live).sort(),['finished','frames','names','playmakers','timeline']);
+ assert.deepEqual(Object.keys(view.live).sort(),['courtBrains','finished','frames','names','playmakers','timeline']);
  assert.equal(view.live.timeline.length,view.live.frames.length+1);
  for(const [i,frame] of view.live.frames.entries()){
   assert.deepEqual(view.live.timeline[i+1].map(team=>team.reduce((sum,p)=>sum+p.pts,0)),frame.score);
@@ -389,11 +389,12 @@ test('streak boost is frozen before tip, capped, resets on defeat and never edit
 });
 test('playmaker is informational and a team with no eligible caller can still play',async()=>{
  const s=await draft(45);
- assert.ok(expeditionView(s).roster.every(p=>!p.playmaker));
+ for(const id of s.roster)Object.assign(s.pool[id],{pass:70,handle:70});
+ assert.ok(expeditionView(s).roster.every(p=>!p.playmaker&&p.courtBrain.id==='executor'));
  const live=await act(s,'liveStart');
  assert.equal(live.phase,'live');
  const marked=expeditionView(await draft(42)).roster.find(p=>p.playmaker);
- assert.ok(marked.skills.pass>=94&&marked.skills.pass*.7+marked.handle*.3>=91);
+ assert.ok(marked.courtBrain.maxPlays>=2);
 });
 test('core templates choose one starter, draft four other slots and keep legal boss rosters',async()=>{
  const initial=createExpedition({seed:42});

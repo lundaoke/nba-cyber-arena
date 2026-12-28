@@ -54,7 +54,7 @@ function projectEvent(e){
  const out=scalarFields(e,['event','team','p','def','victim','reason','bonus','retain','pf','qf','handler','contest','type','subtype',
   'tactic','response','expectedOpportunity','actualMatchup','reads','prob','blockP','roll','made','foul','trans','block','points','assist','steal',
   'passRoute','passRisk','receiver','entryHandler','entryRoute','entryRisk','helper','leftOpen','doubleTarget','expectedReturn','switchFrom','switchTo',
-  'playCaller','playReason','screener','screenWon','passWindow','reception','entryWindow','entryReception',
+  'playCaller','playCallerLevel','playReason','screener','screenWon','passWindow','reception','entryWindow','entryReception',
   'trapDef','nominalDef','rotationAttempt','recovery','rotator','blocker','crash','lastFT','three','shotForm','defenderForm']);
  if(e.initiation==='noCall'||e.initiation==='offensive')out.initiation=e.initiation;
  if(strings(e.trace))out.trace=strings(e.trace);

@@ -1,5 +1,5 @@
 import {eligibleIndices} from './engine.mjs';
-import {canCallPlays} from './playbook.mjs';
+import {canCallPlays,courtBrain,validPlaybook,authorizedBook} from './playbook.mjs';
 /** Coach interface. A coach sees public game facts, never the RNG state. */
 const setPlays=['roll','pop','handoff','offball','post','isolation'];
 const tactics = {
@@ -13,6 +13,7 @@ export function publicView(state, teams, side, reason) {
     momentum:state.momentum, runs:state.run, timeoutsUsed:state.timeouts,
     eligibleOwnNames:eligibleIndices(state.stats[side]).map(i=>teams[side][i].n),ownRoster:teams[side], opponentRoster:teams[1-side],
     playmakers:teams[side].filter(canCallPlays).map(p=>p.n),
+    courtBrains:Object.fromEntries(teams[side].map(p=>[p.n,courtBrain(p)])),
     ownStats:state.stats[side], opponentStats:state.stats[1-side],
     ownEnergy:state.energy[side], opponentEnergy:state.energy[1-side],
     ownSeconds:state.seconds[side], opponentSeconds:state.seconds[1-side],
@@ -48,8 +49,8 @@ export function validatePlan(plan, view) {
       if(Object.hasOwn(z,'playbook')){
         const book=z.playbook;
         if(!canCallPlays(view.ownRoster[roster.indexOf(id)]))throw Error('Only a playmaker may use a playbook');
-        if(!Array.isArray(book)||book.length<2||book.length>4||new Set(book).size!==book.length||
-           !Array.from(book).every(play=>setPlays.includes(play)))throw Error('Invalid playbook: choose 2–4 distinct set plays');
+        if(!validPlaybook(view.ownRoster[roster.indexOf(id)],book))
+          throw Error('Invalid playbook: choose 2–'+courtBrain(view.ownRoster[roster.indexOf(id)]).maxPlays+' distinct set plays for this level');
       }
     }
   }
@@ -83,7 +84,7 @@ export function ruleCoach(style='balanced') {
   const plan={lineup:wanted,pace:trailing>=12?1:0,emphasis,defense:style==='post'?'help':'stay',crash:'balanced',
     handler:ball[0].n,secondary:ball[1].n,matchups:{},timeoutRun:8,timeoutDeficit:12,timeoutCooldown:150,
     lateFoul:quarter>=4&&trailing>0&&trailing<=6,reason:'rule-based rotation and tactical preference'};
-  if(canCallPlays(ball[0]))plan.playerTactics={[ball[0].n]:{role:'organize',usage:'normal',playbook:['roll','pop','offball']}};
+  if(canCallPlays(ball[0]))plan.playerTactics={[ball[0].n]:{role:'organize',usage:'normal',playbook:authorizedBook(ball[0],['roll','pop','offball'])}};
   return plan;
  };
 }

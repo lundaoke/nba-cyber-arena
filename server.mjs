@@ -12,7 +12,7 @@ import { generateCustomPlayer, publicCustomPlayer, rollCustomTalent, loadCustomP
 import { SKILLS, abilityLevel } from './web/scouting.js';
 import { createHistoryStore } from './src/history-store.mjs';
 import { npcCoach, npcPick } from './src/npc.mjs';
-import { canCallPlays } from './src/playbook.mjs';
+import { canCallPlays, courtBrain } from './src/playbook.mjs';
 import { createExpeditionStore } from './src/expedition-store.mjs';
 import { historicalCatalog,historicalDuelRosters } from './src/expedition.mjs';
 import { gameMvp,campaignMvp,openingEnergy } from './src/mode-awards.mjs';
@@ -46,8 +46,8 @@ function modelConfig() {
  return Array.isArray(parsed.seats)?Object.fromEntries(parsed.seats.map((x,i)=>[x.profile??'model-'+(i+1),x])):parsed.models??parsed;
 }
 function catalogItem(p) {
- if(p.custom)return {...publicCustomPlayer(p,{includeValueScore:true}),playmaker:canCallPlays(p),countryEligible:countryEligibility(p)};
- return {id:p.n,n:p.n,playmaker:canCallPlays(p),cn:p.cn,fullName:p.fullName??p.n,season:p.season,ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,countryEligible:countryEligibility(p),role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,abilityLevels:Object.fromEntries(SKILLS.map(x=>[x.id,abilityLevel(x.get(p)).id]))};
+ if(p.custom)return {...publicCustomPlayer(p,{includeValueScore:true}),playmaker:canCallPlays(p),courtBrain:courtBrain(p),countryEligible:countryEligibility(p)};
+ return {id:p.n,n:p.n,playmaker:canCallPlays(p),courtBrain:courtBrain(p),cn:p.cn,fullName:p.fullName??p.n,season:p.season,ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,countryEligible:countryEligibility(p),role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,abilityLevels:Object.fromEntries(SKILLS.map(x=>[x.id,abilityLevel(x.get(p)).id]))};
 }
 function publicDraft(d){return {...d,available:d.available.map(catalogItem),remainingPool:d.remainingPool?.map(catalogItem)??[]};}
 function humanCoachView(v){return {...v,ownRoster:v.ownRoster.map(catalogItem),opponentRoster:v.opponentRoster.map(catalogItem)};}

@@ -14,7 +14,7 @@ function setup(){
   return {teams,G,P,s,active,map};
 }
 
-test('permission changes at 94, perception and choice remain continuous without a book',()=>{
+test('permission changes by level, perception and choice remain continuous without a book',()=>{
   const {G,teams,P,active,map}=setup(),a=teams[0][0];
   P[0].playFocus='roll';
   P[1].defense='double';P[1].doubleTarget=a.n;
@@ -29,8 +29,10 @@ test('permission changes at 94, perception and choice remain continuous without 
     }
     return counts;
   }
-  const ordinary=sample(70),below=sample(93.99);
+  const ordinary=sample(70);
   assert.equal(canCallPlays(a),false);
+  const below=sample(93.99);
+  assert.equal(canCallPlays(a),true);
   const above=sample(94);
   assert.equal(canCallPlays(a),true);
   assert.ok(ordinary.open>0&&above.passed>ordinary.passed);

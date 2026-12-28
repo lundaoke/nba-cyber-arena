@@ -44,7 +44,7 @@ function button(text,action,attrs=''){
 }
 const swappable=mode=>['draft','postPick','recruit'].includes(mode);
 function badges(p){
- return (p.playmaker?'<span class="brain" title="传球 ≥ 94，传球 × 70% + 控球 × 30% ≥ 91">球场大脑</span>':'')+
+ return (p.courtBrain?'<span class="brain" title="'+esc(p.courtBrain.description)+'">'+esc(p.courtBrain.label)+'</span>':p.playmaker?'<span class="brain">球场大脑</span>':'')+
   (p.temporary?'<span class="temporary">临时</span>':'');
 }
 function positionMix(outgoing=null,incoming=null){
@@ -225,7 +225,7 @@ function liveRoster(){
   function row(p){
    const pos=on(p),role=p.ejected?'驱逐':p.pf>=6&&pos<0?'犯满':pos>=0?(pos+1)+' · '+positions[pos]:'替补';
    const energy='<span class="energy '+(p.energy<40?'low':'')+'"><meter min="0" max="100" value="'+p.energy+'"></meter>'+p.energy+'%</span>';
-   return [esc(live.names[p.id]??p.id)+'<small>'+role+(live.playmakers.includes(p.id)?' · 大脑':'')+(state.autoBench.includes(p.id)&&t===0?' · 临时':'')+'</small>',energy,p.pf>=5?'<b class="danger">'+p.pf+'</b>':p.pf,p.pts,p.reb,p.ast,elapsed(p.seconds),p.fgm+'/'+p.fga,p.stl,p.blk,p.to];
+   return [esc(live.names[p.id]??p.id)+'<small>'+role+(live.courtBrains?.[p.id]?' · '+esc(live.courtBrains[p.id].label):live.playmakers.includes(p.id)?' · 大脑':'')+(state.autoBench.includes(p.id)&&t===0?' · 临时':'')+'</small>',energy,p.pf>=5?'<b class="danger">'+p.pf+'</b>':p.pf,p.pts,p.reb,p.ast,elapsed(p.seconds),p.fgm+'/'+p.fga,p.stl,p.blk,p.to];
   }
   const section=(title,players)=>players.length?'<h4>'+title+'</h4>'+statTable(['球员','体力','犯规','分','板','助','时间','投篮','断','帽','失误'],players.map(row)):'';
   return [t?'对方':'我方',section('场上五人',team.filter(p=>on(p)>=0).sort((a,b)=>on(a)-on(b)))+
@@ -240,7 +240,7 @@ function boxScore(m){
   ['篮板',p=>p.rebounds],['助攻',p=>p.ast],['抢断',p=>p.stl],['盖帽',p=>p.blk],['失误',p=>p.to],['犯规',p=>p.pf]];
  const totals='<div class="team-totals">'+metrics.map(([title,value])=>'<div><b>'+value(m.teamStats[0])+'</b><span>'+title+'</span><b>'+value(m.teamStats[1])+'</b></div>').join('')+'</div>';
  const teams=m.stats.map((team,t)=>{
-  const names=new Map(m.teams[t].map(p=>[p.id,p.name+(p.playmaker?' · 大脑':'')]));
+  const names=new Map(m.teams[t].map(p=>[p.id,p.name+(p.courtBrain?' · '+p.courtBrain.label:p.playmaker?' · 大脑':'')]));
   const rows=team.map((p,i)=>[esc(names.get(p.n)??p.n),p.pts,p.orb+p.drb,p.ast,elapsed(m.seconds[t][i]),p.fgm+'/'+p.fga,p.tpm+'/'+p.tpa,p.ftm+'/'+p.fta,p.stl,p.blk,p.to,p.pf,p.pm>0?'+'+p.pm:p.pm]).sort((a,b)=>b[1]-a[1]);
   return [labels[t],statTable(['球员','分','板','助','时间','投篮','三分','罚球','断','帽','失误','犯规','+/-'],rows)];
  });

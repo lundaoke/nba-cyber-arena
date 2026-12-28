@@ -1,7 +1,7 @@
 import {eligibleIndices} from './engine.mjs';
 import { getDraftView } from './draft.mjs';
 import { ruleCoach } from './coach.mjs';
-import { canCallPlays } from './playbook.mjs';
+import { canCallPlays, authorizedBook } from './playbook.mjs';
 
 const id=p=>p.n??p.id;
 const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
@@ -134,13 +134,13 @@ export function npcCoach(difficulty='normal',style='balanced'){
     if(canCallPlays(ball[0])){
       const playbook=emphasis==='post'?['roll','post','offball']:
         emphasis==='perimeter'?['pop','handoff','offball']:['roll','pop','offball'];
-      instructions.playerTactics={[id(ball[0])]:{role:'organize',usage:'normal',playbook}};
+      instructions.playerTactics={[id(ball[0])]:{role:'organize',usage:'normal',playbook:authorizedBook(ball[0],playbook)}};
     }
     if(hard){
       const stats=view.opponentStats.filter(row=>opponents.some(p=>id(p)===row.n));
       const leader=ranked(stats,row=>row.pts)[0];
       const creator=ranked(opponents,p=>stat(p,'handle')+stat(p,'pass'))[0];
-      const talentedPasser=opponents.some(p=>id(p)===leader?.n&&canCallPlays(p));
+      const talentedPasser=opponents.some(p=>id(p)===leader?.n&&stat(p,'pass')>=83);
       // Commit help against a concentrated scoring threat, with a higher bar for a playmaker.
       const target=opponents.find(p=>id(p)===leader?.n);
       // Protect the late clock first. Double only when its open-man cost is tolerable.

@@ -112,6 +112,8 @@ test('a double on the catch can trigger a second pass or a contested shot, with 
 test('only authorized organizers call from their own menu and react to the coverage',()=>{
   const {teams,plans,read}=setup();
   const id=teams[0][0].n;
+  Object.assign(teams[0][0],{pass:99,handle:99});
+  Object.assign(teams[0][1],{pass:70,handle:70});
   const book=['roll','pop','post','offball'];
   plans[0].playFocus='isolation';plans[0].playerTactics={[id]:{playbook:book}};
   assert.ok(canCallPlays(database.players['John Stockton']));

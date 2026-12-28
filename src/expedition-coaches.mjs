@@ -1,6 +1,6 @@
 /** Campaign-only historical coaching archetypes. These are game interpretations, not measured abilities. */
 import { validatePlan } from './coach.mjs';
-import { canCallPlays } from './playbook.mjs';
+import { canCallPlays, authorizedBook } from './playbook.mjs';
 const row=(id,name,en,tag,offense,focus,defense,pace,crash,rotation,fit,description,easter=false)=>Object.freeze({id,name,en,tag,offense,focus,defense,pace,crash,rotation,fit,description,easter});
 export const COACH_POOL=Object.freeze([
  row('auerbach','里德·奥尔巴赫','Red Auerbach','快攻王朝','balanced','roll','help',1,'crash','standard','defense','防守篮板发动反击，信任整体实力'),
@@ -120,7 +120,7 @@ export function createExpeditionCoach(id,directive='trust',openingStar=null){
   const defense=defenseFor(view,c,directive,line);
   const tactics={};
   const organizer=ball[0];
-  if(canCallPlays(organizer))tactics[organizer.n]={role:'organize',usage:'normal',playbook:fallbackBook[playFocus]};
+  if(canCallPlays(organizer))tactics[organizer.n]={role:'organize',usage:'normal',playbook:authorizedBook(organizer,fallbackBook[playFocus])};
   if(directive==='three'){
    const shooters=line.filter(p=>!tactics[p.n]).sort((a,b)=>r(b,2)-r(a,2));
    for(const p of shooters.slice(0,2))tactics[p.n]={role:'spacer',usage:'normal'};

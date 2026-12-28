@@ -28,7 +28,7 @@
 
 教练战术记录显示进攻部署（可选的 `playFocus`）与防守方案，包括定向包夹的目标、无限换防、挡拆延误回位、挡拆绕下、2–3 联防或全场紧逼等。逐回合记录按实际发生的动作展示包夹人、被包夹者、漏出的球员、交换对位的两名防守人和传球路线。传球失误时还会显示原定接球人。可据此区分教练的布置与球员实际执行的动作。
 
-个人战术可附带由 2 至 4 种不同打法组成的战术库（`playerTactics[id].playbook`）。存档只保留由挡拆顺下、挡拆外弹、手递手、无球掩护、低位、单打组成的有效列表。事件若有战术发起人 `playCaller` 或选择理由 `playReason`，回放会一并展示。
+个人战术可附带由 2 至 4 种不同打法组成的战术库（`playerTactics[id].playbook`）。存档只保留由挡拆顺下、挡拆外弹、手递手、无球掩护、低位、单打组成的有效列表。事件若有战术发起人 `playCaller`、球场大脑等级 `playCallerLevel` 或选择理由 `playReason`，回放会一并展示。
 
 存档沿用 schema 1。计划中的 `doubleTarget` 和投篮、失误事件中的 `passRoute`、`receiver`、`helper`、`doubleTarget`、`leftOpen`、`switchFrom`、`switchTo` 均为可选字段。接球后遭包夹再分球时，回放先显示第一传的传球人 `entryHandler` 和路线 `entryRoute`，再显示被包夹者传给谁、最后一传是否成功。旧档可直接读取，缺少的字段不补算。
 

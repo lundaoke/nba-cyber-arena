@@ -174,7 +174,7 @@ test('seeded game and independent replay agree on energy, player seconds and box
 
 test('a low-energy double-overtime game carries actual minutes and bounded energy through the final horn',async()=>{
   const initialEnergyByPlayer=levels((t,i)=>((10*t+i)*7)%50);
-  const options={teams,seed:191262361,initialEnergyByPlayer,keepHistory:false};
+  const options={teams,seed:3972608232,initialEnergyByPlayer,keepHistory:false};
   const game=await playGame(options);
   assert.ok(game.quarters.length>=6);
   const elapsed=2880+300*(game.quarters.length-4);

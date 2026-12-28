@@ -34,4 +34,4 @@
 
 skills 展示篮下 rim、中投 mid、三分 three、低位 post、传球 pass、篮板 reb、外防 perimeter、护筐 rimDefense。对应 r 的四个分项、pass、reb、d[0] 和 d[2]。这些数值及价值分 TOP 15 标识均为游戏估计，不能作为真实统计或球员排名。名额按新征途创建时的基础球员库计算，历史分身不参与。
 
-handle 为控球，playmaker 为 canCallPlays 资格（传球 ≥ 94 且 0.7 × 传球 + 0.3 × 控球 ≥ 91）。球场大脑是提示标记，不是开赛限制。temporary 标记仍在队的自动补员，主位置配比以 positions[0] 为准，兼任仅用于推荐。
+handle 为控球，playmaker 为 canCallPlays 授权资格，courtBrain 为四级球场大脑的类别、说明与战术本容量。等级由传控推导，详见 MODEL.md；不是开赛限制。temporary 标记仍在队的自动补员，主位置配比以 positions[0] 为准，兼任仅用于推荐。

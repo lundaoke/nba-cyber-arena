@@ -187,7 +187,7 @@ function showGradeHelp(){
 function showPlayerScout(id){
  const p=players.get(id);if(!p)return;
  $('scout-dialog-title').textContent='球探资料';
- $('scout-dialog-body').innerHTML='<div class="scout-profile">'+playerLabel(id)+'<span class="value">'+escape(p.valueScore??'—')+'<small>价值分</small></span></div><p class="muted">'+escape(p.fullName??p.id)+' · '+escape(p.season)+' · '+escape(roleLabel(p))+' · '+escape(countriesText(p)||countryName(p.basketballCountry))+'（国籍） · '+escape(countryName(p.basketballCountry))+'（篮球归属）</p>'+(p.ratingNotice?'<p><b>赛季能力说明：</b>'+escape(p.ratingNotice)+(p.sourceSeason?' · 参考赛季 '+escape(p.sourceSeason):'')+'</p>':'')+(p.playmaker?'<p><b>球场大脑</b> · 可以配置 2–4 套个人战术，持球时根据对位临场选择。</p>':'')+'<div class="scout-full-skills">'+SKILLS.map(s=>skillBadge(p,s.id)).join('')+'</div>'+(p.profile?.strengths?'<p><b>技术特点：</b>'+escape(p.profile.strengths)+'</p>':'')+(p.profile?.weaknesses?'<p><b>战术局限：</b>'+escape(p.profile.weaknesses)+'</p>':'')+'<p class="muted">该专项等级为游戏模型估计；实际发挥取决于比赛情况。</p>';
+ $('scout-dialog-body').innerHTML='<div class="scout-profile">'+playerLabel(id)+'<span class="value">'+escape(p.valueScore??'—')+'<small>价值分</small></span></div><p class="muted">'+escape(p.fullName??p.id)+' · '+escape(p.season)+' · '+escape(roleLabel(p))+' · '+escape(countriesText(p)||countryName(p.basketballCountry))+'（国籍） · '+escape(countryName(p.basketballCountry))+'（篮球归属）</p>'+(p.ratingNotice?'<p><b>赛季能力说明：</b>'+escape(p.ratingNotice)+(p.sourceSeason?' · 参考赛季 '+escape(p.sourceSeason):'')+'</p>':'')+(p.courtBrain?'<p><b>球场大脑 · '+escape(p.courtBrain.label)+'</b> · '+escape(p.courtBrain.description)+'</p>':p.playmaker?'<p><b>球场大脑</b> · 可获授权临场选择战术。</p>':'')+'<div class="scout-full-skills">'+SKILLS.map(s=>skillBadge(p,s.id)).join('')+'</div>'+(p.profile?.strengths?'<p><b>技术特点：</b>'+escape(p.profile.strengths)+'</p>':'')+(p.profile?.weaknesses?'<p><b>战术局限：</b>'+escape(p.profile.weaknesses)+'</p>':'')+'<p class="muted">该专项等级为游戏模型估计；实际发挥取决于比赛情况。</p>';
  if(!$('scout-dialog').open)$('scout-dialog').showModal();
 }
 function renderRecommendations(d,available,enabled){
@@ -215,7 +215,7 @@ function renderPlayers(){
  $('scout-filter-status').textContent=inverted?'最低价值分不能高于最高价值分。':a.length===available.length?'当前为全部合法候选。':'符合当前筛选的合法球员 '+a.length+' 人；可点击重置筛选。';
  renderRecommendations(d,available,enabled);
  const spotlight=[...new Set([f.skill,'three','playmaking','perimeter','rimProtection','rebounding'].filter(Boolean))].slice(0,5);
- $('player-grid').innerHTML=a.length?a.map(p=>'<article class="player"><div class="card-top"><div class="avatar-name">'+avatarMarkup(p,p.id??p.n)+'<div><h4>'+escape(p.cn??p.id)+'</h4><div class="en">'+escape(p.fullName??p.id)+'</div></div></div><div class="value">'+escape(p.valueScore??'—')+'<small>价值分</small></div></div><div class="nickname">'+escape(nickname(p))+'</div><div class="details"><span>'+escape(p.season)+'</span><span title="'+attrs(p.birthCountry?'出生地：'+countryName(p.birthCountry):'国籍资格')+'">国籍：'+escape(countriesText(p)||countryName(p.basketballCountry))+'</span><span>归属：'+escape(countryName(p.basketballCountry))+'</span><span>'+escape((p.pos??[]).map(i=>positions[i]).join(' / '))+'</span><span class="scout-role-label">'+escape(roleLabel(p))+'</span>'+(p.playmaker?'<span class="tag">球场大脑</span>':'')+'</div><div class="statline scout-skills">'+spotlight.map(id=>skillBadge(p,id)).join('')+'</div><div class="player-actions"><button type="button" class="secondary" data-scout="'+attrs(p.id??p.n)+'">球探资料</button><button type="button" data-pick="'+attrs(p.id??p.n)+'" '+(enabled?'':'disabled')+'>'+(d.auction?'提名拍卖':'选择球员')+'</button></div></article>').join(''):'<p class="empty">'+(inverted?'价值分范围无效，请调整或重置筛选。':'没有符合筛选条件的合法球员，请扩大范围或重置筛选。')+'</p>';
+ $('player-grid').innerHTML=a.length?a.map(p=>'<article class="player"><div class="card-top"><div class="avatar-name">'+avatarMarkup(p,p.id??p.n)+'<div><h4>'+escape(p.cn??p.id)+'</h4><div class="en">'+escape(p.fullName??p.id)+'</div></div></div><div class="value">'+escape(p.valueScore??'—')+'<small>价值分</small></div></div><div class="nickname">'+escape(nickname(p))+'</div><div class="details"><span>'+escape(p.season)+'</span><span title="'+attrs(p.birthCountry?'出生地：'+countryName(p.birthCountry):'国籍资格')+'">国籍：'+escape(countriesText(p)||countryName(p.basketballCountry))+'</span><span>归属：'+escape(countryName(p.basketballCountry))+'</span><span>'+escape((p.pos??[]).map(i=>positions[i]).join(' / '))+'</span><span class="scout-role-label">'+escape(roleLabel(p))+'</span>'+(p.courtBrain?'<span class="tag" title="'+attrs(p.courtBrain.description)+'">'+escape(p.courtBrain.label)+'</span>':p.playmaker?'<span class="tag">球场大脑</span>':'')+'</div><div class="statline scout-skills">'+spotlight.map(id=>skillBadge(p,id)).join('')+'</div><div class="player-actions"><button type="button" class="secondary" data-scout="'+attrs(p.id??p.n)+'">球探资料</button><button type="button" data-pick="'+attrs(p.id??p.n)+'" '+(enabled?'':'disabled')+'>'+(d.auction?'提名拍卖':'选择球员')+'</button></div></article>').join(''):'<p class="empty">'+(inverted?'价值分范围无效，请调整或重置筛选。':'没有符合筛选条件的合法球员，请扩大范围或重置筛选。')+'</p>';
 }
 
 function leaderMarkup(p){return p?'<div class="score-leader">'+playerLabel(p.n)+'<span>'+escape(p.pts)+' 分</span></div>':'';}
@@ -250,7 +250,7 @@ function playSequence(e){
  const partner=trace[2]?.replace(/^参与者[:：]/,'');
  const setup=trace[3]?.replace(/^掩护\/切入[:：]/,'');
  const action=actionLabels[e.tactic]??trace[1];
- const call=e.playCaller?(e.playCaller===handler?'':name(e.playCaller)+' ')+'临场选择'+action+(e.playReason?'（'+e.playReason+'）':''):action;
+ const call=e.playCaller?(e.playCaller===handler?'':name(e.playCaller)+' ')+({organizer:'组织者 · ',master:'战术大师 · ',commander:'球场指挥官 · '}[e.playCallerLevel]??'')+'临场选择'+action+(e.playReason?'（'+e.playReason+'）':''):action;
  const parts=[handler?name(handler)+' 持球':trace[0],call];
  if(e.screener)parts.push(name(e.screener)+' 掩护'+(e.tactic==='offball'&&partner?'，'+name(partner)+' 跑位':''),setup);
  else if(e.tactic!=='isolation')parts.push(partner?'参与者 '+name(partner):'',setup);
@@ -358,10 +358,12 @@ function syncDefense(form){
 function playbookControls(view,plan){
  const plays=Object.entries(playFocusLabels).filter(([key])=>key!=='auto');
  return (view.playmakers??[]).map(id=>{
-  const book=plan.playerTactics?.[id]?.playbook??[];
+  const brain=view.courtBrains?.[id]??players.get(id)?.courtBrain;
+  const max=brain?.maxPlays??4;
+  const book=(plan.playerTactics?.[id]?.playbook??[]).slice(0,max);
   const options=plays.map(([key,label])=>'<label><input type="checkbox" name="playbook:'+attrs(id)+'" value="'+key+'" '+(book.includes(key)?'checked':'')+'>'+label+'</label>').join('');
-  return '<section class="coach-form" data-playbook="'+attrs(id)+'" hidden>'+
-   '<div class="inline"><strong>'+escape(name(id))+' · 球场大脑</strong><span class="muted" data-book-count aria-live="polite"></span>'+
+  return '<section class="coach-form" data-playbook="'+attrs(id)+'" data-book-max="'+max+'" hidden>'+
+   '<div class="inline"><strong>'+escape(name(id))+' · '+escape(brain?.label??'球场大脑')+'</strong><span class="muted" data-book-count aria-live="polite"></span>'+
    '<button type="button" class="secondary" data-clear-book>清空战术本</button></div>'+
    '<div class="lineup-list" role="group" aria-label="'+attrs(name(id))+'的战术本">'+options+'</div></section>';
  }).join('');
@@ -370,13 +372,13 @@ function syncPlaybooks(form){
  const active=new Set([...form.querySelectorAll('select[name="lineup"]')].map(el=>el.value));
  for(const group of form.querySelectorAll('[data-playbook]')){
   group.hidden=!active.has(group.dataset.playbook);
-  const options=[...group.querySelectorAll('input')],count=options.filter(el=>el.checked).length;
-  const warning=count===1?'请再选一套或清空战术本':'';
+  const options=[...group.querySelectorAll('input')],count=options.filter(el=>el.checked).length,max=Number(group.dataset.bookMax)||4;
+  const warning=count===1?'请再选一套或清空战术本':count>max?'超出该球员战术本上限':'';
   for(const el of options){
-   el.disabled=group.hidden||(!el.checked&&count>=4);
+   el.disabled=group.hidden||(!el.checked&&count>=max);
    el.setCustomValidity(el.checked&&!group.hidden?warning:'');
   }
-  const state=warning||(count===4?'已达上限，取消一项后可更换':count?'已授权临场选择':'执行教练战术');
+  const state=warning||(count===max?'已达上限，取消一项后可更换':count?'已授权临场选择':'执行教练战术');
   group.querySelector('[data-book-count]').textContent='已选 '+count+' 套 · '+state;
   group.querySelector('[data-clear-book]').disabled=count===0;
  }
@@ -393,10 +395,10 @@ function formPlan(s,req){
 function renderCoach(){const s=session,ids=s.pending.map(x=>x.id).join(',');if(ids===coachIds)return;coachIds=ids;
  const option=(v,l,selected)=>'<option value="'+attrs(v)+'" '+(v===selected?'selected':'')+'>'+escape(l)+'</option>';
  const choice=(k,label,options,selected)=>'<label>'+label+'<select name="'+k+'">'+options.map(([v,l])=>option(v,l,selected)).join('')+'</select></label>';
- $('coach-requests').innerHTML=s.pending.map(req=>{const v=req.view,p=formPlan(s,req);return '<section class="panel"><div class="panel-title"><h3>等待 '+escape(s.config.seats[req.team].name)+' 教练决策</h3><span class="tag">'+escape(v.reason)+' · Q'+v.quarter+' '+clock(v.clock)+'</span></div><form class="coach-form" data-request="'+req.id+'"><p class="muted">本场保留手动选择的教练战术、防守策略和球员个人安排。球场大脑可选 2–4 套战术，清空后执行教练安排。</p><div class="coach-grid">'+positions.map((pos,i)=>choice('lineup',pos,v.ownRoster.filter((pl,j)=>v.eligibleOwnNames?v.eligibleOwnNames.includes(pl.n):v.ownStats[j].pf<6&&!v.ownStats[j].ejected).map(pl=>{const j=v.ownRoster.indexOf(pl);return [pl.n,name(pl.n)+' | 体能 '+Math.round(v.ownEnergy[j])+' | '+v.ownStats[j].pts+'分 '+v.ownStats[j].pf+'犯'];}),p.lineup[i])).join('')+'</div><div class="coach-grid">'+choice('pace','进攻节奏',[['-1','缓慢'],['0','正常'],['1','快速']],String(p.pace))+choice('emphasis','进攻重点',Object.entries(emphasisLabels),p.emphasis)+
+ $('coach-requests').innerHTML=s.pending.map(req=>{const v=req.view,p=formPlan(s,req);return '<section class="panel"><div class="panel-title"><h3>等待 '+escape(s.config.seats[req.team].name)+' 教练决策</h3><span class="tag">'+escape(v.reason)+' · Q'+v.quarter+' '+clock(v.clock)+'</span></div><form class="coach-form" data-request="'+req.id+'"><p class="muted">本场保留手动选择的教练战术、防守策略和球员个人安排。球场大脑按等级可选 2、3 或 4 套战术，清空后执行教练安排。</p><div class="coach-grid">'+positions.map((pos,i)=>choice('lineup',pos,v.ownRoster.filter((pl,j)=>v.eligibleOwnNames?v.eligibleOwnNames.includes(pl.n):v.ownStats[j].pf<6&&!v.ownStats[j].ejected).map(pl=>{const j=v.ownRoster.indexOf(pl);return [pl.n,name(pl.n)+' | 体能 '+Math.round(v.ownEnergy[j])+' | '+v.ownStats[j].pts+'分 '+v.ownStats[j].pf+'犯'];}),p.lineup[i])).join('')+'</div><div class="coach-grid">'+choice('pace','进攻节奏',[['-1','缓慢'],['0','正常'],['1','快速']],String(p.pace))+choice('emphasis','进攻重点',Object.entries(emphasisLabels),p.emphasis)+
  choice('playFocus','教练战术',Object.entries(playFocusLabels),p.playFocus??'auto')+
  choice('defense','防守策略',Object.entries(defenseLabels),p.defense)+
- choice('doubleTarget','包夹目标',[['','请选择对方球员'],...v.opponentRoster.map(x=>[x.n,name(x.n)])],p.doubleTarget??'')+choice('crash','篮板策略',[['balanced','均衡'],['crash','冲抢'],['retreat','退防']],p.crash)+choice('handler','主控球员',[['','自动'],...v.ownRoster.map(pl=>[pl.n,name(pl.n)])],p.handler??'')+choice('secondary','第二控球员',[['','自动'],...v.ownRoster.map(pl=>[pl.n,name(pl.n)])],p.secondary??'')+'<label>连失分暂停阈值<input name="timeoutRun" type="number" value="'+(p.timeoutRun??8)+'" min="0" max="30"></label><label>落后分数暂停阈值<input name="timeoutDeficit" type="number" value="'+(p.timeoutDeficit??12)+'" min="0" max="50"></label><label>暂停最短间隔（秒）<input name="timeoutCooldown" type="number" value="'+(p.timeoutCooldown??150)+'" min="0" max="720"></label></div><p class="muted">阵地战执行教练指定的打法。给球场大脑勾选 2–4 套战术后，他持球时可根据防守临场选择。清空即可取消授权。快攻另计。</p><p class="muted" data-defense-help aria-live="polite"></p>'+
+ choice('doubleTarget','包夹目标',[['','请选择对方球员'],...v.opponentRoster.map(x=>[x.n,name(x.n)])],p.doubleTarget??'')+choice('crash','篮板策略',[['balanced','均衡'],['crash','冲抢'],['retreat','退防']],p.crash)+choice('handler','主控球员',[['','自动'],...v.ownRoster.map(pl=>[pl.n,name(pl.n)])],p.handler??'')+choice('secondary','第二控球员',[['','自动'],...v.ownRoster.map(pl=>[pl.n,name(pl.n)])],p.secondary??'')+'<label>连失分暂停阈值<input name="timeoutRun" type="number" value="'+(p.timeoutRun??8)+'" min="0" max="30"></label><label>落后分数暂停阈值<input name="timeoutDeficit" type="number" value="'+(p.timeoutDeficit??12)+'" min="0" max="50"></label><label>暂停最短间隔（秒）<input name="timeoutCooldown" type="number" value="'+(p.timeoutCooldown??150)+'" min="0" max="720"></label></div><p class="muted">阵地战执行教练指定的打法。给球场大脑按等级勾选允许的战术后，他持球时可根据防守临场选择。清空即可取消授权。快攻另计。</p><p class="muted" data-defense-help aria-live="polite"></p>'+
  playbookControls(v,p)+'<details><summary>独立防守对位（可选）</summary><p class="muted">为对方球员指定五名场上球员中的防守人，可与进攻位置不同。自动分配未指定对位。</p><div class="coach-grid">'+v.opponentRoster.map(pl=>choice('matchup:'+pl.n,'防 '+name(pl.n),[['','自动'],...v.ownRoster.map(x=>[x.n,name(x.n)])],p.matchups?.[pl.n]??'')).join('')+'</div></details><details><summary>球员个人战术（可选）</summary><p class="muted">战术只影响本次场上五人；进攻目标是尝试寻找该防守人的错位机会，并非保证。</p>'+v.ownRoster.map(pl=>'<div class="coach-grid"><div><strong>'+escape(name(pl.n))+'</strong></div>'+choice('role:'+pl.n,'角色',[['balanced','均衡'],['organize','组织'],['spacer','拉开空间'],['cutter','空切'],['roller','顺下'],['post','低位']],p.playerTactics?.[pl.n]?.role??'balanced')+choice('usage:'+pl.n,'进攻使用率',[['low','低'],['normal','正常'],['high','高']],p.playerTactics?.[pl.n]?.usage??'normal')+choice('target:'+pl.n,'进攻错位目标',[['','自动'],...v.opponentRoster.map(x=>[x.n,name(x.n)])],p.playerTactics?.[pl.n]?.attackTarget??'')+'</div>').join('')+'</details><label class="check"><input type="checkbox" name="lateFoul" '+(p.lateFoul?'checked':'')+'> 比赛末段允许战术犯规</label><div class="inline"><button type="submit" class="primary">提交战术并继续</button><button type="button" data-auto="'+req.id+'" class="secondary">采用推荐战术</button></div></form></section>'}).join('');
  $('coach-requests').querySelectorAll('form').forEach(form=>{syncDefense(form);syncPlaybooks(form)});
 }

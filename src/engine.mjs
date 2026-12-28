@@ -1,13 +1,13 @@
 /** NBA Cyber Arena — deterministic discrete-event experimental simulation. */
 import { passRoute, passLoss, doubleTeam, directReturn } from './passing.mjs';
 import { normalizeRules, whistleScale, handPressure, shotContact, finishThroughContact } from './officiating.mjs';
-import { canCallPlays, callPlay } from './playbook.mjs';
+import { validPlaybook, callPlay } from './playbook.mjs';
 import { threePointWeight } from './shot-profile.mjs';
 import { reboundChance, transitionChance, transitionEdge } from './floor-balance.mjs';
 import { readProfile, lookWeight, deliveryWindow, windowRisk, gatherChance,
   primaryBlock, rotationChance, blockOutcomes, recoverOutlet, closeoutContest } from './execution.mjs';
 import { ENERGY_RATES, energyPercent, exert, liveEffort, openingEnergy, recover, recoveryOf, readiness } from './energy.mjs';
-export const MODEL_VERSION='0.3.9';
+export const MODEL_VERSION='0.3.10';
 export function eligibleIndices(stats){const normal=stats.map((x,i)=>({x,i})).filter(({x})=>x.pf<6&&!x.ejected).map(({i})=>i);if(normal.length>=5)return normal;const restored=stats.map((x,i)=>({x,i})).filter(({x})=>x.pf>=6&&!x.ejected).sort((a,b)=>(b.x.disqOrder??0)-(a.x.disqOrder??0)).slice(0,5-normal.length).map(({i})=>i);return normal.concat(restored)}
 export function createEngine(players,settings){
 const rules=normalizeRules(settings);
@@ -207,7 +207,7 @@ function decide(s,act,t,hi,map,plans,forced,trans,reb,entry=null,edge=0,form=pos
  });
  const book=p.playerTactics?.[h.n]?.playbook;
  const fixed=actions.includes(p.playFocus);
- const called=book?.length>=2&&canCallPlays(h);
+ const called=validPlaybook(h,book);
  const runBreak=!entry&&trans;
  const scheme=d.defense==='double'&&!trap?'stay':d.defense;
  const call=entry?entry.call:!runBreak&&called?callPlay({book,attack:roster,defense:opp,
@@ -235,7 +235,7 @@ function decide(s,act,t,hi,map,plans,forced,trans,reb,entry=null,edge=0,form=pos
  const screenCoverage=['hedge','under'].includes(d.defense)&&['roll','pop','handoff'].includes(action);
  const response=trap?'double':swap||screenCoverage||['drop','help','zone23','press'].includes(d.defense)?d.defense:'stay';
  const coverage={},nextMap=map.slice();
- if(call)Object.assign(coverage,{playCaller:h.n,playReason:call.reason});
+ if(call)Object.assign(coverage,{playCaller:h.n,playReason:call.reason,playCallerLevel:call.level});
  if(action==='offball')coverage.screener=roster[act[t][screenSlot]].n;
  if(action==='roll'||action==='pop')coverage.screener=roster[partner].n;
  if(['roll','pop','handoff','offball'].includes(action))coverage.screenWon=Boolean(screenSuccess);

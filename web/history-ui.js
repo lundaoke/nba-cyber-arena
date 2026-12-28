@@ -62,7 +62,7 @@ function traceText(s,name){
 }
 function tacticalDetails(e,name){
  const details=[];
- if(e.playCaller)details.push(name(e.playCaller)+' 发起'+(e.tactic?tactic('playFocus',e.tactic):'战术'));
+ if(e.playCaller)details.push(name(e.playCaller)+({organizer:'（组织者）',master:'（战术大师）',commander:'（球场指挥官）'}[e.playCallerLevel]??'')+' 发起'+(e.tactic?tactic('playFocus',e.tactic):'战术'));
  if(e.playReason)details.push(e.playReason);
  if(e.screener)details.push(name(e.screener)+' 掩护');
  const relay=e.entryHandler&&e.doubleTarget;

@@ -4,7 +4,7 @@
 
 赛前设定的 rules 对双方有效，教练不能修改。进攻重点 emphasis 决定进攻侧重。阵地战执行教练的 playFocus，可填 auto（默认，自动选择）、roll（挡拆顺下）、pop（挡拆外弹）、handoff（手递手）、offball（无球掩护）、post（低位）或 isolation（单打）。快攻另计。
 
-只有同时出现在 playmakers 和本次 lineup 中的球场大脑可以获准临场选战术。授权时，在该球员的 playerTactics 配置内设置 playbook 数组，从六种具体打法中选 2 至 4 种，不能重复，也不能包含 auto。示例为 `{"role":"organize","usage":"normal","playbook":["roll","pop","offball"]}`。该球员持球时会根据场上情况从战术本中选择。普通球员和未获授权的球场大脑均执行教练安排，省略 playbook 即不授权。
+只有同时出现在 playmakers 和本次 lineup 中的球场大脑可以获准临场选战术。授权时，在该球员的 playerTactics 配置内设置 playbook 数组，从六种具体打法中选 2 至 courtBrains[id].maxPlays 种（组织者2、战术大师3、球场指挥官4），不能重复，也不能包含 auto。战术本首项为未授权固定 playFocus 时的优先打法。战术大师示例为 `{"role":"organize","usage":"normal","playbook":["roll","pop","offball"]}`。该球员持球时会根据场上情况从战术本中选择。普通球员和未获授权的球场大脑均执行教练安排，省略 playbook 即不授权。
 
 防守策略 defense 每次选择一种。除 double 以外的策略都必须省略 doubleTarget。
 - stay 盯防，help 协防，drop 沉退。
