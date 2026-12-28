@@ -103,11 +103,14 @@ try{
    assert.equal(await page.locator('#coach-current .coach-current-plan').count(),2);
    assert.match(await page.locator('#coach-current').innerText(),/进攻.*防守/s);
    let decisions=0;
-   for(let i=0;i<65;i++){
+   for(let i=0;i<180;i++){
     const review=page.locator('[data-act=reviewContinue]');
     if(await review.isVisible())break;
     const finish=page.locator('[data-act=finish]'),next=page.locator('[data-act=nextPeriod]'),event=page.locator('.gm-event');
-    if(await event.isVisible()){assert.equal(await event.locator('.gm-event-options button').count(),3);decisions++;const key=await event.locator('.gm-event-options button').first().getAttribute('data-key');await event.locator('.gm-event-options button').first().click();await page.locator('.gm-event-options button[data-key="'+key+'"]').first().waitFor({state:'detached'});}else if(await finish.isVisible())await finish.click();else if(await next.isVisible())await next.click();
+    if(await event.isVisible()){assert.equal(await event.locator('.gm-event-options button').count(),3);decisions++;const key=await event.locator('.gm-event-options button').first().getAttribute('data-key');await event.locator('.gm-event-options button').first().click();await page.locator('.gm-event-options button[data-key="'+key+'"]').first().waitFor({state:'detached'});}else if(await finish.isVisible()){
+     // Natural playback may reach a decision between locating and clicking.
+     try{await finish.click({timeout:1500})}catch(e){if(!await event.isVisible()&&!await next.isVisible()&&!await review.isVisible())throw e}
+    }else if(await next.isVisible())await next.click();
     await page.waitForTimeout(350);
    }
    await page.locator('[data-act=reviewContinue]').waitFor();
