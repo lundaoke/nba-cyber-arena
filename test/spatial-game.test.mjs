@@ -29,8 +29,10 @@ function atClock(g,quarter,clock,lead=0,energy){
  g.validate(s);return s;
 }
 test('a live rebound and outlet preserve ten positions and a single owner across possessions',()=>{
- const s=G.make(991);
- let last=null,outlet=0,board=0,breaks=0;
+ let outlet=0,board=0,breaks=0;
+ for(const seed of [991,42,107]){
+ const s=G.make(seed);
+ let last=null;
  for(let n=0;n<55&&s.clock>0;n++){
   const w=G.begin(s,plans);
   if(last){
@@ -59,7 +61,8 @@ test('a live rebound and outlet preserve ten positions and a single owner across
   last=G.current(s);
   assert.equal(s.ball,1-record.team);
  }
- assert.ok(outlet&&board&&breaks);
+ }
+ assert.ok(outlet>0&&board>0&&breaks>0,JSON.stringify({outlet,board,breaks}));
 });
 test('clock expiration distinguishes a released shot, an expired possession and a backcourt violation',()=>{
  const s=atClock(H,4,.3);

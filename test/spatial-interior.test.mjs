@@ -4,7 +4,7 @@ import {database} from '../src/data.mjs';
 import {createEngine,playerSize} from '../src/engine.mjs';
 import {measure} from '../src/spatial-geometry.mjs';
 import {chooseSeal,interiorRead,onBlock,doublePressure,rimContest} from '../src/spatial-post.mjs';
-import {passingWindow,readCourt} from '../src/spatial-reads.mjs';
+import {passingWindow,readCourt,projectedWindow} from '../src/spatial-reads.mjs';
 import {spatialEvent} from '../src/spatial-record.mjs';
 import {describeCourtEvent} from '../web/spatial-court.js';
 
@@ -44,6 +44,30 @@ function distribution({w,cards}){
   return counts;
 }
 const read=({w,cards})=>interiorRead(w,cards,4,playerSize);
+
+test('a closing defender changes a pass read at identical starting coordinates',()=>{
+ const {w,cards}=floor('Jokic');
+ Object.assign(w.players[4],{x:23.9,y:5});
+ Object.assign(w.players[0],{x:17,y:7});
+ Object.assign(w.players[1],{x:24.3,y:.64,action:'space'});
+ Object.assign(w.players[6],{x:22.5,y:.64});
+ Object.assign(w.ball,{x:23.9,y:5});
+ const count=v=>{
+  w.players[6].vx=v;
+  const path=passingWindow(w,cards,1,playerSize);
+  const future=projectedWindow(w,1,path);
+  let n=0;
+  for(let i=1;i<=512;i++){
+   let x=seed(i);
+   const result=readCourt(w,cards,kit,()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296});
+   if(result.kind==='pass'&&result.i===1)n++;
+  }
+  return {n,...future};
+ };
+ const receding=count(-4),closing=count(4);
+ assert.ok(receding.gap>closing.gap);
+ assert.ok(receding.n>closing.n);
+});
 
 test('a post call identifies its intended partner even when the pass is never completed',()=>{
  const {g,plans,cards}=fixture('Wilt','post');

@@ -99,6 +99,8 @@ export function describeCourtEvent(e,name=id=>id){
   const line=(...parts)=>parts.filter(Boolean).join(' · ');
   const marker=e.def?'对位 '+name(e.def):'';
   switch(e.event){
+    case 'adjustDefense':return line('防守调整',e.text,e.target&&'针对 '+name(e.target));
+    case 'floorRead':return line('场上提醒','注意内线 '+who);
     case 'call':if(e.calledPartner)return line(who,e.text||label(plays,e.action),'配合目标 '+name(e.calledPartner));
       break;
     case 'postRequest':return line(who,e.text||'卡位要球',marker);

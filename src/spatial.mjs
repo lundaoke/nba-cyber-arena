@@ -7,6 +7,7 @@ import {movePlayers,initialPositions} from './spatial-motion.mjs';
 import {readCourt,passingWindow} from './spatial-reads.mjs';
 import {onBlock,matchup,rimContest} from './spatial-post.mjs';
 import {leadRisk} from './spatial-scenario.mjs';
+import {floorWarning} from './defense-response.mjs';
 import {liveEffort} from './energy.mjs';
 import {shotContact,finishThroughContact,handPressure,whistleScale} from './officiating.mjs';
 import {transitionChance,reboundOpportunity} from './floor-balance.mjs';
@@ -15,7 +16,7 @@ import {synergyLedger,hasTrait} from './traits.mjs';
 
 const calls={roll:'挡拆顺下',pop:'挡拆外弹',handoff:'手递手',offball:'无球掩护',post:'低位',isolation:'单打',transition:'快攻'};
 const motions={screen:'掩护到位',switch:'交换防守人',cut:'空切',double:'包夹落位',help:'协防到位',
- postRequest:'低位卡位要球',front:'绕前封锁入球'};
+ postRequest:'低位卡位要球',front:'绕前封锁入球',floorRead:'防守提醒 · 注意内线落位'};
 const matchLoad={seal:'post',deny:'guard',backdown:'post',power:'inside',drive:'drive',sprint:'sprint',cut:'cut',roll:'roll',pop:'pop',offball:'offball',screen:'screen',
  handoff:'handoff',guard:'guard',zone:'trail',under:'trail',drop:'trail',trail:'trail',close:'close',rotate:'rotate',post:'post',shoot:'shot',switch:'rotate',trap:'trap',press:'press',hedge:'rotate',
  crash:'crash',pursue:'pursue',boxOut:'boxOut'};
@@ -177,6 +178,10 @@ export function spatialMode(K){
     ball:{},defense:plans[1-t].defense,transition:false,links:[],crash:s.lastMiss?.crash??'balanced',
     events:[],frames:[],capture,boards:0};
   const w=space.world=world;
+  // A repeated perimeter target draws denial. Only completed possessions
+  // are visible. Do not change the lineup, play, ratings or shooting odds.
+  space.recentOutside??=[[],[]];
+  w.marked=ps.findIndex(p=>p.team===t&&space.recentOutside[t].filter(id=>id===p.id).length>=3);
   if(K.challenge?.pressureTeam===t)w.pressure=leadRisk(s,t,plans[t].pace);
   let push=0;
   if(live&&s.lastMiss&&!s.lastMiss.lastFT){
@@ -203,6 +208,17 @@ export function spatialMode(K){
    w.flight=arc(w.ball,endpoint,Math.max(.4,distance(w.ball,endpoint)/12),.8);
   }
   announce(w);
+  const defense=s.coverage?.[1-t],off=t*5;
+  if(defense){
+   const warning=floorWarning(defense,cards.slice(5-off,10-off),energy.slice(5-off,10-off));
+   w.shadeTarget=ps.findIndex(p=>p.team===t&&p.id===warning);
+   if(defense.notice){
+    const {text,target}=defense.notice;
+    const applied=!target||w.defense===defense.stage&&ps.some(p=>p.id===target);
+    if(applied)emit(w,'adjustDefense',{team:1-t,target,action:w.defense,text});
+    defense.notice=null;
+   }
+  }
   if(capture)w.frames.push(frame(s,w));
   return w;
  }
@@ -706,6 +722,10 @@ export function spatialMode(K){
   if(save)w.frames.push(row);
   let record=null;
   if(w.done){
+   const shot=w.events.find(e=>e.event==='shot');
+   const recent=(s.spatial.recentOutside??=[[],[]])[w.team];
+   recent.push(shot?.type==='三分'?shot.p:null);
+   if(recent.length>5)recent.shift();
    record={q:s.q,start:w.start,clock:s.clock,team:w.team,before:w.before,score:[...s.score],lineup:w.lineup,
     events:w.events,momentum:[...s.momentum],qf:[...s.qf]};
    if(w.capture)record.spatial={v:1,ids:w.lineup.flat(),dir:w.dir,action:w.initialAction,

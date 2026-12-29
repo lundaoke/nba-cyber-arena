@@ -219,17 +219,23 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
       const depth=guarding?3.1:5.3;
       aim(b,Math.min(25.6,Math.max(a.x+depth,ball.x+2)),C+(a.y-C)*.74,'trail',late?.5:1.11);
     }else{
-      const shade=guarding?0:scheme==='help'?.30:press?.02:.09;
+      const warned=w.shadeTarget>=0&&p[w.shadeTarget].x>=22.8;
+      const shade=guarding?0:scheme==='help'?.30:press?.02:warned?.19:.09;
       aim(b,mark.x+(ball.x-mark.x)*shade,mark.y+(ball.y-mark.y)*shade,
         press?'press':guarding?'guard':'trail',press?1.07:1);
     }
   }
   // A front takes the defender away from the rim. Require help behind him.
   const seal=m.seal;
+  if(w.shadeTarget>=0&&!m.signalled&&!running&&p[w.shadeTarget].x>=22.8){
+    m.signalled=true;
+    events.push({event:'floorRead',runner:w.shadeTarget,defender:def+w.map[w.shadeTarget-off]});
+  }
   if(seal?.asked&&focus!==seal.i&&owner>=0&&!w.touch&&w.phase!=='drive'){
     const i=seal.i,j=def+w.map[i-off],d=cards[j],a=p[i];
     const cover=defense.some(k=>k!==j&&distance(p[k],rim)<4.1);
-    const deny=d.d[1]+(d.d[3]-82)*.45+(scheme==='help'?10:scheme==='press'?6:0)-(100-p[j].energy)*.14;
+    const deny=d.d[1]+(d.d[3]-82)*.45+(scheme==='help'?10:scheme==='press'?6:0)+
+      (i===w.shadeTarget?5:0)-(100-p[j].energy)*.14;
     if(cover&&deny>97&&scheme!=='drop'&&scheme!=='double'){
       const mark=between(a,ball,.89);
       aim(p[j],mark.x,mark.y,'deny');
@@ -239,6 +245,13 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
     }
   }
   const {runner,screener,side}=m;
+  // Top-lock a hot shooter on the passing side. Staying high leaves a
+  // back cut open. A prescribed trap sends the second defender in flight.
+  const watched=scheme==='double'?attack.find(i=>w.plans[1-w.team].doubleTarget===p[i].id):w.marked;
+  if(!running&&attack.includes(watched)&&watched!==focus&&distance(p[watched],rim)>5){
+    const j=def+w.map[watched-off],close=between(p[watched],ball,.90);
+    aim(p[j],close.x,close.y,'deny',1.03);
+  }
   if(w.screened&&m.contactAge<2.1&&pickPlays.includes(w.action)){
     const a=def+w.map[runner-off],b=def+w.map[screener-off];
     if(w.switched){
@@ -260,7 +273,8 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
   const beaten=primary>=0&&distance(p[primary],ball)>1.55;
   const shadePost=scheme==='help'||scheme==='drop'||beaten||deep;
   const drive=focus>=0&&(w.phase==='drive'||(w.touch?shadePost&&(w.phase==='postUp'||distance(ball,rim)<3.6):distance(ball,rim)<3.2));
-  const shouldHelp=focus>=0&&owner===focus&&!recovering&&(trap||
+  const committing=trap&&w.phase==='pass'&&w.phaseAge>=.2;
+  const shouldHelp=focus>=0&&(owner===focus||committing)&&!recovering&&(trap||
     drive&&distance(ball,rim)<(scheme==='help'?6.2:3.8)&&(!w.switched||m.contactAge>.6));
   if(m.help&&(!shouldHelp||m.help.target!==focus||m.help.trap!==trap)){
     // Cover the vacated man during the flight. His original defender still
@@ -308,7 +322,7 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
   w.helpTarget=h.helper;
   const y=ball.y<C?1:-1;
   aim(b,ball.x+(trap?-.35:.76),ball.y+y*(trap?.77:.72),trap?'trap':'rotate',h.pace??1);
-  if(distance(b,ball)<1.55&&(!trap||distance(p[primary],ball)<1.65)){
+  if(owner===focus&&distance(b,ball)<1.55&&(!trap||distance(p[primary],ball)<1.65)){
     w.helper=h.helper;
     if(!h.reported){
       h.reported=true;

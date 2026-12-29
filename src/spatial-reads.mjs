@@ -31,6 +31,22 @@ export function passingWindow(w,cards,receiver,size){
  return {...path,window,route,risk,length,entry};
 }
 
+// Extrapolate only visible velocities over the short flight, never future
+// intent, RNG, actual reception, or shot result. A closeout can erase a gap.
+export function projectedWindow(w,i,path){
+ const p=w.players[i],flight=Math.min(.50,path.length/13);
+ const target={x:p.x+p.vx*flight*.62,y:p.y+p.vy*flight*.62};
+ let gap=Infinity,laneGap=path.clearance;
+ const from=w.players[w.handler],x=target.x-from.x,y=target.y-from.y;
+ for(let j=(1-w.team)*5;j<(1-w.team)*5+5;j++){
+  const d=w.players[j];
+  gap=Math.min(gap,Math.hypot(d.x+d.vx*flight*.6-target.x,d.y+d.vy*flight*.6-target.y));
+  const fraction=((d.x-from.x)*x+(d.y-from.y)*y)/Math.max(.01,x*x+y*y);
+  if(fraction>.05&&fraction<.96)laneGap=Math.min(laneGap,
+   Math.hypot(d.x-from.x+(d.vx*flight*.6-x)*fraction,d.y-from.y+(d.vy*flight*.6-y)*fraction));
+ }
+ return {gap,laneGap};
+}
 // Read what is visible now. The same handler can keep the ball, drive,
 // reverse it or finish. No candidate contains a future shot roll.
 export function readCourt(w,cards,K,roll){
@@ -63,7 +79,7 @@ export function readCourt(w,cards,K,roll){
  const finish=on.range<2.05||on.k===3||w.drove||w.passes>=3;
  const calledScorer=self?.usage==='high'&&(w.action==='isolation'||catchReady&&w.partner===h);
  const shooting=direct+(finish?.33:0)+(catchReady?.14:0)+(w.action==='isolation'?.13:0)
-   +(calledScorer&&!double?.24:0)
+   +(calledScorer&&!double?.24*clamp((on.gap-.85)/1.05,0,1):0)
    +(urgency<5?.35:0)-(double?.23:0);
  if(inside){
   const posted=w.postUp===h;
@@ -102,10 +118,18 @@ export function readCourt(w,cards,K,roll){
   const look=interior?entry.value*(.32+.68*iq):0;
   const outlet=inside?inside.outlet*Math.min(1,m.gap/2):double?.22:0;
   if(inside&&m.gap>1.9&&w.motion?.help?.leftOpen===i)bonus+=.22*inside.vision;
+  const projected=projectedWindow(w,i,path);
+  const open=clamp((projected.gap-1.5)/1.1,0,1)*clamp((projected.laneGap-.50)/.8,0,1);
+  const suitable=clamp((cards[i].r[m.k]-65)/24,0,1)*clamp((8.4-m.range)/.8,0,1);
+  const opening=open*suitable*(.14+.23*iq);
+  // A called option with a defender already in the lane should lose its
+  // head start. A real seal or a high pass over a small guard is distinct.
+  if(!interior&&bonus>0)bonus*=clamp(.18+projected.laneGap*.65,.18,1)*clamp(projected.gap/1.9,.25,1);
+  if(!interior)bonus+=clamp(projected.gap-m.gap,-1,1)*.15*iq;
   const value=quality(i,receiving)+bonus-path.risk*1.7+outlet-(self?.role==='organize'?0:.055)
-    +look+(entry?.sizeRead ? .22*iq : 0)+(p[i].action==='hub'?.12:0)
+    +opening+look+(entry?.sizeRead ? .22*iq : 0)+(p[i].action==='hub'?.12:0)
     +(self?.attackTarget===cards[m.j].n?.1:0);
-  targets.push({kind:'pass',i,path,value,visible:Math.min(m.gap,4)+bonus*4-path.risk*4+look*profile.notice*2});
+  targets.push({kind:'pass',i,path,value,visible:Math.min(m.gap,4)+bonus*4-path.risk*4+look*profile.notice*2+opening*3});
  }
  targets.sort((a,b)=>b.visible-a.visible);
  const reads=Math.min(targets.length,1+(brain>=2?1:0)+(roll()<profile.third?1:0)+(brain>=4?1:0));

@@ -30,7 +30,7 @@ import {resolveTrade} from './src/trade.mjs';
 const assets = new Map([['/core-ui.js','core-ui.js'],['/spatial-court.js','spatial-court.js'],['/expedition-charts.js','expedition-charts.js'],['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/sound-ui.js','sound-ui.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css'],['/expedition','expedition.html'],['/expedition.html','expedition.html'],['/expedition.js','expedition.js'],['/expedition.css','expedition.css']]);
 for(const file of ['story.html','story.js','story.css','story-client.js'])assets.set('/'+file,file);
 // Only the public simulation modules needed by the offline story worker.
-for(const name of ['story-season','coach','simulate','energy','engine','traits','playbook','execution','passing',
+for(const name of ['story-season','coach','simulate','energy','engine','traits','playbook','execution','passing','defense-response',
  'officiating','shot-profile','floor-balance','spatial','spatial-motion','spatial-post','spatial-reads','spatial-geometry','spatial-scenario'])
  assets.set('/story-engine/'+name+'.mjs','../src/'+name+'.mjs');
 assets.set('/story-engine/story-worker.js','../src/story-worker.mjs');
@@ -353,7 +353,13 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
      const prior=s.matches.filter(m=>m.pair.includes(team)).map(m=>{const k=m.pair.indexOf(team);return {...m,teams:[m.teams[k]],result:{...m.result,seconds:[m.result.seconds[k]]}}});
      return [p.n,openingEnergy(prior,p)];
     })));
-    const result=await playGame({teams:gameRosters,seed:gameSeed,rules:s.config.rules,simulation:s.config.simulation,initialEnergyByPlayer,coaches:coaches.map((c,i)=>async v=>{
+    const responseLevels=pair.map(i=>{
+     const seat=s.config.seats[i];
+     if(seat.type==='llm'||seat.coachModel||manual&&seat.type!=='npc')return null;
+     return seat.coachId?createExpeditionCoach(seat.coachId,'trust',null,seat.coachFocus??null).responseLevel:
+      seat.difficulty??seat.coachDifficulty??'normal';
+    });
+    const result=await playGame({teams:gameRosters,seed:gameSeed,rules:s.config.rules,simulation:s.config.simulation,initialEnergyByPlayer,responseLevels,coaches:coaches.map((c,i)=>async v=>{
      s.live={...s.live,pair,quarter:v.quarter,clock:v.clock,score:v.score,recent:v.recent};
      const team=pair[i];
      v={...v,teamCores:coreView(s,team)};

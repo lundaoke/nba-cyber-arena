@@ -1,5 +1,6 @@
 import {coreRotationBonus} from './team-cores.mjs';
 import {postOption} from './core-tactics.mjs';
+import {defenseLevel} from './defense-response.mjs';
 /** Campaign-only historical coaching archetypes. These are game interpretations, not measured abilities. */
 import {coachAbilities,coachAbilityCards,DIRECTIVE_FOCUS} from './coach-attributes.mjs';
 import {coachBondCatalog,bondRotationPreference,applyCoachBonds} from './coach-bonds.mjs';
@@ -119,7 +120,7 @@ function defenseFor(view,coach,directive,line,a){
 export function createExpeditionCoach(id,directive='trust',openingStar=null,focusOverride=undefined){
  const c=coachProfile(id);if(!GM_DIRECTIVES.some(x=>x.id===directive))throw Error('未知总经理指令');
  const focus=focusOverride===undefined?DIRECTIVE_FOCUS[directive]:focusOverride,a=coachAbilities(c.id,focus);
- return async view=>{
+ const choose=async view=>{
   const lineup=selectFive(view,c,directive,openingStar,a,focus),line=lineup.map(n=>view.ownRoster.find(p=>p.n===n));
   const ball=[...line].sort((a,b)=>b.pass*.6+b.handle*.4-(a.pass*.6+a.handle*.4));
   const lead=view.score[view.side]-view.score[1-view.side],late=view.quarter>=4&&view.clock<=360;
@@ -197,4 +198,5 @@ export function createExpeditionCoach(id,directive='trust',openingStar=null,focu
   }
   return validatePlan(final,view);
  }
+ return Object.assign(choose,{responseLevel:directive==='arc'?null:defenseLevel(a)});
 }

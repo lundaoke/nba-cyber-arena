@@ -109,6 +109,19 @@ export function interiorPlan(plan,view,line,leaders){
   const screen={focus:'roll',emphasis:'rim',role:'roller'};
   const motion={focus:'offball',emphasis:'perimeter',role:'post'};
   const call=(set,why)=>({...set,target:p,feeder,shooters,why});
+  // A high-usage shooter can create a better second option by drawing
+  // coverage. Count actual pressure on separate possessions, not misses.
+  if(wingCore&&!primary&&inside&&!blocked){
+    const wings=new Set(leaders.filter(outside).map(id));
+    const coldLane=(view.recent??[]).filter(h=>{
+      if(h.team!==view.side||!h.events||h.lineup&&(!h.lineup[view.side].includes(n)||
+         h.lineup[1-view.side].filter(x=>defenders.has(x)).length<3))return false;
+      return h.events.some(e=>wings.has(e.p)&&(e.event==='double'||
+       e.event==='shot'&&e.type==='三分'&&['轻扰','强扰'].includes(e.contest))||
+       e.event==='pass'&&wings.has(e.receiver)&&e.passWindow==='tight');
+    }).length;
+    if(coldLane>=2)return call(style>0&&edge>=0?post:screen,'外线核心连续被紧盯，利用牵制寻找内线接应');
+  }
   if(working)return call(post,evidence.outlet?'内线分球找到接应，继续低位策应':'低位连续获得机会，继续攻坚');
   if(space&&evidence.openThree>=2&&evidence.openThree>positive)
     return call(motion,'对手收缩，利用已经出现的外线空位');

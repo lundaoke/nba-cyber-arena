@@ -113,8 +113,8 @@ function matchups(own,opponent){
 }
 export function npcCoach(difficulty='normal',style='balanced'){
   level(difficulty);
-  if(difficulty==='easy')return ruleCoach(style);
-  return async function choose(view){
+  if(difficulty==='easy')return Object.assign(ruleCoach(style),{responseLevel:difficulty});
+  async function choose(view){
     const hard=difficulty==='hard', lineup=bestLineup(view,hard);
     const trailing=view.score[1-view.side]-view.score[view.side],closing=view.quarter>=4&&view.clock<=360,
       opponents=(view.lineups?.[1-view.side]??view.opponentRoster.slice(0,5).map(id)).map(n=>view.opponentRoster.find(p=>id(p)===n)).filter(Boolean),
@@ -159,5 +159,6 @@ export function npcCoach(difficulty='normal',style='balanced'){
       handler:id(ball[0]),secondary:id(ball[1]),matchups:hard?matchups(lineup,opponents.slice(0,5)):{},
       timeoutRun:hard?7:9,timeoutDeficit:hard?10:14,timeoutCooldown:hard?120:150,
       lateFoul:closing&&trailing>0&&trailing<=6,reason:hard?'NPC hard: position, fatigue, lineup synergy and opponent matchups':'NPC normal: positional rotation and role balance'};
-  };
+  }
+  return Object.assign(choose,{responseLevel:difficulty});
 }

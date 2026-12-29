@@ -845,7 +845,9 @@ function matchOptions(s,match){
  }:createExpeditionCoach(id,s.directive,star);
  const rival=npcCoach(s.difficulty,s.opponent.style);
  const opponentCoach=match.coreRoles?async view=>{const cv={...view,teamCores:match.coreRoles[1]};return applyTeamCorePlan(await rival(cv),cv,{preferTactics:s.opponent.style==='balanced'})}:rival;
- return {...match,rules:s.rules,simulation:normalizeSimulation(s.simulation),...(match.adaptiveCoach?{homeReview:createJourneyReview(id,s.directive)}:{}),coaches:[coach,opponentCoach]};
+ return {...match,rules:s.rules,simulation:normalizeSimulation(s.simulation),
+  responseLevels:[createExpeditionCoach(id,match.adaptiveCoach?'trust':s.directive,star).responseLevel,s.difficulty],
+  ...(match.adaptiveCoach?{homeReview:createJourneyReview(id,s.directive)}:{}),coaches:[coach,opponentCoach]};
 }
 // Only victories starting with the fourth regular game build the next boost.
 function opponentBoost(s){

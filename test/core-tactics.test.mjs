@@ -49,6 +49,19 @@ test('a post scorer needs space and a separate feeder; defensive specialists kee
   assert.notEqual(choose().playerTactics[big].role,'post');
 });
 
+test('defenders following a sole shooter can free the roll; an uncontested miss alone does not change the plan',()=>{
+ const {view,wing,choose,big,seq}=fixture({primary:[1]});
+ const a=view.ownRoster[1];
+ a.r[2]=94;a.r[1]=90;a.w=[19,18,60,3];a.pass=70;
+ const shot=contest=>seq({event:'shot',p:wing,type:'三分',contest,made:false});
+ const first=choose([shot('空位'),shot('空位')]);
+ const next=choose([shot('轻扰'),seq({event:'double',p:wing})]);
+ assert.doesNotMatch(first.reason,/核心连续被紧盯/);
+ assert.match(next.reason,/核心连续被紧盯/);
+ assert.equal(next.playerTactics[wing].usage,'high');
+ assert.equal(next.playerTactics[big].role,'roller');
+});
+
 test('two primary scorers share usage, with team style settling a close choice',()=>{
   const {view,big,guard,wing,choose}=fixture({primary:[0,4],auxiliary:1});
   const wide=choose([],{emphasis:'perimeter',playFocus:'offball'});
