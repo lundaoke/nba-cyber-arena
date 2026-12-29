@@ -32,6 +32,31 @@ export function rosterChartData(roster=[]){
  });
  return {count:rows.length,dimensions,primary,coverage,filled:filled.size,missing};
 }
+// Decision cues describe only the visible roster's modeled qualitative
+// dimensions and legal positions. No historical knowledge or win prediction.
+export function draftCandidateCue(roster,player,draftSlot=null){
+ const before=rosterChartData(roster),after=rosterChartData([...roster,player]);
+ const card=rosterChartData([player]),ranked=card.dimensions.filter(d=>d.level>0).sort((a,b)=>b.level-a.level);
+ const strong=ranked.slice(0,2),low=ranked.at(-1),weak=low&&low.level<ranked[0]?.level?low:null;
+ const position=player.positions?.[0],depth=before.primary[position]??0;
+ const fit=draftSlot==null?'':player.positions?.[0]===draftSlot?'主位置符合':player.positions?.includes(draftSlot)?'可兼任本轮位置':'不同位置';
+ const coverageGain=after.filled-before.filled;
+ const improvements=after.dimensions.filter((d,i)=>d.level>before.dimensions[i].level);
+ const improvement=roster.length?improvements.sort((a,b)=>b.level-before.dimensions.find(x=>x.label===b.label).level-(a.level-before.dimensions.find(x=>x.label===a.label).level))[0]:null;
+ const contribution=!roster.length?'首位核心':coverageGain>0?'首发覆盖 +1':improvement?'补强 '+improvement.label:POSITION_NAMES[position]?POSITION_NAMES[position]+'已有'+depth+'人 · 增加轮换':'增加阵容深度';
+ return {strong,weak,fit,contribution,coverageGain,depth};
+}
+export function rosterMatchup(own,opponent){
+ const a=rosterChartData(own),b=rosterChartData(opponent);
+ return a.dimensions.flatMap((d,i)=>d.level&&b.dimensions[i].level?[{label:d.label,own:d.grade,opponent:b.dimensions[i].grade,gap:d.level-b.dimensions[i].level}]:[])
+   .sort((x,y)=>Math.abs(y.gap)-Math.abs(x.gap));
+}
+const coachGrades=['一般','良好','优秀','精通','顶尖'];
+export function coachDecisionCue(coach){
+ const ranked=(coach.abilities??[]).filter(a=>coachGrades.includes(a.grade)).sort((a,b)=>coachGrades.indexOf(b.grade)-coachGrades.indexOf(a.grade));
+ const strengths=ranked.slice(0,2),low=ranked.at(-1);
+ return {strengths,weak:low&&coachGrades.indexOf(low.grade)<coachGrades.indexOf(ranked[0]?.grade)?low:null,special:coach.specialAbility??null};
+}
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const point=(i,r)=>[100+Math.sin(i*Math.PI/3)*r,88-Math.cos(i*Math.PI/3)*r];
 const pts=rs=>rs.map((r,i)=>point(i,r).map(x=>x.toFixed(1)).join(',')).join(' ');
@@ -41,9 +66,10 @@ function radarSVG(data){
 }
 export function rosterCharts(data){
  const radar=radarSVG(data);
+ const dims=data.dimensions.filter(x=>x.level).sort((a,b)=>b.level-a.level),low=dims.at(-1),summary=dims.length?'强 '+dims[0].label+' '+dims[0].grade+(low.level<dims[0].level?' · 相对弱 '+low.label+' '+low.grade:''):'';
  const max=Math.max(3,...data.primary);
  const bars=data.primary.map((n,i)=>'<span class="pos-bar"><span>'+POSITION_NAMES[i]+'</span>'+barSvg(n,max)+'<strong>'+n+'</strong></span>').join('');
- return '<button type="button" class="draft-charts" data-act="draftCharts" aria-label="展开球队能力与位置配比"><span class="chart-heading"><strong>阵容分析</strong><small>'+data.count+' 人 · '+data.filled+'/5 位可组成首发　›</small></span><span class="draft-chart-grid">'+radar+'<span class="position-chart"><small>主位置人数</small>'+bars+'</span></span><span class="chart-hint">'+(data.count?(data.missing.length?'待补位置：'+data.missing.join('、'):'五个位置已有可用搭配'):'选人后实时更新')+' · 点击看详情</span></button>';
+ return '<button type="button" class="draft-charts" data-empty="'+(!data.count)+'" data-act="draftCharts" aria-label="展开球队能力与位置配比"><span class="chart-heading"><strong>阵容分析</strong><small>'+data.count+' 人 · '+data.filled+'/5 位可组成首发　›</small></span><span class="draft-chart-grid">'+radar+'<span class="position-chart"><small>主位置人数</small>'+bars+'</span></span><span class="chart-hint">'+(data.count?(data.missing.length?'待补位置：'+data.missing.join('、'):'五个位置已有可用搭配'):'选人后实时更新')+' · 点击看详情</span>'+(summary?'<span class="chart-decision-summary">'+esc(summary)+'</span>':'')+'</button>';
 }
 export function playerRadar(player,source='roster'){
  const data=rosterChartData([player]),ranked=[...data.dimensions].sort((a,b)=>b.level-a.level),strong=ranked.slice(0,2),weak=ranked.at(-1);
@@ -58,7 +84,7 @@ const metricDefs={
  eff:['百回合得分',s=>s.poss>0?Math.round(100*s.points/s.poss):null,''],fg:['投篮命中率',s=>s.fga?Math.round(100*s.fgm/s.fga):null,'%'],three:['三分命中率',s=>s.tpa?Math.round(100*s.tpm/s.tpa):null,'%'],
  reb:['篮板',s=>s.reb,''],orb:['进攻篮板',s=>s.orb,''],ast:['助攻',s=>s.ast,''],to:['失误',s=>s.to,''],
  energy:['场上体力',s=>s.energy,'%'],benchEnergy:['替补体力',s=>s.benchEnergy,'%'],foulRisk:['犯规偏多人',s=>s.foulRisk,''],qf:['本节球队犯规',s=>s.qf,''],
- run:['连续得分',s=>s.run,''],benchPts:['当前替补得分',s=>s.benchPts,''],
+ run:['连续得分',s=>s.run,''],benchPts:['当前替补累计得分',s=>s.benchPts,''],
 };
 export function comparisonMetrics(brief,event,all=false){
  if(!brief?.teams||brief.teams.length!==2)return [];
@@ -78,9 +104,9 @@ function trendSvg(trend){
 export function decisionChart(brief,event,opponent){
  if(!brief)return '';
  const score=event.score??[0,0],period=event.stage==='end'?'第 '+event.quarter+' 节结束':'第 '+event.quarter+' 节 '+Math.floor(event.clock/60)+':'+String(Math.floor(event.clock%60)).padStart(2,'0');
- return '<button type="button" data-act="decisionCharts" class="decision-chart" aria-label="展开比赛技术统计"><span class="decision-meta">'+esc(period)+' · '+esc(brief.stage==='end'?'节末战况':'临场战况')+(event.id==='rhythm'&&brief.elapsed>0&&brief.teams.every(t=>t.poss>0)?' · 当前节奏 '+Math.round((brief.teams[0].poss+brief.teams[1].poss)/2*2880/brief.elapsed)+'/48分':'')+'　›</span><span class="decision-score"><span>我方</span><b>'+score[0]+' <em>:</em> '+score[1]+'</b><span class="team-name-scroll" title="'+esc(opponent)+'"><span>'+esc(opponent||'对方')+'</span></span></span>'+trendSvg(brief.trend)+comparisonMetrics(brief,event.id).map(compareBar).join('')+'<span class="chart-hint">图表可点击 · 查看完整战况</span></button>';
+ return '<button type="button" data-act="decisionCharts" class="decision-chart" aria-label="展开比赛技术统计"><span class="decision-meta">'+esc(period)+'　·　'+(score[0]===score[1]?'持平':score[0]>score[1]?'领先 '+(score[0]-score[1])+' 分':'落后 '+(score[1]-score[0])+' 分')+'　›</span><span class="decision-score"><span>我方</span><b>'+score[0]+' <em>:</em> '+score[1]+'</b><span class="team-name-scroll" title="'+esc(opponent)+'"><span>'+esc(opponent||'对方')+'</span></span></span>'+(brief.recent?'<span class="recent-score">近 '+brief.recent.count+' 个球权 · '+brief.recent.score.join(' : ')+' 分</span>':'')+comparisonMetrics(brief,event.id).map(compareBar).join('')+'<span class="chart-hint">完整技术统计与比分走势 ›</span></button>';
 }
 export function decisionChartDetails(brief,event){
  if(!brief)return '';
- return '<section class="chart-detail"><h4>双方累计数据 · 我方 / 对方</h4>'+comparisonMetrics(brief,event.id,true).map(compareBar).join('')+'<p>投篮命中 / 出手：'+brief.teams.map(t=>t.fgm+'/'+t.fga).join(' · ')+'</p><p>三分命中 / 出手：'+brief.teams.map(t=>t.tpm+'/'+t.tpa).join(' · ')+'</p><p>罚球命中 / 出手：'+brief.teams.map(t=>t.ftm+'/'+t.fta).join(' · ')+'</p>'+'<small>命中率无出手时显示“—”；场上/替补体力取当前快照；节末为休息前读数。</small></section>';
+ return '<section class="chart-detail"><h4>比分走势</h4>'+trendSvg(brief.trend)+'<h4>双方累计数据 · 我方 / 对方</h4>'+comparisonMetrics(brief,event.id,true).map(compareBar).join('')+'<p>投篮命中 / 出手：'+brief.teams.map(t=>t.fgm+'/'+t.fga).join(' · ')+'</p><p>三分命中 / 出手：'+brief.teams.map(t=>t.tpm+'/'+t.tpa).join(' · ')+'</p><p>罚球命中 / 出手：'+brief.teams.map(t=>t.ftm+'/'+t.fta).join(' · ')+'</p>'+'<small>命中率无出手时显示“—”；场上/替补体力取当前快照；节末为休息前读数。</small></section>';
 }

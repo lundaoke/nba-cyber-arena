@@ -78,6 +78,7 @@ test('desktop actual save and restart: hall is deterministic and does not alter 
  const reopened=createExpeditionStore({directory:dir}),h=reopened.hall();
  const saved=JSON.parse(raw).state;assert.ok(saved.acquiredPlayers.length>=8);assert.ok(saved.roster.every(id=>saved.acquiredPlayers.includes(id)));
  assert.equal(h.summary.main.games,1);assert.equal(h.summary.unreadableRuns,1);assert.equal(h.summary.missingStatsGames,0);
+ assert.equal(h.statistics.warmup.games,1);assert.equal(h.statistics.regular.games,0);assert.equal(h.statistics.all.completeBoxGames,1);assert.equal(h.statistics.all.points,r.matches[0].score[0]);assert.equal(milestone(h,'first-main-win').earned,false);
  assert.ok(h.records.main.bestLineup?.possessions>=10);assert.deepEqual(reopened.hall(),h);assert.deepEqual(await readFile(path),raw);
  assert.equal((await readFile(join(dir,ids[0]+'.json'),'utf8')),'corrupt');
  const archive=await combinedHistoryList(null,reopened);assert.equal(archive.total,1);assert.equal(archive.items[0].mode,'expedition');assert.equal(archive.items[0].dateEstimated,false);
@@ -90,6 +91,7 @@ test('mobile actual store commits compact candidate and legacy replay lookup is 
  assert.ok(before.state.matches[0].hallLineup?.possessions>=10);
  assert.equal(before.state.matches[0].result.history,undefined);
  const h=await store.hall();assert.equal(h.summary.main.games,1);
+ assert.equal(h.statistics.warmup.games,1);assert.equal(h.statistics.regular.games,0);assert.equal(h.statistics.all.completeBoxGames,1);assert.equal(h.statistics.all.points,r.matches[0].score[0]);
  assert.ok(h.records.main.bestLineup?.possessions>=10);assert.deepEqual(await store.hall(),h);assert.deepEqual(db.get('runs',r.id),before);
  // Emulate a previous released version: remove cached Hall candidate while
  // retaining its already committed replay. Hall must derive identical stats.
@@ -110,4 +112,129 @@ test('duplicate stored rounds do not count and an impossible champion without a 
 test('acquired-but-released legend is collected without inventing an appearance',()=>{
  const row=run(ids[0],[],{roster:[],acquiredPlayers:['p0','p0','not-a-player']});
  const h=aggregateExpeditionHall([row]);assert.equal(h.legends.length,1);assert.equal(h.legends[0].runs,1);assert.equal(h.legends[0].playedGames,0);
+});
+
+const milestone=(hall,key)=>hall.milestones.find(m=>m.id===key);
+function statisticalMatch(options={}){
+ const m=match(options);
+ for(const [side,rows] of m.result.stats.entries()){
+  for(const p of rows){p.tpm=0;p.tpa=0}
+  const player=rows[0];
+  player.fga=30;player.fgm=player.pts/2;
+  if(player.pts===60){
+   player.fgm=25;player.tpm=10;player.tpa=12;player.ast=15;player.stl=5;player.blk=5;
+  }
+ }
+ return m;
+}
+test('dashboard separates warm-up, formal and hidden games, keeps truthful cumulative metrics and milestone progress',()=>{
+ const warm={...statisticalMatch({round:1}),warmup:true};
+ const loss=statisticalMatch({round:2,win:false});
+ const win=statisticalMatch({round:3,mirror:true});
+ const hidden=statisticalMatch({round:4,hidden:true});
+ const row=run(ids[0],[warm,loss,win,hidden],{phase:'won',mainWon:true,route:[{}, {}, {}, {hidden:true}]});
+ const h=aggregateExpeditionHall([row,structuredClone(row)]);
+ const {regular,warmup,hidden:bonus,all,records,players}=h.statistics;
+ assert.deepEqual([regular.games,warmup.games,bonus.games,all.games],[2,1,1,4]);
+ assert.deepEqual([regular.wins,warmup.wins,bonus.wins,all.wins],[1,1,1,3]);
+ assert.equal(regular.points,100);assert.equal(regular.pointsAgainst,100);
+ assert.equal(regular.pointsPerGame,50);assert.equal(regular.winRate,.5);
+ assert.equal(regular.completeBoxGames,2);assert.equal(regular.missingBoxGames,0);
+ assert.equal(regular.threeMade,10);assert.equal(regular.threeAttempts,12);assert.equal(regular.threeBoxGames,2);
+ assert.equal(regular.assists,27);assert.equal(regular.rebounds,42);assert.equal(regular.tripleDoubles,2);
+ assert.equal(regular.minutes,Math.round(1000/60*100)/100);
+ assert.equal(records.regular.points.value,60);assert.equal(records.regular.threeMade.value,10);
+ const legend=players.find(p=>p.player.canonicalId==='legend');
+ assert.equal(legend.games,4);assert.equal(legend.regularGames,2);assert.equal(legend.warmupGames,1);assert.equal(legend.hiddenGames,1);
+ assert.equal(legend.points,220);assert.equal(legend.threeMade,30);assert.equal(legend.threeBoxGames,4);
+ assert.equal(legend.pointsPerGame,55);
+ assert.equal(milestone(h,'first-main-win').earned,true);
+ assert.equal(milestone(h,'ten-main-wins').current,1);assert.equal(milestone(h,'ten-main-wins').target,10);
+ assert.equal(milestone(h,'three-main-streak').earned,false);
+ assert.equal(milestone(h,'main-champion').earned,true);
+ assert.equal(milestone(h,'unbeaten-main').earned,false);
+ assert.equal(milestone(h,'hidden-win').earned,true);
+ assert.equal(milestone(h,'ten-threes').earned,true);
+ assert.equal(milestone(h,'triple-double').earned,true);
+ assert.equal(milestone(h,'five-legends').current,1);
+ assert.equal(new Set(h.milestones.map(m=>m.id)).size,h.milestones.length);
+ assert.ok(h.milestones.every(m=>m.earned===(m.current>=m.target)&&m.current>=0&&m.target>0&&m.description&&m.unit));
+});
+test('no progression from empty, live, warm-up-only, malformed duplicate or incomplete records',()=>{
+ const empty=aggregateExpeditionHall([]);
+ assert.ok(empty.milestones.every(m=>!m.earned&&m.current===0));assert.equal(empty.statistics.regular.winRate,null);assert.equal(empty.statistics.regular.pointsPerGame,null);
+ const warm={...statisticalMatch({round:1}),warmup:true};
+ const row=run(ids[0],[warm],{mainWon:true,phase:'won',live:{result:{winner:0,score:[999,1]}}});
+ const onlyWarm=aggregateExpeditionHall([row]);
+ assert.equal(milestone(onlyWarm,'first-main-win').earned,false);assert.equal(milestone(onlyWarm,'fifty-points').earned,false);
+ assert.equal(milestone(onlyWarm,'main-champion').earned,false);
+ const old=match({round:2});delete old.result.stats;delete old.result.seconds;
+ const invalid=statisticalMatch({round:3});invalid.result.score=[30,30];
+ const h=aggregateExpeditionHall([run(ids[0],[warm,old,structuredClone(old),invalid],{phase:'won',mainWon:true})]);
+ assert.equal(h.statistics.regular.games,1);assert.equal(h.statistics.regular.wins,1);
+ assert.equal(h.statistics.regular.points,60);assert.equal(h.statistics.regular.completeBoxGames,0);assert.equal(h.statistics.regular.missingBoxGames,1);
+ assert.equal(h.statistics.regular.assistsPerGame,null);assert.equal(h.statistics.regular.threePointRate,null);
+ assert.equal(milestone(h,'first-main-win').earned,true);assert.equal(milestone(h,'fifty-points').earned,false);
+ assert.equal(milestone(h,'ten-threes').earned,false);assert.equal(milestone(h,'main-champion').earned,false);
+ assert.equal(h.statistics.players.find(p=>p.player.canonicalId==='legend').games,1);
+ assert.equal(h.summary.skippedMatches,2);
+});
+test('series champion milestone requires an actual completed final regular series win',()=>{
+ const start=statisticalMatch({round:1});
+ const final=statisticalMatch({round:2});
+ const state={heartMode:true,phase:'review',reviewNext:'won',mainWon:true,route:[{},{}]};
+ Object.assign(start,{seriesGame:1,seriesBestOf:1,seriesScore:[1,0],seriesComplete:true,seriesWinner:0});
+ Object.assign(final,{seriesGame:1,seriesBestOf:5,seriesScore:[1,0],seriesComplete:false,seriesWinner:null});
+ const row=run(ids[0],[start,final],state);
+ assert.equal(milestone(aggregateExpeditionHall([row]),'main-champion').earned,false);
+ const finale=[...Array.from({length:3},(_,i)=>({...statisticalMatch({round:2}),seriesGame:i+1,seriesBestOf:5,seriesScore:[i+1,0],seriesComplete:i===2,seriesWinner:i===2?0:null}))];
+ const trueWon=run(ids[0],[start,...finale],state);
+ const h=aggregateExpeditionHall([trueWon]);
+ assert.equal(h.statistics.verifiedChampions,1);assert.equal(h.statistics.verifiedUnbeaten,1);
+ assert.equal(milestone(h,'main-champion').earned,true);assert.equal(milestone(h,'unbeaten-main').earned,true);
+ assert.equal(h.statistics.regular.games,4);assert.equal(h.statistics.regular.longestWinStreak,4);
+ const wrongRound=run(ids[0],[start,...finale],{...state,route:[{},{},{}]});
+ assert.equal(milestone(aggregateExpeditionHall([wrongRound]),'main-champion').earned,false);
+});
+test('legacy boxes preserve known metrics but do not fabricate three-point stats',()=>{
+ const row=run(ids[0],[match({round:1}),statisticalMatch({round:2})]);
+ const h=aggregateExpeditionHall([row]);
+ assert.equal(h.statistics.regular.completeBoxGames,2);assert.equal(h.statistics.regular.threeBoxGames,1);
+ assert.equal(h.statistics.regular.threeMade,10);assert.equal(h.statistics.regular.threePointRate,.8333);
+ assert.equal(h.statistics.records.regular.threeMade.value,10);
+ assert.equal(h.statistics.records.regular.threeMade.matchIndex,1);
+});
+
+test('a final series score cannot award a title without corresponding game results; hidden corruption cannot erase a completed main title',()=>{
+ const finale={...statisticalMatch({round:2}),seriesGame:3,seriesBestOf:5,seriesScore:[3,0],seriesComplete:true,seriesWinner:0};
+ const state={heartMode:true,phase:'won',mainWon:true,route:[{},{}]};
+ const fake=run(ids[0],[finale],state);
+ assert.equal(milestone(aggregateExpeditionHall([fake]),'main-champion').earned,false);
+ const warm={...statisticalMatch({round:1}),warmup:true};
+ const final=statisticalMatch({round:2});
+ const brokenHidden=match({round:3,hidden:true});brokenHidden.result.score=[1,1];
+ const main=run(ids[0],[warm,final,brokenHidden],{mainWon:true,phase:'won',route:[{},{},{hidden:true}]});
+ const h=aggregateExpeditionHall([main]);
+ assert.equal(milestone(h,'main-champion').earned,true);
+ assert.equal(h.statistics.regular.mvpAwards,1);assert.equal(h.statistics.all.mvpAwards,2);
+ assert.equal(milestone(h,'first-mvp').earned,true);
+});
+
+test('missing regular rounds cannot grant a new verified title or unbeaten achievement',()=>{
+ const final=statisticalMatch({round:3});
+ const h=aggregateExpeditionHall([run(ids[0],[final],{mainWon:true,phase:'won',route:[{},{},{}]})]);
+ assert.equal(h.statistics.verifiedChampions,0);assert.equal(milestone(h,'unbeaten-main').earned,false);
+});
+
+test('new challenge milestone corroborates the saved final-round and full schedule, preserving the legacy challenge API',()=>{
+ const matches=Array.from({length:3},(_,i)=>({...match({round:i+1}),challengeEvidence:{version:1,id:'no-superstar',regularRound:i+1,verified:true,conditionMet:true,won:true,qualified:true,finalRegular:i===2}}));
+ const row=run(ids[0],matches,{phase:'won',mainWon:true,challenge:{id:'no-superstar',version:1},route:[{},{},{}]});
+ let h=aggregateExpeditionHall([row]);
+ assert.equal(milestone(h,'challenge-no-superstar').earned,true);
+ assert.equal(milestone(h,'all-challenges').current,1);
+ row.state.route.push({});
+ h=aggregateExpeditionHall([row]);
+ assert.equal(h.achievements.find(x=>x.id==='challenge-no-superstar').earned,true); // legacy summary retained
+ assert.equal(milestone(h,'challenge-no-superstar').earned,false);
+ assert.equal(milestone(h,'all-challenges').current,0);
 });

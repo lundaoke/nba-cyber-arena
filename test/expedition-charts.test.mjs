@@ -38,3 +38,27 @@ test('Kobe named event remains possible for eligible roster, never for fouled ou
   assert.equal(seen,status==='starter'||status==='bench');
  }
 });
+
+test('draft cues use legal positions, visible qualitative strengths and incremental distinct-player coverage',async()=>{
+ const {draftCandidateCue,rosterMatchup,coachDecisionCue}=await import('../web/expedition-charts.js');
+ const existing=[player('A',[0,1]),player('B',[0])];
+ const cue=draftCandidateCue(existing,player('C',[2,3]),2);
+ assert.equal(cue.fit,'主位置符合');assert.equal(cue.coverageGain,1);assert.equal(cue.contribution,'首发覆盖 +1');
+ assert.equal(cue.strong[0].label,'内线进攻');assert.equal(cue.strong[0].grade,'顶尖');
+ assert.equal(draftCandidateCue(existing,player('D',[0]),4).fit,'不同位置');
+ assert.equal(draftCandidateCue(existing,player('D',[0]),1).coverageGain,0);
+ assert.equal(draftCandidateCue(existing,player('D',[0,1]),1).fit,'可兼任本轮位置');
+ const matchup=rosterMatchup(existing,[player('F',[3],{rim:50,post:50,three:90,mid:80,pass:82,perimeter:90,rimDefense:72,reb:82})]);
+ assert.equal(matchup[0].label,'内线进攻');assert.ok(matchup[0].gap>0);assert.equal(matchup[0].opponent,'一般');
+ const coach=coachDecisionCue({abilities:[{name:'进攻',grade:'顶尖'},{name:'防守',grade:'良好'},{name:'轮换',grade:'精通'}],specialAbility:{name:'特殊'}});
+ assert.deepEqual(coach.strengths.map(x=>x.name),['进攻','轮换']);assert.equal(coach.weak.name,'防守');assert.equal(coach.special.name,'特殊');
+});
+test('recent-points display uses only last completed actual possessions, never future or timeout entries',()=>{
+ const history=Array.from({length:12},(_,i)=>({q:1,clock:700-i*10,team:i%2,events:[],before:[i,i],score:[i+1,i+1]}));
+ history.splice(8,0,{q:1,clock:625,event:'timeout',team:0,score:[8,8]});
+ history.push({q:2,clock:700,team:0,events:[],before:[12,12],score:[100,100]});
+ const s={q:2,clock:720,stats:[[],[]],score:[12,12],history,lastLineups:[[],[]]};
+ const b=decisionBrief({s},{quarter:1,clock:0,stage:'end'});
+ assert.deepEqual(b.recent,{count:10,score:[10,10]});
+ assert.match(decisionChart(b,{quarter:1,clock:0,stage:'end',id:'rhythm',score:[12,12]},'对手'),/近 10 个球权/);
+});

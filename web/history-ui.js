@@ -98,16 +98,26 @@ export function describeHistoryEvent(e,name=x=>x==null?'—':String(x)){
  }
 }
 function summaryCard(item,choose){
- const b=button('','history-match-card');b.setAttribute('aria-label','查看 '+text(item.teams?.[0]?.name)+' 对 '+text(item.teams?.[1]?.name)+' 的历史比赛');
- const meta=el('div','history-card-meta');meta.append(el('span','',dateText(item.playedAt)+(item.dateEstimated?'（存档时间）':'')),el('span','history-mode-tag',historyMode(item.mode,item)+(item.mode==='expedition'?' · '+(item.warmup?'热身':item.hidden?'隐藏赛':'第 '+item.round+' 关')+(item.seriesGame?' · G'+item.seriesGame:''):'')));
- const score=el('div','history-card-score');
- for(let i=0;i<2;i++){
-  const team=el('div','history-card-team');if(item.winner===i)team.classList.add('is-winner');
-  team.append(el('span','history-card-team-name',item.teams?.[i]?.name),el('b','',item.score?.[i]));
-  if(item.winner===i)team.append(el('span','history-win-label','胜'));
-  score.append(team);if(i===0)score.append(el('span','history-card-vs','VS'));
- }
- b.append(meta,score);if(item.mvp)b.append(el('span','muted','MVP · '+item.mvp.name));b.append(el('span','history-card-link','比赛详情 →'));b.addEventListener('click',()=>choose(item.id));return b;
+ const b=button('','history-match-card');
+ b.setAttribute('aria-label','查看 '+text(item.teams?.[0]?.name)+' 对 '+text(item.teams?.[1]?.name)+' 的历史比赛');
+ const score=el('span','history-card-score');
+ const side=i=>{
+  const team=el('span','history-card-team');if(item.winner===i)team.classList.add('is-winner');
+  team.append(el('span','history-card-team-name',item.teams?.[i]?.name));
+  if(item.mode!=='expedition'&&item.winner===i)team.append(el('span','history-win-label','胜方'));
+  return team;
+ };
+ const numbers=el('span','history-card-numbers');
+ for(let i=0;i<2;i++){if(i)numbers.append(el('span','history-card-vs',':'));const value=el('b','',item.score?.[i]);if(item.winner===i)value.classList.add('winning-score');numbers.append(value);}
+ score.append(side(0),numbers,side(1));b.append(score);
+ const meta=el('span','history-card-meta');
+ const tag=historyMode(item.mode,item)+(item.mode==='expedition'?' · '+(item.warmup?'热身':item.hidden?'隐藏赛':'第 '+item.round+' 关')+(item.seriesGame?' · G'+item.seriesGame:''):'');
+ if(item.mode==='expedition'&&(item.winner===0||item.winner===1))meta.append(el('span','history-outcome '+(item.winner===0?'won':'lost'),item.winner===0?'胜利':'失利'));
+ meta.append(el('span','history-mode-tag',tag));
+ if(item.mvp)meta.append(el('span','history-card-mvp','MVP · '+item.mvp.name));
+ b.append(meta);
+ const foot=el('span','history-card-foot');foot.append(el('span','',dateText(item.playedAt)+(item.dateEstimated?'（存档时间）':'')),el('span','history-card-link','详情 ›'));b.append(foot);
+ b.addEventListener('click',()=>choose(item.id));return b;
 }
 function scoreHeader(record){
  const r=record.result,head=el('div','history-detail-score');
@@ -258,7 +268,7 @@ export function initHistoryUI(){
    if(!Array.isArray(data.items)||!Number.isInteger(data.total)||data.total<0)throw Error('无法识别历史列表。');
    total=data.total;
    if(offset>=total&&offset>0){void showList(total?Math.floor((total-1)/PAGE_SIZE)*PAGE_SIZE:0);return;}
-   status.textContent='共 '+total+' 场本地已完成比赛（含传奇征途），从新到旧显示。'+(data.skipped?' 有 '+data.skipped+' 条损坏或无法读取的记录已跳过，原文件未删除。':'')+(data.sourceWarning?' '+data.sourceWarning:'');
+   status.textContent='共 '+total+' 场 · 竞技场与征途 · 最新在前'+(data.skipped?' 有 '+data.skipped+' 条损坏或无法读取的记录已跳过，原文件未删除。':'')+(data.sourceWarning?' '+data.sourceWarning:'');
    if(!data.items.length)body.append(el('p','history-empty','还没有可读取的历史战绩。完成一场比赛后会自动保存。'));
    else for(const item of data.items)body.append(summaryCard(item,showDetails));
    pageText.textContent=total?'第 '+(Math.floor(offset/PAGE_SIZE)+1)+' / '+Math.ceil(total/PAGE_SIZE)+' 页':'暂无记录';

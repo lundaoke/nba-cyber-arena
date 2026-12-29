@@ -70,9 +70,107 @@ function validLineup(c){
 function challengeEvidence(s){
  try{return expeditionChallengeProgress(s)??null}catch{return null}
 }
+// New achievement dashboard: ordinary competitive games, warm-up and hidden
+// games have separate denominators. Keep the legacy Hall 'main' untouched.
+const statKeys=['points','assists','rebounds','steals','blocks','fgm','fga','ftm','fta','turnovers','fouls'];
+const zeroStats=()=>Object.fromEntries(statKeys.map(k=>[k,0]));
+const bucketStats=()=>({...blankCount(),...zeroStats(),pointsAgainst:0,completeBoxGames:0,missingBoxGames:0,threeMade:0,threeAttempts:0,threeBoxGames:0,seconds:0,doubleDoubles:0,tripleDoubles:0,mvpAwards:0});
+const rowStats=x=>({points:x.stat.pts,assists:x.stat.ast,rebounds:x.stat.orb+x.stat.drb,steals:x.stat.stl,blocks:x.stat.blk,fgm:x.stat.fgm,fga:x.stat.fga,ftm:x.stat.ftm,fta:x.stat.fta,turnovers:x.stat.to,fouls:x.stat.pf});
+const addStats=(to,from,keys=statKeys)=>{for(const k of keys)to[k]+=from[k]};
+const threeKnown=x=>int(x.stat.tpm)&&int(x.stat.tpa)&&x.stat.tpm<=x.stat.tpa&&x.stat.tpm<=x.stat.fgm&&x.stat.tpa<=x.stat.fga;
+const round2=n=>Math.round(n*100)/100;
+const ratio=(n,d)=>d>0?round2(n/d):null;
+const rate=(n,d)=>d>0?Math.round(n/d*10000)/10000:null;
+const resultStats=b=>({...b,seconds:round2(b.seconds),minutes:round2(b.seconds/60),winRate:rate(b.wins,b.games),pointsPerGame:ratio(b.points,b.games),pointsAgainstPerGame:ratio(b.pointsAgainst,b.games),
+ assistsPerGame:ratio(b.assists,b.completeBoxGames),reboundsPerGame:ratio(b.rebounds,b.completeBoxGames),stealsPerGame:ratio(b.steals,b.completeBoxGames),blocksPerGame:ratio(b.blocks,b.completeBoxGames),
+ fieldGoalRate:rate(b.fgm,b.fga),freeThrowRate:rate(b.ftm,b.fta),threePointRate:rate(b.threeMade,b.threeAttempts)});
+const dashboardRecord=()=>({...blankRecord(),steals:null,blocks:null,threeMade:null});
+function updateDashboard(b,ours,m,streak){
+ const won=m.result.winner===0;
+ b.games++;if(won)b.wins++;else b.losses++;
+ b.longestWinStreak=Math.max(b.longestWinStreak,streak);
+ b.points+=m.result.score[0];b.pointsAgainst+=m.result.score[1];
+ if(!ours){b.missingBoxGames++;return}
+ b.completeBoxGames++;
+ if(ours.every(threeKnown)){b.threeBoxGames++;b.threeMade+=ours.reduce((n,x)=>n+x.stat.tpm,0);b.threeAttempts+=ours.reduce((n,x)=>n+x.stat.tpa,0)}
+ for(const x of ours){
+  const st=rowStats(x);addStats(b,st,statKeys.filter(k=>k!=='points'));b.seconds+=x.seconds;
+  if(x.seconds>0){const doubles=[st.points,st.assists,st.rebounds,st.steals,st.blocks].filter(v=>v>=10).length;if(doubles>=2)b.doubleDoubles++;if(doubles>=3)b.tripleDoubles++;}
+ }
+}
+function completedSeriesWinner(group){
+ if(!group.length)return null;
+ const last=group.at(-1),best=last.seriesBestOf;
+ if(!int(best)||best<1||best%2!==1)return null;
+ const target=Math.ceil(best/2),score=[0,0];
+ for(const [i,m] of group.entries()){
+  if(m.seriesGame!==i+1||m.seriesBestOf!==best||score.some(v=>v>=target))return null;
+  score[m.result.winner]++;
+  if(!Array.isArray(m.seriesScore)||m.seriesScore.length!==2||m.seriesScore.some((v,t)=>v!==score[t]))return null;
+  const complete=score.some(v=>v>=target);
+  if(m.seriesComplete!==complete||(complete&&m.seriesWinner!==m.result.winner))return null;
+ }
+ return score[last.result.winner]===target&&last.seriesComplete===true?last.result.winner:null;
+}
+function milestoneChampion(s,regular,invalid){
+ if(invalid||!champion(s)||!regular.length)return false;
+ const route=s.route,last=regular.at(-1);
+ if(last.result.winner!==0)return false;
+ if(Array.isArray(route)&&route.length){
+  // The saved route gives the complete official schedule. Every regular
+  // stage (excluding its recorded warm-up and hidden side quests) must be
+  // present, and in series mode every score must reconcile game by game.
+  const warmups=new Set(s.matches.filter(m=>m?.warmup===true&&m.hidden!==true&&validMatch(m)).map(m=>m.round));
+  if(s.fullDraft)warmups.add(1);
+  const rounds=route.flatMap((r,i)=>r?.hidden===true||warmups.has(i+1)?[]:[i+1]);
+  if(!rounds.length||last.round!==rounds.at(-1)||regular.some(m=>!rounds.includes(m.round)))return false;
+  for(const round of rounds){
+   const group=regular.filter(m=>m.round===round);
+   if(!group.length||(s.heartMode?completedSeriesWinner(group)===null:group.length!==1))return false;
+  }
+ }else if(s.heartMode&&completedSeriesWinner(regular.filter(m=>m.round===last.round))!==0)return false;
+ // Legacy saves without a route are credited only for a corroborated title;
+ // unbeaten is separately restricted to saves with a complete route.
+ return true;
+}
+function makeMilestones({regular,hidden,regularRecords,verifiedChampions,verifiedUnbeaten,legends,verifiedChallenges}){
+ const item=(id,category,label,description,current,target,unit)=>({id,category,label,description,current,target,earned:current>=target,unit});
+ const journey=(id,label,description,current,target,unit='场')=>item(id,'journey',label,description,current,target,unit);
+ const record=(id,label,description,current,target,unit)=>item(id,'record',label,description,current,target,unit);
+ const collect=(id,label,target)=>item(id,'collection',label,'本机征途累计签入不同传奇球员（按人物身份去重）',legends,target,'人');
+ const challengeMilestones=expeditionChallengeCatalog().map(c=>item('challenge-'+c.id,'challenge',c.label,'按所选挑战规则完成征途，以保存的合格比赛及完赛证据核算',verifiedChallenges.get(c.id)??0,1,'次'));
+ return [
+  journey('first-main-win','初露锋芒','赢下首场正式比赛（不含热身与隐藏）',regular.wins,1),
+  journey('ten-main-wins','渐入佳境','本机累计赢下10场正式比赛',regular.wins,10),
+  journey('fifty-main-wins','百战精兵','本机累计赢下50场正式比赛',regular.wins,50),
+  journey('hundred-main-wins','胜利常客','本机累计赢下100场正式比赛',regular.wins,100),
+  journey('three-main-streak','三连胜','同一次征途的正式比赛最长连胜达到3场',regular.longestWinStreak,3),
+  journey('five-main-streak','势不可挡','同一次征途的正式比赛最长连胜达到5场',regular.longestWinStreak,5),
+  journey('main-champion','传奇登顶','赢下最终正式对手，完成征途',verifiedChampions,1,'次'),
+  journey('three-champions','王朝初成','本机累计完成3次征途冠军',verifiedChampions,3,'次'),
+  journey('unbeaten-main','不败王者','一次已夺冠征途的全部正式比赛均获胜',verifiedUnbeaten,1,'次'),
+  record('fifty-points','得分盛宴','己方实际出场球员单场正式比赛得分',regularRecords.points?.value??0,50,'分'),
+  record('fifteen-assists','球场指挥官','己方实际出场球员单场正式比赛助攻',regularRecords.assists?.value??0,15,'次'),
+  record('twenty-rebounds','篮板霸主','己方实际出场球员单场正式比赛篮板',regularRecords.rebounds?.value??0,20,'个'),
+  record('five-steals','外线铁闸','己方实际出场球员单场正式比赛抢断',regularRecords.steals?.value??0,5,'次'),
+  record('five-blocks','禁飞区','己方实际出场球员单场正式比赛封盖',regularRecords.blocks?.value??0,5,'次'),
+  record('ten-threes','三分雨','己方实际出场球员单场正式比赛命中三分',regularRecords.threeMade?.value??0,10,'记'),
+  record('triple-double','全能战士','正式比赛至少一次得分、篮板、助攻、抢断、封盖中三项达到10',regular.tripleDoubles,1,'次'),
+  record('first-mvp','全场焦点','己方实际出场球员获正式比赛MVP，按保存奖项或完整统计核算',regular.mvpAwards,1,'次'),
+  record('ten-mvp','赛场明星','己方球员累计获正式比赛MVP',regular.mvpAwards,10,'次'),
+  collect('first-legend','传奇初遇',1),collect('five-legends','星光璀璨',5),collect('ten-legends','众星云集',10),collect('twenty-legends','收藏大师',20),
+  item('hidden-start','hidden','神秘对手','实际完成一场隐藏比赛',hidden.games,1,'场'),
+  item('hidden-win','hidden','隐藏征服者','实际赢下一场隐藏比赛',hidden.wins,1,'场'),
+  item('all-challenges','challenge','挑战大师','完成所有不同挑战主题',verifiedChallenges.size,challengeMilestones.length,'项'),
+  ...challengeMilestones
+ ];
+}
 export function aggregateExpeditionHall(rows,{unreadableRuns=0}={}){
  if(!Array.isArray(rows))throw Error('Hall requires stored run rows');
  const summary={runs:0,champions:0,completed:0,main:blankCount(),hidden:blankCount(),unreadableRuns:int(unreadableRuns)?unreadableRuns:0,skippedMatches:0,missingStatsGames:0};
+ const statistics={regular:bucketStats(),warmup:bucketStats(),hidden:bucketStats(),all:bucketStats()};
+ const dashboardRecords={regular:dashboardRecord(),warmup:dashboardRecord(),hidden:dashboardRecord()},playerTotals=new Map();
+ let verifiedChampions=0,verifiedUnbeaten=0;const verifiedChallenges=new Map();
  const records={main:blankRecord(),hidden:blankRecord()},gameAwards=new Map(),campaignAwards=new Map(),legendMap=new Map(),champions=[],challenges=new Map();
  let unbeaten=0;
  const uniq=new Map();
@@ -103,16 +201,22 @@ export function aggregateExpeditionHall(rows,{unreadableRuns=0}={}){
    if(played)old.playedGames++;collected.set(k,old);
   }
   for(const id of [...s.roster,...(Array.isArray(s.eliminated)?s.eliminated:[]),...(Array.isArray(s.acquiredPlayers)?s.acquiredPlayers:[])])collect(s.pool[id]);
-  let streak={main:0,hidden:0},mainGames=0,mainLosses=0,invalid=false,mainComplete=true;const mainBoxes=[],seenRounds=new Set();
+  let streak={main:0,hidden:0},dashboardStreak={regular:0,warmup:0,hidden:0,all:0},mainGames=0,mainLosses=0,invalid=false,mainInvalid=false,mainComplete=true;const mainBoxes=[],regularMatches=[],seenRounds=new Set();
   for(let i=0;i<s.matches.length;i++){
    const m=s.matches[i],keyRound=s.heartMode&&Number.isInteger(m?.seriesGame)&&m.seriesGame>0?m.round+':'+m.seriesGame:m?.round;
-   if(!validMatch(m)||(int(m.round)&&m.round>0&&seenRounds.has(keyRound))){summary.skippedMatches++;streak={main:0,hidden:0};invalid=true;mainComplete=false;continue}
+   if(!validMatch(m)||(int(m.round)&&m.round>0&&seenRounds.has(keyRound))){summary.skippedMatches++;streak={main:0,hidden:0};dashboardStreak={regular:0,warmup:0,hidden:0,all:0};invalid=true;if(m?.hidden!==true&&m?.warmup!==true)mainInvalid=true;mainComplete=false;continue}
    if(int(m.round)&&m.round>0)seenRounds.add(keyRound);
    const hidden=m.hidden===true,key=hidden?'hidden':'main',counter=summary[key],r=records[key],win=m.result.winner===0,ref=publicRef(row,m,i);
    counter.games++;if(win){counter.wins++;streak[key]++;counter.longestWinStreak=Math.max(counter.longestWinStreak,streak[key])}else{counter.losses++;streak[key]=0}
    if(!hidden){mainGames++;if(!win)mainLosses++}
    const ours=statsSide(m,0,refs),theirs=statsSide(m,1,refs);
    const ownCards=Array.isArray(m.teams?.[0])?m.teams[0]:[];
+   const scope=hidden?'hidden':m.warmup===true?'warmup':'regular',dr=dashboardRecords[scope];
+   if(scope==='regular')regularMatches.push(m);
+   for(const k of [scope,'all']){
+    dashboardStreak[k]=win?dashboardStreak[k]+1:0;
+    updateDashboard(statistics[k],ours,m,dashboardStreak[k]);
+   }
    const seen=new Set();
    for(const p of ownCards)if(p&&text(identity(p))&&!seen.has(identity(p))){seen.add(identity(p));collect(p,Boolean(ours?.some(x=>identity(x.card)===identity(p)&&x.seconds>0)))}
    if(!ours||!theirs){summary.missingStatsGames++;if(!hidden&&!ours)mainComplete=false}
@@ -125,11 +229,36 @@ export function aggregateExpeditionHall(rows,{unreadableRuns=0}={}){
      r.bestLineup={...ref,basis:candidate.basis,possessions:candidate.possessions,netPoints:candidate.netPoints,netPer100,
       players:candidate.players.map(p=>playerCard(p,refs.get(identity(p))))};
     }
+    const oldDashboard=dr.bestLineup;
+    if(!oldDashboard||candidate.netPoints/candidate.possessions>oldDashboard.netPoints/oldDashboard.possessions||
+       candidate.netPoints/candidate.possessions===oldDashboard.netPoints/oldDashboard.possessions&&candidate.possessions>oldDashboard.possessions){
+     dr.bestLineup={...ref,basis:candidate.basis,possessions:candidate.possessions,netPoints:candidate.netPoints,netPer100,
+      players:candidate.players.map(p=>playerCard(p,refs.get(identity(p))))};
+    }
    }
    if(!ours)continue;
    const played=ours.filter(x=>x.seconds>0);
    for(const p of played){
-    for(const [k,value] of [['points',p.stat.pts],['assists',p.stat.ast],['rebounds',p.stat.orb+p.stat.drb]])peak(r,k,{...ref,value,player:p.player});
+    const st=rowStats(p);
+    for(const [k,value] of [['points',st.points],['assists',st.assists],['rebounds',st.rebounds]])peak(r,k,{...ref,value,player:p.player});
+    for(const k of ['points','assists','rebounds','steals','blocks'])peak(dr,k,{...ref,value:st[k],player:p.player});
+    if(threeKnown(p))peak(dr,'threeMade',{...ref,value:p.stat.tpm,player:p.player});
+   }
+   // Canonical player identity can yield at most one game appearance per
+   // persisted match; only actually played, score-reconciled box rows count.
+   const byPerson=new Map();
+   for(const p of played){
+    const key=p.player.canonicalId;
+    const entry=byPerson.get(key)??{player:p.player,...zeroStats(),seconds:0,threeMade:0,threeAttempts:0,threeKnown:true};
+    addStats(entry,rowStats(p));entry.seconds+=p.seconds;entry.threeKnown=entry.threeKnown&&threeKnown(p);
+    if(threeKnown(p)){entry.threeMade+=p.stat.tpm;entry.threeAttempts+=p.stat.tpa}
+    byPerson.set(key,entry);
+   }
+   for(const [key,p] of byPerson){
+    const t=playerTotals.get(key)??{player:p.player,...zeroStats(),games:0,regularGames:0,warmupGames:0,hiddenGames:0,seconds:0,threeMade:0,threeAttempts:0,threeBoxGames:0};
+    addStats(t,p);t.games++;t[scope+'Games']++;t.seconds+=p.seconds;
+    if(p.threeKnown){t.threeBoxGames++;t.threeMade+=p.threeMade;t.threeAttempts+=p.threeAttempts}
+    playerTotals.set(key,t);
    }
    // Prefer actual recorded game award; recompute only if both complete boxes
    // are available, and never credit an opponent's award to the user's club.
@@ -137,10 +266,15 @@ export function aggregateExpeditionHall(rows,{unreadableRuns=0}={}){
    if(!award&&theirs)try{award=gameMvp(m)}catch{}
    if(award?.side===0){
     const winner=played.find(x=>id(x.card)===award.id||identity(x.card)===award.canonicalId);
-    if(winner)countAward(gameAwards,winner.player,key);
+    if(winner){countAward(gameAwards,winner.player,key);statistics[scope].mvpAwards++;statistics.all.mvpAwards++;}
    }
   }
   if(isChampion&&mainGames>0&&!mainLosses&&!invalid)unbeaten++;
+  const verifiedTitle=milestoneChampion(s,regularMatches,mainInvalid);
+  if(verifiedTitle){
+   verifiedChampions++;
+   if(Array.isArray(s.route)&&s.route.length&&regularMatches.every(m=>m.result.winner===0))verifiedUnbeaten++;
+  }
   // Final main-campaign MVP only when the main journey has concluded and
   // every main box was present. Hidden play neither adds nor dilutes it.
   if((terminal(s)||isChampion)&&mainComplete&&mainBoxes.length){
@@ -161,9 +295,15 @@ export function aggregateExpeditionHall(rows,{unreadableRuns=0}={}){
    const previous=challenges.get(challenge.id)??{id:'challenge-'+challenge.id,label:challenge.label,earned:true,count:0};
    previous.count++;challenges.set(challenge.id,previous);
   }
+  if(verifiedTitle){
+   const checked=invalid?challengeEvidence(s):challenge;
+   if(checked?.status==='achieved'&&text(checked.id))verifiedChallenges.set(checked.id,(verifiedChallenges.get(checked.id)??0)+1);
+  }
  }
  const achievement=(id,label,count)=>({id,label,earned:count>0,count});
  const achievements=[achievement('first-main-win','征途首胜',summary.main.wins),achievement('three-main-streak','主线三连胜',Number(summary.main.longestWinStreak>=3)),achievement('five-main-streak','主线五连胜',Number(summary.main.longestWinStreak>=5)),achievement('main-champion','主线冠军',summary.champions),achievement('unbeaten-main','不败主线冠军',unbeaten),achievement('hidden-win','隐藏挑战胜利',summary.hidden.wins),achievement('fifty-points','单场50分',Number((records.main.points?.value??0)>=50)),achievement('fifteen-assists','单场15次助攻',Number((records.main.assists?.value??0)>=15)),achievement('twenty-rebounds','单场20个篮板',Number((records.main.rebounds?.value??0)>=20)),...expeditionChallengeCatalog().map(c=>challenges.get(c.id)??achievement('challenge-'+c.id,c.label,0))];
  const sortRows=(map,field)=>[...map.values()].sort((a,b)=>b[field]-a[field]||cmp(a.player.canonicalId,b.player.canonicalId));
- return {schemaVersion:VERSION,summary,records,gameMvp:sortRows(gameAwards,'games'),campaignMvp:sortRows(campaignAwards,'runs'),legends:sortRows(legendMap,'runs'),achievements,champions:champions.sort((a,b)=>cmp(b.lastSavedAt??'',a.lastSavedAt??'')||cmp(a.runId,b.runId))};
+ const milestones=makeMilestones({regular:statistics.regular,hidden:statistics.hidden,regularRecords:dashboardRecords.regular,verifiedChampions,verifiedUnbeaten,legends:legendMap.size,verifiedChallenges});
+ const players=[...playerTotals.values()].map(p=>({...p,seconds:round2(p.seconds),minutes:round2(p.seconds/60),pointsPerGame:ratio(p.points,p.games),reboundsPerGame:ratio(p.rebounds,p.games),assistsPerGame:ratio(p.assists,p.games),fieldGoalRate:rate(p.fgm,p.fga),threePointRate:rate(p.threeMade,p.threeAttempts),freeThrowRate:rate(p.ftm,p.fta)})).sort((a,b)=>b.points-a.points||cmp(a.player.canonicalId,b.player.canonicalId));
+ return {schemaVersion:VERSION,summary,records,gameMvp:sortRows(gameAwards,'games'),campaignMvp:sortRows(campaignAwards,'runs'),legends:sortRows(legendMap,'runs'),achievements,milestones,statistics:{...Object.fromEntries(Object.entries(statistics).map(([key,b])=>[key,resultStats(b)])),records:dashboardRecords,players,verifiedChampions,verifiedUnbeaten},champions:champions.sort((a,b)=>cmp(b.lastSavedAt??'',a.lastSavedAt??'')||cmp(a.runId,b.runId))};
 }

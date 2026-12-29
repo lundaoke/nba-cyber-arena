@@ -849,3 +849,4 @@ td .avatar-name{vertical-align:middle}
 .team-name-scroll.name-overflow>span{animation:team-name-slide var(--name-duration,5s) ease-in-out infinite alternate}
 @keyframes team-name-slide{0%,24%{transform:translateX(0)}76%,100%{transform:translateX(var(--name-shift,0px))}}
 @media(prefers-reduced-motion:reduce){.team-name-scroll.name-overflow{overflow-x:auto;scrollbar-width:none}.team-name-scroll.name-overflow>span{animation:none}}
+#home-achievements{text-decoration:none;color:inherit}

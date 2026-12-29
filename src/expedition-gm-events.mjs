@@ -88,7 +88,12 @@ export function decisionBrief(snapshot,checkpoint){
   const r=records[i];trend.push({elapsed:elapsed(r.q,r.clock),score:[...r.score]});
  }
  trend.push({elapsed:stop,score:[...game.score]});
- return {stage:checkpoint.stage,teams,trend,elapsed:stop};
+ // Last ten completed, recorded ball possessions; do not count timeout
+ // notices, or read beyond the safe checkpoint. Replay result is unchanged.
+ const possessions=records.filter(r=>Array.isArray(r.events)&&Number.isInteger(r.team)&&Array.isArray(r.before)&&r.before.length===2);
+ const recentRows=possessions.slice(-10);
+ const recent=recentRows.length?{count:recentRows.length,score:recentRows.at(-1).score.map((n,t)=>n-recentRows[0].before[t])}:null;
+ return {stage:checkpoint.stage,teams,trend,elapsed:stop,recent};
 }
 export function drawGMEvent({seed,checkpoint,game,teams,used=[]}){
  const {key,quarter,clock,stage}=checkpoint,c=ctx(game,teams,stage,quarter,clock);

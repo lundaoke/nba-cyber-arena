@@ -661,3 +661,96 @@ dialog::backdrop{background:#070c0de0}
 #coach-current .coach-current{margin:0;border:0;padding:5px 2px}
 .coach-current .coach-review-cue{color:var(--blue);font-size:.76rem}
 #coach-current .coach-current-plan details{font-size:.74rem}
+
+/* Decisions first: the most prominent text is the choice and its evidence. */
+.coach-choice-title{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.coach-choice-title h3{margin:0}.coach-choice-title small{color:var(--muted);font-size:11px}
+.coach-choice-evidence{display:grid;gap:4px;margin-block:4px}
+.coach-strengths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.coach-strengths span{background:#243736;padding:5px 7px;border-radius:5px;font-size:12px;color:#b7d2cd}.coach-strengths b{color:var(--accent)}
+.coach-choice-evidence>small{font-size:11px;color:var(--muted)}
+.coach-special{border-left:2px solid #ffb35b;padding:5px 8px;background:#352b20;color:#ffbd69;font-size:12px}.coach-special small{display:block;color:#e2c8a2;line-height:1.3}
+.coach-choice .coach-abilities{padding:3px 8px;margin:4px 0}.coach-choice .coach-abilities>summary{min-height:28px;padding:3px 0;font-size:12px}
+.coach-choice .coach-choice-actions{margin-top:4px}
+.expedition .coach-choice-hint{margin:4px 0 8px;font-size:12px}
+.candidate-cue{display:grid;gap:3px;text-align:left;line-height:1.2;min-width:0}
+.candidate-fit{font-size:12px;color:#9de0c8}.position-fit{font-size:10px;color:var(--muted)}
+.candidate-strengths{display:grid;gap:2px}.candidate-strengths span{font-size:12px;color:#c9d6d1;white-space:normal}.candidate-strengths b{color:#ffbd69}
+.candidate-weak{color:#b1bcb9;font-size:10px}
+.compact-cue{width:100%;text-align:center;gap:2px;padding:3px 0;border-top:1px solid #3b4b4a}
+.compact-cue .candidate-fit{font-size:11px;overflow-wrap:anywhere}
+.compact-cue .candidate-strengths span{white-space:nowrap;font-size:11px}
+.compact-draft .draft-card .player-radar-button .roster-radar{max-height:69px}
+.compact-draft .compact-pair{min-height:23px;color:#9de0c8}.compact-draft .compact-pair .pair-row{font-size:10px}
+.chart-decision-summary{display:block;font-size:11px;color:#b6e0d4;margin-top:2px}.compact-draft .draft-charts[data-empty="true"] .draft-chart-grid{display:none}
+.compact-draft .draft-charts[data-empty="true"] .chart-hint{display:block}
+.pregame-opponent{padding:10px;text-align:left}.pregame-opponent-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.pregame-opponent-head h2{margin:2px 0;font-size:18px;line-height:1.25}.pregame-opponent-head button{font-size:12px;min-height:40px;flex-shrink:0}
+.pregame-evidence{border:1px solid #405452;background:#1b2828;border-radius:10px;padding:10px;margin-block:8px}
+.pregame-evidence-head{display:flex;align-items:center;justify-content:space-between;gap:5px}.pregame-evidence-head strong{font-size:15px}.pregame-evidence-head button{font-size:11px;padding:3px 6px;min-height:35px}
+.matchup-ratings{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:5px;text-align:center;margin:6px 0 8px;align-items:center;font-size:12px}.matchup-ratings small{color:var(--muted)}.matchup-ratings b{border-radius:4px;padding:3px;color:#b6c8c3;background:#253534}.matchup-ratings .matchup-advantage{color:#ffbd69;background:#3a3023}
+.pregame-threats{display:grid;gap:6px}.pregame-threats article{padding:6px 7px;border-left:2px solid #ffb35b;background:#23312f}.pregame-threats article strong{font-size:13px;color:#ffbd69}.pregame-threats p{font-size:12px;margin:2px 0;color:#e7efeb;line-height:1.25}.pregame-threats small{display:block;color:#adc8c1;font-size:11px;line-height:1.35}.pregame-threats button{font-size:11px;margin-top:5px;min-height:32px}
+.matchup-basis{display:block;font-size:10px;color:var(--muted);margin-top:6px}.pregame-lineup{margin:6px 0}
+.making-decision .gm-event{padding:9px;margin:0 0 6px}.gm-decision-head{display:flex;align-items:center;justify-content:space-between;gap:6px}.gm-decision-head h3{margin:0;color:#ffbd69}.gm-decision-head>small{font-size:11px;color:var(--muted);white-space:nowrap}
+.gm-event .decision-problem{margin:3px 0 6px;font-size:13px;line-height:1.35;color:#f0f1e9}
+.gm-event .decision-chart{margin:4px 0 7px;padding:5px 7px;background:#1b2928}
+.gm-event .decision-meta{font-size:11px}.gm-event .decision-score{margin:2px 0}.gm-event .decision-chart .chart-hint{margin-top:2px;font-size:10px}
+.recent-score{color:#b4d7cd;font-size:11px;line-height:1.2}
+.gm-event-options{gap:5px}.gm-event-options article{padding:4px}.gm-event-options button{font-size:12px;min-height:40px}.gm-event-options small{font-size:11px;line-height:1.2}
+.making-decision .coach-current{margin-top:4px;padding:5px 7px}.making-decision .coach-current-plan{gap:2px}.coach-current-plan details{margin:2px 0 0;padding:3px 5px}.coach-current-plan details>summary{min-height:30px;font-size:11px;padding:3px 1px;line-height:1.2}
+@media(max-height:720px) and (max-width:600px){
+ .compact-draft .draft-card .player-radar-button .roster-radar{max-height:48px}
+ .compact-draft .draft-card .candidate-cue{padding:2px 0;gap:1px}
+ .compact-draft .draft-card .candidate-weak{font-size:9px}
+ .compact-draft .draft-card .draft-player-meta{min-height:0}
+ .compact-draft .draft-card .player-avatar{width:34px;height:34px}
+ .compact-draft .draft-card .portrait-detail{min-height:34px!important}
+ .compact-draft .compact-pair{min-height:18px;max-height:21px}
+}
+.hall-tabs,.hall-scope{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:5px 0 11px}
+.hall-scope{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hall-tabs button,.hall-scope button{min-height:40px;padding:5px;font-size:13px}
+.hall-tabs button[aria-pressed="true"],.hall-scope button[aria-pressed="true"]{color:#ffbd69;border-color:#ffb35b;background:#3b3023}
+.achievement-overview{padding:12px;border-radius:10px;background:#222f2d;border:1px solid #45635c;display:grid;gap:5px}
+.achievement-overview>div{display:flex;justify-content:space-between;align-items:baseline}.achievement-overview b{font-size:24px;color:#ffbd69}
+.achievement-overview progress,.achievement-card progress{width:100%;height:8px;accent-color:#ffb35b}
+.achievement-overview small,.achievement-card small{font-size:11px;color:var(--muted)}
+.achievement-group{margin:14px 0}.achievement-group h4{display:flex;justify-content:space-between;align-items:center;margin:0 0 7px}.achievement-group h4 small{font-size:12px;color:var(--muted)}
+.achievement-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.achievement-card{min-width:0;padding:9px;border-radius:8px;background:#20302e;border:1px solid #465756;display:flex;flex-direction:column;gap:5px}
+.achievement-card.earned{border-color:#bc934d;background:#332d21}.achievement-card>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;align-items:baseline}.achievement-card strong{color:#d6e2dc;font-size:14px}.achievement-card.earned strong,.achievement-card.earned>div span{color:#ffbd69}
+.achievement-card>div span{font-size:10px;color:var(--muted);white-space:nowrap}.achievement-card p{font-size:12px;line-height:1.3;color:#baccc5;margin:0;flex:1}
+.hall-shooting{margin:8px 0;color:#d3e1da;font-size:13px}.hall-shooting p{margin:3px 0}
+@media(max-width:360px){.achievement-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ body .expedition .choices>.coach-choice{padding:9px;gap:3px}
+ body .expedition .coach-choice .coach-abilities>summary{min-height:28px;padding:2px 0}
+ .coach-choice-evidence{margin-block:2px}.coach-choice .coach-abilities{margin:2px 0}
+ .coach-choice .coach-choice-actions{margin-top:2px}
+}
+.exp-celebration.compact-result{padding:6px;margin:4px 0;display:flex;justify-content:center;align-items:center;gap:6px}
+.exp-celebration.compact-result strong{font-size:17px}.exp-celebration.compact-result span{margin:0;font-size:12px}
+.reward-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:4px 0 8px;flex-wrap:wrap}
+.reward-top strong{font-size:16px;color:#ffbd69}.reward-top small{font-size:12px;color:var(--muted)}
+.reward-roster{width:100%;display:grid;text-align:left;gap:5px;padding:7px 8px;margin-bottom:8px;background:#1d2928}
+.reward-roster>strong{font-size:14px;color:#cfe3db}.reward-roster>small{font-size:11px;color:var(--muted)}
+.reward-roster .position-mix{margin:0}.reward-roster .position-mix span{padding:4px 2px;font-size:11px}
+.reward-player-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0}
+.reward-player{display:flex;flex-direction:column;min-width:0;padding:9px;gap:5px;border:1px solid #405452;border-radius:10px;background:#1d2928}
+.reward-identity{display:flex;align-items:center;gap:6px;min-width:0}.reward-identity .player-avatar{width:34px;height:34px}.reward-identity>div{min-width:0;overflow-wrap:anywhere}.reward-identity strong{font-size:13px;line-height:1.2;display:block}.reward-identity small{font-size:10px;color:var(--muted);display:block;line-height:1.2}
+.reward-player .candidate-cue{font-size:12px}.reward-player .candidate-fit{font-size:10px;color:var(--muted)}
+.reward-player .candidate-strengths{grid-template-columns:1fr 1fr}.reward-player .candidate-strengths span{font-size:11px}
+.reward-player .candidate-synergies{padding:4px;gap:3px;font-size:10px;min-width:0}.reward-player .candidate-synergies .pair-row{display:block;line-height:1.2;font-size:10px}.reward-player .candidate-synergies details:not([open]){display:none}
+.reward-player-actions{display:grid;gap:4px;margin-top:auto}.reward-player-actions button{width:100%;min-height:42px;font-size:12px;padding:4px}
+.reward-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px!important;padding:9px!important;align-items:center}
+.reward-card h3{font-size:16px;margin:2px 0}.reward-card p{font-size:12px;line-height:1.3;margin:4px 0}.reward-card small{font-size:11px;color:#ffbd69}.reward-card button{min-height:42px;width:auto;font-size:12px;padding:5px 8px}
+.coach-choice .coach-choice-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.62fr);gap:5px}
+.coach-choice .coach-choice-actions button{padding:4px;font-size:12px;min-width:0}
+.reward-pair-summary{display:grid;gap:3px;padding:5px;background:#233532;border-radius:6px;color:#b4d7ce;line-height:1.3;font-size:11px}
+.reward-pair-summary span{font-size:11px;overflow-wrap:anywhere}
+.reward-pair-summary button{min-height:30px!important;font-size:10px;padding:2px 4px}
+.reward-identity .exp-value{font-size:10px;margin:2px 0;padding:2px 5px}
+.achievement-overview .earned-summary{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-start}
+.earned-summary span{font-size:11px;padding:3px 6px;border-radius:5px;background:#3b3425;color:#ffca83}
+.hall-section .hall-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.hall-section .hall-stat-grid>div{border:1px solid #3b514e;background:#21302e;border-radius:6px;padding:7px 3px;min-width:0}
+.hall-section .hall-stat-grid b{font-size:19px;line-height:1.2}.hall-section .hall-stat-grid small{font-size:11px}
+@media(max-width:340px){.hall-section .hall-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

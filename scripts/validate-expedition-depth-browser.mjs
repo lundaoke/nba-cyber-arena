@@ -35,7 +35,7 @@ try{
   try{
    await page.goto(base);
    await page.waitForFunction(()=>document.querySelector('#exp-challenge').options.length===5);
-   await click('hall');await page.locator('.hall-banner').waitFor();assert.match(await page.locator('.hall-metrics').innerText(),/征途次数/);
+   await click('hall');await page.locator('[data-act=hallTab][data-tab=records]').click();await page.locator('.hall-banner').waitFor();assert.match(await page.locator('.hall-metrics').innerText(),/征途次数/);
    assert.match(await page.locator('#exp-detail').innerText(),/暂无/);await click('close');
    await page.locator('#exp-challenge').selectOption('no-superstar');
    await page.locator('#exp-challenge-info').waitFor();
@@ -83,17 +83,17 @@ try{
    assert.match(await page.locator('.review-insights').innerText(),/失误/);
    assert.match(await page.locator('#exp-challenge-progress').innerText(),/上一场/);
    await shot('postgame-review');
-   await page.locator('#exp-home-btn').click();await click('hall');
+   await page.locator('#exp-home-btn').click();await click('hall');await page.locator('[data-act=hallTab][data-tab=records]').click();
    await page.locator('.hall-banner').waitFor();
-   assert.match(await page.locator('#exp-detail').innerText(),/常规赛 1 场/);
+   assert.match(await page.locator('#exp-detail').innerText(),/含热身.*1 场/);
    assert.ok(await page.locator('.hall-record b').count()>=3);
    const match=page.locator('[data-act=hallMatch]').first();assert.ok(await match.count());await shot('hall');
    await match.click();await page.locator('#exp-replay').waitFor();
    assert.match(await page.locator('#exp-replay .review-insights').innerText(),/比赛结果/);
    await click('close');
    await page.reload();await page.locator('[data-act=resume]').first().waitFor();
-   await click('hall');await page.locator('.hall-banner').waitFor();
-   assert.match(await page.locator('#exp-detail').innerText(),/常规赛 1 场/);
+   await click('hall');await page.locator('[data-act=hallTab][data-tab=records]').click();await page.locator('.hall-banner').waitFor();
+   assert.match(await page.locator('#exp-detail').innerText(),/含热身.*1 场/);
    await click('close');
    // The exact reported player with a long name and multiple positions.
    await page.locator('#exp-challenge').selectOption('none');
