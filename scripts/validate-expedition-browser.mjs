@@ -35,7 +35,7 @@ try{
   await click('team');assert.match(await page.locator('#exp-dialog-title').textContent(),/12\/12/);await click('close');
   await snap('ready');
   const changed=page.waitForResponse(r=>r.url().endsWith('/action'));
-  await page.locator('#exp-directive').selectOption('rest');await changed;
+  await page.locator('#exp-directive').click();await page.locator('[data-act=chooseDirective][data-directive=rest]').click();await changed;
   await click('play');await page.locator('#floor').waitFor();
   await page.waitForFunction(()=>document.querySelector('#ball').hasAttribute('cx'));
   await click('pause');const frozen=await page.locator('#ball').getAttribute('cx');
@@ -53,9 +53,9 @@ try{
   assert.equal(await page.locator('dialog .player-lines:visible').first().locator('tbody tr').count(),5);
   await page.locator('dialog [data-tab="1"]').click();await snap('opponent-status');await click('close');
   await page.locator('#exp-home-btn').click();await click('resume');
-  await page.locator('#floor').waitFor();await page.locator('#exp-directive').selectOption('control');
+  await page.locator('#floor').waitFor();await page.locator('#exp-directive').click();await page.locator('[data-act=chooseDirective][data-directive=control]').click();
   await page.locator('#speed').selectOption('8');
-  await page.waitForFunction(()=>document.querySelector('#order')?.textContent.includes('执行中 · 控制风险'));
+  await page.waitForFunction(()=>document.querySelector('#order')?.textContent.includes('稳住节奏'));
   for(let q=1;q<=10;q++){
    await click('finish');await page.locator('#interval, [data-act=reviewContinue]').waitFor();
    if(await page.locator('[data-act=reviewContinue]').count()){assert.ok(q>=4);break}

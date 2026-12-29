@@ -33,7 +33,7 @@ export const COACH_POOL=Object.freeze([
  row('grandma','奥尼尔的奶奶','Shaq’s Grandma','彩蛋 · 把球给鲨鱼','post','post','drop',-1,'crash','short','big','开局选满12人后额外赠送奥尼尔；己方鲨鱼增强10%（罚球+25个百分点），对方鲨鱼降低10%，末段固定真身',true)
 ]);
 export const GM_DIRECTIVES=Object.freeze([
- {id:'trust',name:'信任主教练',description:'任由教练按自己的风格选择打法'},
+ {id:'trust',name:'教练自主判断',description:'解除当前经理建议，由教练根据场面调整打法'},
  {id:'rest',name:'保护体力',description:'扩大轮换，优先体力充足球员，合理控制节奏'},
  {id:'paint',name:'发挥内线优势',description:'优先内线阵容，增加低位和顺下机会'},
  {id:'three',name:'加强三分',description:'优先安排射手，利用无球掩护和挡拆外弹创造三分机会'},

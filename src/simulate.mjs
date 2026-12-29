@@ -11,7 +11,7 @@ export async function playGame(options){
 }
 /** Resume only from a server-owned snapshot. A playback boundary by itself never
  * calls a coach, takes a timeout, or consumes a random number. */
-export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCoach('balanced')],keepHistory=true,rules,initialEnergyByPlayer,simulation,onSpatialFrame},
+export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCoach('balanced')],keepHistory=true,rules,initialEnergyByPlayer,simulation,onSpatialFrame,homeReview=null},
  snapshot=null,{interactive=false,changed=false,finishPeriod=false,onFrame}={}){
  if(teams.length!==2||teams.some(t=>t.length<5)||new Set(teams.flat().map(p=>p.n)).size!==teams.flat().length)throw Error('Invalid game rosters');
  if(!Number.isInteger(seed)||seed<1||seed>0xffffffff)throw Error('Seed must be uint32 nonzero');
@@ -23,15 +23,24 @@ export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCo
    if(s.initialSeed!==seed)throw Error('Spatial snapshot seed mismatch');
    G.validate(s);
  }
- let {plans,actions=[],quarters=[],steps=0,lastTimeout=[null,null],before=[0,0],midDone=false,pending='opening',periodEnd=null}=snapshot??{};
+ let {plans,actions=[],quarters=[],steps=0,lastTimeout=[null,null],before=[0,0],midDone=false,pending='opening',periodEnd=null,homeReviewState=null}=snapshot??{};
  const offset=s.history.length,startStep=steps;
- async function choose(reason){
+ async function choose(reason,reset=false){
    const req=teams.map((_,t)=>publicView(s,teams,t,reason));
-   const x=await Promise.all(coaches.map((c,t)=>c(req[t])));
-   plans=x.map((p,t)=>validatePlan(p,req[t]));
+   if(homeReview){
+     homeReviewState=homeReview.resolve(req[0],s.poss,homeReviewState,reset);
+     const home=await coaches[0](req[0],homeReviewState);
+     let away;
+     if(reason==='coach-review'&&plans?.[1])try{away=validatePlan(plans[1],req[1])}catch{}
+     away??=await coaches[1](req[1]);
+     plans=[validatePlan(home,req[0]),validatePlan(away,req[1])];
+   }else{
+     const x=await Promise.all(coaches.map((c,t)=>c(req[t])));
+     plans=x.map((p,t)=>validatePlan(p,req[t]));
+   }
    actions.push({reason,quarter:s.q,clock:s.clock,score:[...s.score],plans:structuredClone(plans)});
  }
- if(pending||changed)await choose(pending||'gm-directive');
+ if(pending||changed)await choose(pending||'gm-directive',changed);
  pending=null;periodEnd=null;
  onFrame?.(s);
  do {
@@ -49,6 +58,7 @@ export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCo
     }
    }
    if(!midDone&&s.clock<=mid&&s.clock>0&&s.dead){midDone=true;pending??='rotation-checkpoint'}
+   if(homeReview&&s.clock>0&&s.dead&&homeReview.due(s.poss,homeReviewState))pending??='coach-review';
    if(interactive&&!finishPeriod&&s.clock>0&&s.dead&&(pending||steps-startStep>=(s.q>=4&&s.clock<=120?1:4)))return checkpoint();
    if(pending){await choose(pending);pending=null}
   }
@@ -62,7 +72,7 @@ export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCo
   if(interactive){pending='period-break';return checkpoint()}
   await choose('period-break');
  }while(true);
- function checkpoint(){return {offset,snapshot:{s,plans,actions,quarters,steps,lastTimeout,before,midDone,pending,...(pending==='period-break'&&periodEnd?{periodEnd}:{})}}}
+ function checkpoint(){return {offset,snapshot:{s,plans,actions,quarters,steps,lastTimeout,before,midDone,pending,...(homeReview?{homeReviewState}:{}),...(pending==='period-break'&&periodEnd?{periodEnd}:{})}}}
  return {offset,result:{version:MODEL_VERSION,...(mode==='spatial'?{simulation:mode}:{}),rules:G.rules,seed,score:s.score,winner:s.score[0]>s.score[1]?0:1,quarters,
    initialEnergyByPlayer:s.initialEnergyByPlayer,finalEnergyByPlayer:valuesByPlayer(s.stats,s.energy),
    secondsByPlayer:valuesByPlayer(s.stats,s.seconds),

@@ -162,8 +162,8 @@ export function createCourt(root,{teams=[],name=id=>id,live=false}={}){
     '<button type="button" class="tracking-toggle" aria-pressed="false" title="虚线表示已记录的目标点">跑位目标</button></div>'+
     '<div class="tracking-call"></div><div class="tracking-players">'+teamMarks+'</div>';
   const one=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
-  const score=all('.tracking-score b'),time=one('.tracking-score span'),plan=one('.tracking-plan'),timer=one('.tracking-clock');
-  all('.tracking-score strong').forEach((el,i)=>{el.textContent=el.title=teamName(teams,i)});
+  const score=all('.tracking-score b'),time=one('.tracking-score > span'),plan=one('.tracking-plan'),timer=one('.tracking-clock');
+  all('.tracking-score strong').forEach((el,i)=>{const n=teamName(teams,i);el.title=n;if(live){el.classList.add('team-name-scroll');const text=document.createElement('span');text.textContent=n;el.replaceChildren(text)}else el.textContent=n});
   const trail=one('.tracking-trail'),heading=one('.tracking-heading');
   const floor=one('svg'),missing=one('.tracking-missing'),ball=one('.tracking-ball'),toggle=one('.tracking-toggle');
   const phase=one('.tracking-phase'),actor=one('.tracking-actor'),call=one('.tracking-call');

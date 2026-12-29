@@ -3,7 +3,7 @@
 const num=x=>Number.isFinite(x)?x:0;
 const pickName=p=>p?.cn??p?.name??p?.fullName??p?.n??'核心球员';
 const option=(label,directive,tradeoff)=>({label,directive,tradeoff});
-const keep=option('信任原安排',null,'继续执行当前教练方向');
+const keep=option('交由教练判断','trust','解除此前建议，由主教练根据场面自主调整');
 const row=(id,title,when,describe,options,weight=1,rare=false)=>({id,title,when,describe,options,weight,rare});
 const score=(a,k)=>a.reduce((x,p)=>x+num(p?.[k]),0);
 const ctx=(game,teams,stage,quarter,clock)=>{

@@ -11,6 +11,7 @@ import { normalizeRules } from './officiating.mjs';
 import { database } from './data.mjs';
 import { gameMvp,campaignMvp,openingEnergy } from './mode-awards.mjs';
 import { DIRECTIVE_FOCUS,waltonBoostRoster } from './coach-attributes.mjs';
+import {createJourneyReview} from './expedition-coach-review.mjs';
 import { COACH_POOL,GM_DIRECTIVES,coachCard,defaultCoachId,createExpeditionCoach,coachBondsForRoster,coachBondReport } from './expedition-coaches.mjs';
 import {newExpeditionChallenge,challengeOfferWeight,evaluateExpeditionChallenge,expeditionChallengeProgress,expeditionChallengeCatalog} from './expedition-challenges.mjs';
 export {expeditionChallengeProgress,expeditionChallengeCatalog};
@@ -755,7 +756,15 @@ function battleRoster(s){
 }
 function matchOptions(s,match){
  const star=s.matches.length===0?match.teams[0].find(p=>p.n===s.draftedStar)?.n:null;
- return {...match,rules:s.rules,simulation:normalizeSimulation(s.simulation),coaches:[createExpeditionCoach(s.coachId??defaultCoachId,s.directive,star),npcCoach(s.difficulty,s.opponent.style)]};
+ const id=s.coachId??defaultCoachId;
+ const coach=match.adaptiveCoach?async(view,review)=>{
+  const plan=await createExpeditionCoach(id,review?.effective??s.directive,star)(view);
+  // Keep the existing bond suffix intact for report counting.
+  const suffix=' · 专属羁绊：',at=plan.reason.indexOf(suffix);
+  if(review?.note)plan.reason=at<0?plan.reason+' · '+review.note:plan.reason.slice(0,at)+' · '+review.note+plan.reason.slice(at);
+  return plan;
+ }:createExpeditionCoach(id,s.directive,star);
+ return {...match,rules:s.rules,simulation:normalizeSimulation(s.simulation),...(match.adaptiveCoach?{homeReview:createJourneyReview(id,s.directive)}:{}),coaches:[coach,npcCoach(s.difficulty,s.opponent.style)]};
 }
 // Only victories starting with the fourth regular game build the next boost.
 function opponentBoost(s){
@@ -783,7 +792,7 @@ function prepareMatch(s){
  const seed=Math.floor(random(s)*0xffffffff)+1;
  const events=activeEvents(s),eventIds=new Set(events.map(e=>e.id));
  const initialEnergyByPlayer=Object.fromEntries(teams.flatMap((t,side)=>t.map(p=>{const energy=openingMatchEnergy(s,p,side);return [p.n,side===0&&eventIds.has('flu')&&identity(p)===identity(s.pool.Jordan)?Math.min(65,energy):side===0&&eventIds.has('hundred')&&identity(p)===identity(s.pool.Wilt)?100:energy]})));
- return {teams,seed,initialEnergyByPlayer,pairs,aiBoost,events,trainingCard:s.trainingCard??null};
+ return {teams,seed,adaptiveCoach:true,initialEnergyByPlayer,pairs,aiBoost,events,trainingCard:s.trainingCard??null};
 }
 function playerStatus(s){
  return s.stats.map((team,t)=>team.map((p,i)=>({
@@ -952,12 +961,12 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
   }else if(k==='gmEventChoice'){
   insist(s.phase==='live'&&s.gmDecision&&action.key===s.gmDecision.key,'当前没有待决策事件');
   const e=s.gmDecision,option=e.options.find(x=>x.id===action.choice);insist(option||['skip','auto'].includes(action.choice),'无效事件选项');
-  const chosen=option?.directive??s.directive;
+  const chosen=option?.directive??(action.choice==='auto'||option&&option.directive===null?'trust':s.directive);
   if(option?.directive)insist(GM_DIRECTIVES.some(d=>d.id===chosen),'未支持的总经理方向');
   s.gmDecisionLog??=[];s.gmDecisionLog.push({key:e.key,id:e.id,title:e.title,quarter:e.quarter,clock:e.clock,stage:e.stage,score:e.score,choice:option?.id??action.choice,label:option?.label??(action.choice==='auto'?'本场托管':'跳过'),directive:chosen});
   if(action.choice==='auto')s.gmDecisionAuto=true;
   s.gmDecision=null;
-  return expeditionAction(s,{revision:s.revision,type:'liveNext',directive:chosen},{runner});
+  return expeditionAction(s,{revision:s.revision,type:'liveNext',directive:chosen,reissueDirective:!!option||action.choice==='auto'},{runner});
  }else if(['play','liveStart','liveNext'].includes(k)){
   insist(k==='liveNext'?s.phase==='live':s.phase==='ready','当前无法推进比赛');
   if(heartMode(s))insist(s.hearts>0&&!seriesStatus(s).complete,'当前对手已结束或生命耗尽');
@@ -975,17 +984,18 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
   if(!interactive)result=await runner(matchOptions(s,match));
   else if(!result){
    const snapshot=s.live?.snapshot;
-   // Normal playback has shown every buffered frame. Intercept only at the
-   // next safe boundary before allowing an engine coach re-plan or new tip.
+   const explicit=action.directive!==undefined&&(action.directive!==s.directive||action.reissueDirective===true);
+   if(explicit){
+    insist(snapshot&&GM_DIRECTIVES.some(d=>d.id===action.directive),'未知临场指令');
+    s.directive=action.directive;s.live.pendingCoachReset=true;
+    orders.push({q:snapshot.s.q,clock:snapshot.s.clock,directive:s.directive});
+   }
+   const changed=!!s.live?.pendingCoachReset;
+   // A manager request can be queued when a GM event/horn interrupts playback.
+   // Retain it until an actual coach decision, unless the manager changes it.
    if(k==='liveNext'&&snapshot&&pendingGMCheckpoint(s,snapshot)){
     if(snapshot.pending==='period-break')s.live.intermission=true;
     offerGMDecision(s,snapshot,match);s.revision++;return s;
-   }
-   const changed=action.directive!==undefined&&action.directive!==s.directive;
-   if(changed){
-    insist(snapshot&&GM_DIRECTIVES.some(d=>d.id===action.directive),'未知临场指令');
-    s.directive=action.directive;
-    orders.push({q:snapshot.s.q,clock:snapshot.s.clock,directive:s.directive});
    }
    const finishPeriod=k==='liveNext'&&action.fast===true;
    insist(!finishPeriod||!s.live.intermission,'本节已结束，请开始下一节');

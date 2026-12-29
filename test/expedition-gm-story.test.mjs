@@ -70,9 +70,9 @@ test('actual fast-forward stops at seven GM decisions, choice affects legal subs
  assert.ok(s.matches[0].coachReport.orders.some(o=>GM_DIRECTIVES.some(d=>d.id===o.directive)));
 });
 test('single-event auto control stops remaining prompts without changing score or consuming cards',async()=>{
- let s=await draft({gmDecisionMode:'interactive'});s=await act(s,'storyReply',{key:expeditionView(s).story.key,choice:'skip'});s=await act(s,'liveStart');
+ let s=await draft({gmDecisionMode:'interactive'});s=await act(s,'directive',{directive:'paint'});s=await act(s,'storyReply',{key:expeditionView(s).story.key,choice:'skip'});s=await act(s,'liveStart');
  while(s.phase==='live'&&!s.gmDecision)s=await act(s,'liveNext',{fast:!s.live.intermission});
- assert.ok(s.gmDecision);const event=s.gmDecision;s=await act(s,'gmEventChoice',{key:event.key,choice:'auto'});
+ assert.ok(s.gmDecision);const event=s.gmDecision;s=await act(s,'gmEventChoice',{key:event.key,choice:'auto'});assert.equal(s.directive,'trust');
  for(let i=0;s.phase==='live'&&i<30;i++){assert.equal(s.gmDecision,null);s=await act(s,'liveNext',{fast:!s.live.intermission});}
  assert.equal(s.phase,'review');assert.equal(s.matches[0].gmDecisions.length,1);assert.equal(s.matches[0].gmDecisions[0].choice,'auto');
 });

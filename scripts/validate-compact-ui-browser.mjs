@@ -123,7 +123,7 @@ try{
    await page.locator('details').filter({has:page.locator('#exp-seed')}).locator('summary').click();
    await page.locator('#exp-seed').fill('42');
    assert.equal(await page.locator('#exp-simulation').inputValue(),'spatial');
-   const spatial=mobile&&width===390;
+   const spatial=mobile;
    await page.locator('#exp-simulation').selectOption(spatial?'spatial':'classic');
    await page.locator('#exp-new').click();
    await page.locator('[data-act=hireCoach]:not([data-id=grandma])').first().click();
@@ -191,6 +191,17 @@ try{
    if(await scout.count()){await closed(scout);await scout.locator('summary').click();assert.ok(await scout.locator('.insight').count()>0);await scout.locator('summary').click();}
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('系列内疲劳；对手结束后'));
    await fit();
+   // Ready-mode custom two-tier picker uses existing IDs, not a native dropdown.
+   await page.locator('#exp-directive').click();
+   assert.equal(await page.locator('[data-act=chooseDirective]').count(),5);
+   await page.locator('[data-act=directiveCategory][data-advanced="1"]').click();
+   assert.equal(await page.locator('[data-act=chooseDirective]').count(),10);
+   await page.locator('[data-act=chooseDirective][data-directive=paint]').click();
+   await page.waitForFunction(()=>document.querySelector('#exp-directive')?.value==='paint');
+   await page.locator('#exp-directive').click();
+   await page.locator('[data-act=directiveCategory][data-advanced="0"]').click();
+   await page.locator('[data-act=chooseDirective][data-directive=trust]').click();
+   await page.waitForFunction(()=>document.querySelector('#exp-directive')?.value==='trust');
    const play=page.locator('[data-act=play]');assert.equal(await page.locator('#exp-decision .legend-story').count(),0);await play.click();
    const story=page.locator('#exp-dialog .legend-story');await story.first().waitFor();assert.match(await story.innerText(),/虚构传奇篇章/);
    await page.locator('#exp-dialog [data-act=close]').click();assert.ok(await play.isVisible());
@@ -200,10 +211,42 @@ try{
     assert.equal(await page.locator('#exp-tracking .tracking-player').count(),10);
     await page.locator('.spatial-plan > summary').click();
     assert.ok(await page.locator('#exp-action-dock [data-act=finish]').isVisible());
-   }else await page.locator('#tactic-read').filter({hasText:/推进|战术执行|防守回应|机会选择|出手/}).waitFor();
+   }else {await page.locator('#tactic-read').filter({hasText:/推进|战术执行|防守回应|机会选择|出手/}).waitFor();await page.locator('.spatial-plan > summary').click();}
    await page.locator('#coach-current .coach-current-plan').first().waitFor();
    assert.equal(await page.locator('#coach-current .coach-current-plan').count(),2);
    assert.match(await page.locator('#coach-current').innerText(),/进攻.*防守/s);
+   // Pause on the actual painted frame; both active fives and their energy
+   // must match the detailed statistical sheet. Check physical placement.
+   await page.locator('[data-act=pause]').click();
+   await page.waitForFunction(()=>document.querySelectorAll('#exp-live-status [data-player]:not([data-player=""])').length===10);
+   const energy=await page.locator('#exp-live-status .live-condition').evaluateAll(els=>els.map(e=>({id:e.dataset.player,energy:Number(e.dataset.energy),name:e.title.split(' · ')[0]})));
+   assert.equal(new Set(energy.map(x=>x.id)).size,10);assert.ok(energy.every(x=>x.energy>=0&&x.energy<=100));
+   assert.ok(!(await page.locator('#exp-heart-series').isVisible()));assert.ok(!(await page.locator('#exp-route').isVisible()));
+   if(mobile){
+    await page.evaluate(()=>{scrollTo(0,0);document.documentElement.style.setProperty('--inset-top','22px');document.documentElement.style.setProperty('--inset-bottom','20px')});
+    const geometry=await page.evaluate(()=>{
+     const floor=document.querySelector('.tracking-floor'),dock=document.querySelector('#exp-action-dock'),strip=document.querySelector('#exp-live-status'),header=document.querySelector('.tracking-score');
+     return {floorTop:floor.getBoundingClientRect().top,floorBottom:floor.getBoundingClientRect().bottom,dockTop:dock.getBoundingClientRect().top,stripTop:strip.getBoundingClientRect().top,headerTop:header.getBoundingClientRect().top};
+    });
+    assert.ok(geometry.floorTop<250&&geometry.floorBottom<=geometry.dockTop,'球场被顶栏或操作栏遮挡 '+JSON.stringify(geometry));
+    assert.ok(geometry.stripTop<geometry.headerTop);await fit();
+    if(process.env.SCREEN_DIR)await page.screenshot({path:join(process.env.SCREEN_DIR,'live-'+width+'.png')});
+   }
+   await page.locator('#exp-live-status button').click();
+   for(const t of [0,1]){
+    await page.locator('#exp-dialog [data-tab="'+t+'"]').click();
+    const panel=page.locator('#exp-dialog [data-stat-panel="'+t+'"] .player-lines').first();
+    assert.equal(await panel.locator('tbody tr').count(),5);
+    const actual=await panel.locator('tbody tr').evaluateAll(rows=>rows.map(r=>[r.querySelector('.stat-player-name').textContent,r.cells[1].textContent]));
+    assert.deepEqual(actual,energy.slice(t*5,t*5+5).map(x=>[x.name,x.energy+'%']));
+   }
+   await page.locator('#exp-dialog [data-act=close]').click();
+   await page.locator('#exp-directive').click();
+   await page.locator('[data-act=directiveCategory][data-advanced="1"]').click();
+   if(process.env.SCREEN_DIR&&mobile)await page.screenshot({path:join(process.env.SCREEN_DIR,'directive-'+width+'.png')});
+   await page.locator('[data-act=chooseDirective][data-directive=defensive]').click();
+   assert.match(await page.locator('#exp-directive').innerText(),/待执行/);
+   await page.locator('[data-act=pause]').click();
    let decisions=0;
    for(let i=0;i<180;i++){
     const review=page.locator('[data-act=reviewContinue]');
@@ -216,6 +259,14 @@ try{
      assert.match(await page.locator('#exp-sub').innerText(),/♥ 3\/3/);
      assert.equal(await page.locator('.decision-chart .compare-row').count(),3);
      if(decisions===0){
+      if(mobile){
+       const score=page.locator('.decision-score b'),named=page.locator('.decision-score .team-name-scroll');
+       assert.ok(await score.evaluate(e=>getComputedStyle(e).whiteSpace==='nowrap'&&e.scrollWidth<=e.clientWidth+1));
+       assert.ok((await named.innerText()).length>2);await fit();
+       const choiceBounds=await page.evaluate(()=>({dock:document.querySelector('#exp-action-dock').getBoundingClientRect().top,choices:[...document.querySelectorAll('.gm-event-options button')].map(b=>({bottom:b.getBoundingClientRect().bottom,height:b.getBoundingClientRect().height}))}));
+       assert.ok(choiceBounds.choices.every(x=>x.bottom<=choiceBounds.dock+1&&x.height>=39),'临场决策选项未同屏 '+JSON.stringify(choiceBounds));
+       if(process.env.SCREEN_DIR)await page.screenshot({path:join(process.env.SCREEN_DIR,'decision-'+width+'.png')});
+      }
       await page.locator('.decision-chart').click();
       await page.locator('#exp-dialog').waitFor();
       assert.match(await page.locator('#exp-detail').innerText(),/双方累计数据/);

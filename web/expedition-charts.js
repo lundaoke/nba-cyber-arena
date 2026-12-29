@@ -78,7 +78,7 @@ function trendSvg(trend){
 export function decisionChart(brief,event,opponent){
  if(!brief)return '';
  const score=event.score??[0,0],period=event.stage==='end'?'第 '+event.quarter+' 节结束':'第 '+event.quarter+' 节 '+Math.floor(event.clock/60)+':'+String(Math.floor(event.clock%60)).padStart(2,'0');
- return '<button type="button" data-act="decisionCharts" class="decision-chart" aria-label="展开比赛技术统计"><span class="decision-meta">'+esc(period)+' · '+esc(brief.stage==='end'?'节末战况':'临场战况')+(event.id==='rhythm'&&brief.elapsed>0&&brief.teams.every(t=>t.poss>0)?' · 当前节奏 '+Math.round((brief.teams[0].poss+brief.teams[1].poss)/2*2880/brief.elapsed)+'/48分':'')+'　›</span><span class="decision-score"><span>我方</span><b>'+score[0]+' <em>:</em> '+score[1]+'</b><span title="'+esc(opponent)+'">'+esc(opponent||'对方')+'</span></span>'+trendSvg(brief.trend)+comparisonMetrics(brief,event.id).map(compareBar).join('')+'<span class="chart-hint">图表可点击 · 查看完整战况</span></button>';
+ return '<button type="button" data-act="decisionCharts" class="decision-chart" aria-label="展开比赛技术统计"><span class="decision-meta">'+esc(period)+' · '+esc(brief.stage==='end'?'节末战况':'临场战况')+(event.id==='rhythm'&&brief.elapsed>0&&brief.teams.every(t=>t.poss>0)?' · 当前节奏 '+Math.round((brief.teams[0].poss+brief.teams[1].poss)/2*2880/brief.elapsed)+'/48分':'')+'　›</span><span class="decision-score"><span>我方</span><b>'+score[0]+' <em>:</em> '+score[1]+'</b><span class="team-name-scroll" title="'+esc(opponent)+'"><span>'+esc(opponent||'对方')+'</span></span></span>'+trendSvg(brief.trend)+comparisonMetrics(brief,event.id).map(compareBar).join('')+'<span class="chart-hint">图表可点击 · 查看完整战况</span></button>';
 }
 export function decisionChartDetails(brief,event){
  if(!brief)return '';
