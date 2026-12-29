@@ -609,8 +609,6 @@ td .avatar-name{vertical-align:middle}
 .home-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:0 0 22px}
 .home-heading h2{font-size:clamp(29px,4vw,46px);letter-spacing:-.04em;color:var(--text)}
 .home-heading .muted{margin-top:6px}
-.home-pool{white-space:nowrap;font-size:14px;color:var(--muted)}
-.home-pool b{font:800 26px/1 ui-monospace,Consolas,monospace;color:var(--accent2)}
 .home-modes{display:grid;grid-template-columns:1fr;gap:12px}
 .mode-entry{
  min-width:0;display:grid;grid-template-columns:54px minmax(0,1fr) 36px;align-items:center;gap:18px;
@@ -623,6 +621,8 @@ td .avatar-name{vertical-align:middle}
 .mode-expedition{background:#312b22;border-color:#94794e}
 .mode-expedition:hover{background:#433528;border-color:var(--accent)}
 .mode-story{background:#1b3433;border-color:#4d8580}
+.mode-career{background:#37242c;border-color:#996046}
+.mode-career .mode-entry-index{color:#fed58c;border-color:#a37541;background:#4a3027}
 .mode-story .mode-entry-index{color:#b9eee5;border-color:#579b91;background:#1f4743}
 .mode-entry-index{
  display:grid;place-items:center;width:52px;height:52px;border:1px solid #62756d;
@@ -651,7 +651,7 @@ td .avatar-name{vertical-align:middle}
 #model-view{max-width:1120px;margin-inline:auto}
 @media(min-width:850px){
  #home{margin-top:42px}
- .home-modes{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+ .home-modes{grid-template-columns:repeat(auto-fit,minmax(198px,1fr));gap:14px}
  .mode-entry{grid-template-columns:minmax(0,1fr) 34px;grid-template-rows:54px auto;gap:15px 12px;align-items:start;min-height:234px;padding:22px}
  .mode-entry-index{grid-row:1;grid-column:1}
  .mode-copy{grid-row:2;grid-column:1/-1;align-self:start}
@@ -662,8 +662,6 @@ td .avatar-name{vertical-align:middle}
  .home-heading{align-items:flex-start;gap:9px;margin-bottom:14px}
  .home-heading h2{font-size:28px}
  .home-heading .muted{font-size:13px;line-height:1.55;max-width:24ch}
- .home-pool{font-size:12px;padding-top:6px}
- .home-pool b{font-size:20px}
  .home-modes{gap:9px}
  .mode-entry{grid-template-columns:38px minmax(0,1fr) 22px;gap:11px;min-height:98px;padding:13px 12px}
  .mode-entry-index{width:38px;height:38px;font-size:17px}

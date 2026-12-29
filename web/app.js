@@ -679,7 +679,7 @@ async function refreshCustomCatalog(){
  if(session)throw Error('请先结束当前赛事再刷新球员库');
  const era=$('decade').value;
  catalog=await api('/api/catalog');players=new Map(catalog.players.map(p=>[p.id,p]));initScoutFilters();
- $('pool-count').textContent=players.size;$('database-notice').textContent=catalog.databaseNotice??'';
+ $('database-notice').textContent=catalog.databaseNotice??'';
  $('country-notice').textContent=catalog.countryNotice??'按国籍分池，国际池不限年代。';
  $('decade').replaceChildren(new Option('所有时代',''),...catalog.decades.map(d=>new Option(d+' 年代',d)));
  if([...$('decade').options].some(x=>x.value===era))$('decade').value=era;
@@ -714,4 +714,4 @@ $('plan-signin').addEventListener('click',async()=>{
 $('plan-models').addEventListener('click',()=>{if(!session)void refreshPlan({models:true})});
 $('plan-signout').addEventListener('click',async()=>{if(planBusy||session)return;planBusy=true;try{await api('/api/chatgpt/signout',{});}catch(e){$('plan-notice').textContent=e.message;return;}finally{planBusy=false}await refreshPlan()});
 $('plan-profile').addEventListener('change',async()=>{if(planBusy||session)return;planBusy=true;try{await api('/api/chatgpt/select',{profileId:$('plan-profile').value})}catch(e){$('plan-notice').textContent=e.message;return;}finally{planBusy=false}await refreshPlan({models:true})});
-try{catalog=await api('/api/catalog');players=new Map(catalog.players.map(p=>[p.id,p]));initScoutFilters();$('pool-count').textContent=players.size;$('database-notice').textContent=catalog.databaseNotice??'';$('country-notice').textContent=catalog.countryNotice??'按国籍分池，国际池不限年代。';for(const d of catalog.decades)$('decade').add(new Option(d+' 年代',d));renderSeats();updateMode();initCustomPlayerUI({api,onCatalogChanged:refreshCustomCatalog,countryNames,canEdit:()=>!session});initHomeHistory();$('home-free').disabled=false;$('home-historical').disabled=false;poll=setInterval(refresh,450);void refreshPlan({models:true});void loadHistorical();}catch(e){notice('未能加载球员库：'+e.message);$('create').disabled=true}
+try{catalog=await api('/api/catalog');players=new Map(catalog.players.map(p=>[p.id,p]));initScoutFilters();$('database-notice').textContent=catalog.databaseNotice??'';$('country-notice').textContent=catalog.countryNotice??'按国籍分池，国际池不限年代。';for(const d of catalog.decades)$('decade').add(new Option(d+' 年代',d));renderSeats();updateMode();initCustomPlayerUI({api,onCatalogChanged:refreshCustomCatalog,countryNames,canEdit:()=>!session});initHomeHistory();$('home-free').disabled=false;$('home-historical').disabled=false;poll=setInterval(refresh,450);void refreshPlan({models:true});void loadHistorical();}catch(e){notice('未能加载球员库：'+e.message);$('create').disabled=true}

@@ -1,6 +1,7 @@
 import {resolveTeamCores,validateTeamCores,applyTeamCorePlan} from './src/team-cores.mjs';
 import {combinedHistoryList,expeditionHistoryId} from './src/expedition-history.mjs';
 import {storyDeck} from './src/story-deck.mjs';
+import {careerDeck} from './src/career-deck.mjs';
 import {projectedShooter} from './src/shot-profile.mjs';
 import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
@@ -29,6 +30,11 @@ import {createAuction,getAuctionView,auctionAction,npcAuctionAction} from './src
 import {resolveTrade} from './src/trade.mjs';
 const assets = new Map([['/core-ui.js','core-ui.js'],['/spatial-court.js','spatial-court.js'],['/expedition-charts.js','expedition-charts.js'],['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/sound-ui.js','sound-ui.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css'],['/expedition','expedition.html'],['/expedition.html','expedition.html'],['/expedition.js','expedition.js'],['/expedition.css','expedition.css']]);
 for(const file of ['story.html','story.js','story.css','story-client.js'])assets.set('/'+file,file);
+for(const file of ['career.html','career.js','career.css','career-client.js'])assets.set('/'+file,file);
+for(const name of ['career-season','career-growth','career-competition','career-league','career-rosters',
+ 'story-rosters','story-rosters-classics','story-rosters-2026'])
+ assets.set('/story-engine/'+name+'.mjs','../src/'+name+'.mjs');
+assets.set('/story-engine/career-worker.js','../src/career-worker.mjs');
 // Only the public simulation modules needed by the offline story worker.
 for(const name of ['story-season','coach','simulate','energy','engine','traits','playbook','execution','passing','defense-response',
  'officiating','shot-profile','floor-balance','spatial','spatial-motion','spatial-post','spatial-reads','spatial-geometry','spatial-scenario'])
@@ -411,6 +417,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
       res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','X-Content-Type-Options':'nosniff'});res.end(content);return;
     }
     if(req.method==='GET'&&path==='/story-cards.json')return json(res,storyDeck(database.players));
+    if(req.method==='GET'&&path==='/career-cards.json')return json(res,careerDeck(database.players));
     if(req.method==='GET'&&assets.has(path)){
       const name=assets.get(path);
       const content=readFileSync(new URL('./web/'+name,import.meta.url));

@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {buildCatalog,buildSessions} from './build-sessions.mjs';
 import {database} from '../src/data.mjs';
 import {storyDeck} from '../src/story-deck.mjs';
+import {careerDeck} from '../src/career-deck.mjs';
 import {createLocalAvatars} from '../src/avatars.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url));
@@ -26,6 +27,10 @@ mkdirSync(join(out,'avatars'),{recursive:true});
 copyFileSync(join(root,'LICENSE'),join(out,'license.txt'));
 for(const file of ['story.html','story.js','story.css','story-client.js'])copyFileSync(join(root,'web',file),join(out,file));
 write('story-cards.json',JSON.stringify(storyDeck(database.players)));
+for(const file of ['career.html','career.js','career.css','career-client.js'])copyFileSync(join(root,'web',file),join(out,file));
+write('career-cards.json',JSON.stringify(careerDeck(database.players)));
+await build({entryPoints:[join(root,'src/career-worker.mjs')],bundle:true,platform:'browser',format:'esm',
+ target:'chrome98',outfile:join(out,'story-engine/career-worker.js'),charset:'utf8'});
 await build({entryPoints:[join(root,'src/story-worker.mjs')],bundle:true,platform:'browser',format:'esm',
  target:'chrome98',outfile:join(out,'story-engine/story-worker.js'),charset:'utf8'});
 const avatars=createLocalAvatars(join(out,'avatars'),database.players,null,join(root,'data/portraits'));
