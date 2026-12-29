@@ -86,6 +86,17 @@ function projectHistory(h,spatial){
   }
   if(valid.length)out.synergies=valid;
  }
+ if(Array.isArray(h.synergyOpportunities)&&out.events){
+  const valid=[];
+  for(const x of h.synergyOpportunities){
+   if(!recordObject(x)||!synergyLabel(x.id)||![0,1].includes(x.team)||
+      typeof x.actor!=='string'||typeof x.partner!=='string'||x.actor===x.partner||
+      !integer(x.at,0,out.events.length-1)||typeof x.eligible!=='boolean'||typeof x.activated!=='boolean')continue;
+   if(x.activated&&(!x.eligible||!out.synergies?.some(p=>p.team===x.team&&p.id===x.id&&p.actor===x.actor&&p.partner===x.partner)))continue;
+   valid.push(scalarFields(x,['id','team','actor','partner','at','eligible','activated']));
+  }
+  if(valid.length)out.synergyOpportunities=valid;
+ }
  return out;
 }
 function projectTeam(team){

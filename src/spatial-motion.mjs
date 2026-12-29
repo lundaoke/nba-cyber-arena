@@ -58,6 +58,11 @@ function offense(w,m,p,attack,cards,owner,target,events){
   // Keep the original wings on opposite sides. If a forward initiates the
   // play the point guard fills the slot he vacated.
   const free=attack.filter(i=>i!==h);
+  // The called runner has first claim to his lane. If another sprinter
+  // prefers the same block, trail on that flank instead of chasing him
+  // to an occupied point. Slot stays fixed when the ball changes hands.
+  const rimLanes=play==='transition'?new Set():null;
+  if(rimLanes&&free.includes(partner))rimLanes.add((p[partner].slot||p[h].slot)%2?-1:1);
   for(const i of free){
     const a=p[i],role=w.plans?.[w.team]?.playerTactics?.[a.id]?.role;
     const slot=a.slot||p[h].slot;
@@ -66,7 +71,8 @@ function offense(w,m,p,attack,cards,owner,target,events){
       (w.plans?.[w.team]?.emphasis==='perimeter'||play==='pop'||play==='isolation');
     const outside=role==='spacer'||stretch||hasTrait(cards[i],'spacer');
     if(play==='transition'){
-      const rimRun=i===partner||role==='roller'||hasTrait(cards[i],'runner')&&!outside;
+      const rimRun=i===partner||!rimLanes.has(wing)&&(role==='roller'||hasTrait(cards[i],'runner')&&!outside);
+      if(rimRun)rimLanes.add(wing);
       aim(a,rimRun?26.2:slot<3?23.2:20.3,C+wing*(rimRun?1.3:slot<3?5.9:3.3),'sprint',1.12);
     }else if(slot===4&&!outside&&play!=='isolation'&&play!=='post'){
       aim(a,25.55,C+wing*2.7,'space',.8);
@@ -88,7 +94,7 @@ function offense(w,m,p,attack,cards,owner,target,events){
         aim(p[h],20.1,C+side*2.6,'screen');
         aim(p[runner],19.4,C+side*3.35,'handoff');
       }else{
-        aim(p[screener],20.05,C+side*.83,'screen',1+(w.rollTiming??0));
+        aim(p[screener],20.05,C+side*.83,'screen');
       }
     }else if(screen){
       if(play==='offball'){
@@ -100,7 +106,7 @@ function offense(w,m,p,attack,cards,owner,target,events){
       }else{
         const pullUp=w.defense==='under'&&w.screened&&cards[h].r[2]>=78;
         aim(p[h],pullUp?19.3:22.8,C+side*2.25,pullUp?'isolate':'drive');
-        if(play==='roll')aim(p[partner],26.05,C-side*1.05,'roll');
+        if(play==='roll')aim(p[partner],26.05,C-side*1.05,'roll',1+(w.rollTiming??0));
         else aim(p[partner],19.6,C-side*3.1,'pop');
       }
     }else if(play==='post'){
@@ -387,19 +393,35 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
 function reboundTargets(w,p,attack,defense,cards,target){
   const board=target??{x:toX(w.ball.x,w.dir),y:w.ball.y};
   const policy=w.plans?.[w.team]?.crash??'balanced';
-  const count=policy==='crash'?3:policy==='retreat'?0:2;
   const score=i=>cards[i].reb*.065-distance(p[i],board)+p[i].energy*.016;
-  const order=[...attack].sort((a,b)=>score(b)-score(a));
-  for(const [k,i] of order.entries()){
-    if(k<count)aim(p[i],board.x,board.y,policy==='crash'?'crash':'pursue',1.12);
+  // A shooter holding the follow-through cannot occupy a pursuit slot.
+  // A safety-first team leaves only a player already near the rim or
+  // the visible carom. Nobody runs in from the perimeter on a guess.
+  const order=attack.filter(i=>!(w.phase==='shoot'&&i===w.handler)&&
+    (policy!=='retreat'||distance(p[i],board)<=2.4))
+    .sort((a,b)=>score(b)-score(a));
+  const chase=order.slice(0,policy==='crash'?3:policy==='retreat'?1:2);
+  for(const i of attack){
+    if(chase.includes(i))aim(p[i],board.x,board.y,policy==='crash'?'crash':'pursue',1.12);
     else aim(p[i],Math.min(p[i].x,14.3),C+(p[i].y-C)*.6,'retreat');
   }
+  const chaser=defense.reduce((a,b)=>distance(p[a],board)<=distance(p[b],board)?a:b);
+  // A second rebounder can cover the weak side if his own assignment
+  // has released. He still has to get to the ball and establish position.
+  const cover=attack.filter(i=>!chase.includes(i))
+    .map(i=>defense[w.map[i-attack[0]]]).filter(j=>j!==chaser)
+    .sort((a,b)=>score(b)-score(a))[0];
   for(const i of attack){
     const j=defense[w.map[i-attack[0]]];
-    const front=between(board,p[i],.98);
-    aim(p[j],front.x,front.y,'boxOut');
+    // Meet a crasher between him and the ball. A free defender covers
+    // the next rebound from his own side instead of chasing a retreating
+    // guard. Only the closest defender runs straight to the ball.
+    const gap=distance(p[i],board);
+    const front=j===cover?between(board,p[j],.78):chase.includes(i)||gap<2.4
+      ?between(board,p[i],clamp(gap-.85,.7,1.05))
+      :distance(p[j],board)>2.4?between(board,p[j],2.4):p[j];
+    aim(p[j],front.x,front.y,j===cover?'pursue':'boxOut');
   }
-  const chaser=defense.reduce((a,b)=>distance(p[a],board)<=distance(p[b],board)?a:b);
   aim(p[chaser],board.x,board.y,'pursue',1.10);
 }
 
@@ -421,24 +443,42 @@ export function avoidanceSide(vx,vy,nx,ny){
   const cross=vx*ny-vy*nx;
   return cross>1e-8?-1:1;
 }
-function avoid(p){
+function avoid(p,phase){
+  const live=phase!=='dead'&&phase!=='freeThrow'&&phase!=='shoot'&&phase!=='rebound';
   for(let i=0;i<9;i++)for(let j=i+1;j<10;j++){
     const a=p[i],b=p[j],dx=b.x-a.x,dy=b.y-a.y;
     if(dx*dx+dy*dy>6.25)continue;
     const gap=length(dx,dy),nx=gap?dx/gap:1,ny=gap?dy/gap:0;
+    // Teammates leaving a packed backcourt on parallel runs need room
+    // to accelerate. Widen their lanes while both still have a long run
+    // ahead. No extra separation for screens, traps or rebound contests.
+    if(phase==='advance'&&gap<2*DIAMETER&&(i<5)===(j<5)&&a.tx-a.x>3&&b.tx-b.x>3&&
+       a.action!=='press'&&b.action!=='press'&&a.action!=='trap'&&b.action!=='trap'){
+      const spread=(2*DIAMETER-gap)*2;
+      a.ux-=nx*spread;a.uy-=ny*spread;
+      b.ux+=nx*spread;b.uy+=ny*spread;
+    }
     const vx=a.ux-b.ux,vy=a.uy-b.uy,closing=vx*nx+vy*ny;
     const pressure=DIAMETER+.10-gap+Math.max(0,closing)*.21;
     if(pressure<=0)continue;
-    const push=pressure*2.4,slip=closing>1e-8?avoidanceSide(vx,vy,nx,ny)*Math.min(1.5,push):0;
+    // Close to both destinations this is a contest for position. A full
+    // sideways kick here makes a pair with overlapping targets swap
+    // shoulders indefinitely. Ease out that kick and limit relative
+    // approach along the contact normal instead.
+    const transit=live?clamp((Math.max(a.remaining,b.remaining)-DIAMETER)/DIAMETER,0,1):1;
+    const brake=Math.max(0,closing-4*(gap-DIAMETER-.10))/(a.planted||b.planted?1:2);
+    const push=pressure*2.4*transit+brake*(1-transit);
+    const slip=closing>1e-8?avoidanceSide(vx,vy,nx,ny)*Math.min(1.5,pressure*2.4)*transit:0;
     const sx=nx*push+ny*slip,sy=ny*push-nx*slip;
     if(!a.planted){a.ux-=sx;a.uy-=sy;}
     if(!b.planted){b.ux+=sx;b.uy+=sy;}
   }
 }
 
-function integrate(p){
+function integrate(p,phase){
   for(const a of p){
     const dx=a.tx-a.x,dy=a.ty-a.y,d=length(dx,dy);
+    a.remaining=d;
     // No speed rating exists in the cards. Approximate footwork with the
     // corresponding offensive/defensive skills and the player's current form.
     const fitness=clamp(a.energy/100,0,1);
@@ -450,7 +490,7 @@ function integrate(p){
     a.ux=dx*f;a.uy=dy*f;
     a.planted=a.action==='screen'&&d<.40||a.action==='shoot';
   }
-  avoid(p);
+  avoid(p,phase);
   for(const a of p){
     const dvx=a.ux-a.vx,dvy=a.uy-a.vy;
     const factor=Math.min(1,a.acceleration*DT/Math.max(.001,length(dvx,dvy)));
@@ -539,7 +579,7 @@ export function movePlayers(world,cards,size){
       else aim(a,a.x,C+sign*2.97,'clear');
     }
   }
-  integrate(p);
+  integrate(p,w.phase);
   for(const [i,a] of p.entries()){
     const b=w.players[i];
     b.tx=toX(a.tx,dir);b.ty=a.ty;b.action=a.action;

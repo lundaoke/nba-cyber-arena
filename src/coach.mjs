@@ -1,5 +1,6 @@
 import {eligibleIndices} from './engine.mjs';
 import {projectedShooter} from './shot-profile.mjs';
+import {assignFive,positionFit,positionOrder} from './positions.mjs';
 import {playerTraits,synergyCatalog,potentialSynergies} from './traits.mjs';
 import {canCallPlays,courtBrain,validPlaybook,authorizedBook} from './playbook.mjs';
 /** Coach interface. A coach sees public game facts, never the RNG state. */
@@ -10,7 +11,7 @@ const tactics = {
   crash:['balanced','crash','retreat']
 };
 export function publicView(state, teams, side, reason) {
-  teams=teams.map(team=>team.map(projectedShooter));
+  teams=teams.map(team=>team.map(p=>({...projectedShooter(p),pos:positionOrder(p)})));
   return structuredClone({reason, side, rules:state.rules,quarter:state.q, clock:state.clock,
     score:state.score, ball:state.ball, teamFouls:state.qf,
     momentum:state.momentum, runs:state.run, timeoutsUsed:state.timeouts,
@@ -63,7 +64,7 @@ export function validatePlan(plan, view) {
   return structuredClone(plan);
 }
 /** Deterministic starter coach for repeatable local demos; not an LLM. */
-export function ruleCoach(style='balanced') {
+export function ruleCoach(style='balanced',automatic=false) {
  return async function choose(view) {
   const {quarter,clock,ownRoster,ownStats,ownEnergy,side,score}=view;
   const eligible=eligibleIndices(ownStats).map(i=>ownRoster[i]);
@@ -72,16 +73,10 @@ export function ruleCoach(style='balanced') {
   let rotation=first?ownRoster.slice(0,5):bench.slice(0,5);
   if(!first&&quarter===2&&bench.length>5)rotation=[...bench.slice(0,4),bench[5]];
   if(!first&&quarter===3&&bench.length>6)rotation=[...bench.slice(0,4),bench[6]];
-  const wanted=[];
-  for(let slot=0;slot<5;slot++){
-   let p=rotation[slot];
-   if(!p||!eligible.includes(p)||wanted.includes(p.n)){
-    p=[...eligible].filter(x=>!wanted.includes(x.n)).sort((a,b)=>
-     ((b.pos.includes(slot)?30:0)+ownEnergy[ownRoster.indexOf(b)])-((a.pos.includes(slot)?30:0)+ownEnergy[ownRoster.indexOf(a)]))[0];
-   }
-   if(!p)throw Error('No eligible fifth player');
-   wanted.push(p.n);
-  }
+  // Demo rosters specify a starting and reserve unit. The easy NPC has
+  // no such ordering contract and chooses a fresh unit by position.
+  const wanted=assignFive(eligible,(p,k)=>30*positionFit(p,k)+ownEnergy[ownRoster.indexOf(p)]+
+    (automatic?(Math.max(...p.r)+Math.max(...p.d))*.2:rotation.includes(p)?150:0)).map(p=>p.n);
   const ball=wanted.map(n=>ownRoster.find(p=>p.n===n)).sort((a,b)=>(b.pass+b.handle)-(a.pass+a.handle));
   const trailing=score[1-side]-score[side];
   let emphasis=style==='space'?'perimeter':style==='post'?'post':'balanced';

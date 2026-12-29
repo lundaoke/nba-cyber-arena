@@ -2,6 +2,7 @@
 import {npcCoach,npcPick} from './npc.mjs';
 import {validatePlan} from './coach.mjs';
 import {getDraftView} from './draft.mjs';
+import {positionDepth,depthGain,depthValue,positionFit,comparePlayerId} from './positions.mjs';
 export const MODE_STYLES=['balanced','space','post','defense','twin-towers','creator','star'];
 const mean=v=>v.reduce((a,b)=>a+b,0)/v.length;
 const prefer={
@@ -11,9 +12,9 @@ const prefer={
 export function modeNpcPick(state,difficulty,style){
  const f=prefer[style];if(!f)return npcPick(state,difficulty);
  const v=getDraftView(state),own=v.teams[v.currentTeam].map(id=>state.pool.find(p=>p.n===id));
- const count=Array(5).fill(0);for(const p of own)for(const slot of p.pos)count[slot]++;
+ const count=positionDepth(own);
  
- const score=p=>f(p)+(difficulty==='easy'?4:12)*Math.max(0,...p.pos.map(pos=>count[pos]===0?1:count[pos]===1?.2:0))+
+ const score=p=>f(p)+(difficulty==='easy'?4:12)*Math.max(0,...p.pos.map(pos=>depthGain(count,p,pos,1,.2)))+
  (style==='twin-towers'&&own.filter(p=>p.pos.includes(4)||p.pos.includes(3)).length>=Math.ceil(v.rosterSize*.45)&&!p.pos.some(pos=>pos>=3)?22:0);
  return [...v.available].sort((a,b)=>score(b)-score(a)||a.n.localeCompare(b.n))[0]?.n??npcPick(state,difficulty)
 }
@@ -25,10 +26,15 @@ function styledCoach(difficulty,style){
   if(style==='defense'){const {doubleTarget,...rest}=plan;return {...rest,defense:line.every(p=>p.d[0]>=78)?'switchAll':'help',crash:'retreat',reason:'防守优先：保护半场并尽量减少转换失位'}}
   // Omit undefined doubleTarget property; validatePlan checks key presence.
   if(style==='twin-towers'){
-   const available=view.ownRoster.filter(p=>view.eligibleOwnNames.includes(p.n)&&p.pos.some(x=>x>=3)).sort((a,b)=>prefer[style](b)-prefer[style](a));
+   const available=view.ownRoster.filter(p=>view.eligibleOwnNames.includes(p.n)&&p.pos.some(x=>x>=3))
+    .sort((a,b)=>prefer[style](b)-prefer[style](a)||comparePlayerId(a,b)).slice(0,2);
+   if(available.length===2){
+    const [a,b]=available;
+    if(positionFit(a,4)+positionFit(b,3)>positionFit(a,3)+positionFit(b,4))available.reverse();
+   }
    const wanted=[...plan.lineup];
-   for(const [slot,p] of available.slice(0,2).entries()){
-    const i=wanted.indexOf(p.n),target=3+slot;
+   for(const [slot,p] of available.entries()){
+    const i=wanted.indexOf(p.n),target=available.length===1&&positionFit(p,4)>positionFit(p,3)?4:3+slot;
     if(i>=0)[wanted[target],wanted[i]]=[wanted[i],wanted[target]];else wanted[target]=p.n;
    }
    if(new Set(wanted).size===5){
@@ -79,6 +85,7 @@ export function modeNpcCoach(difficulty,style,focus=null){
 }
 
 export function npcTradeAccept(before,after,style='balanced'){
- const utility=t=>{const coverage=Array(5).fill(0);for(const p of t)for(const slot of p.pos)coverage[slot]++;return t.reduce((s,p)=>s+(prefer[style]?.(p)??mean([...p.r,...p.d,p.pass,p.handle,p.reb]))+2*(p.valueScore??0),0)+coverage.reduce((s,n)=>s+(n>0?10:0)+(n>1?3:0),0)};
+ const utility=t=>t.reduce((s,p)=>s+(prefer[style]?.(p)??mean([...p.r,...p.d,p.pass,p.handle,p.reb]))+2*(p.valueScore??0),0)+
+  positionDepth(t).reduce((s,n)=>s+depthValue(n,10,3),0);
  return utility(after)>=utility(before)-3;
 }

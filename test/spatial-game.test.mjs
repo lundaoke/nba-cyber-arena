@@ -216,10 +216,12 @@ test('actual nonbonus contact: both directions, both halves, low/equal/high cloc
   for(const [i,a] of w.players.entries())Object.assign(a,{x,y:1+(i%5)*2.7,vx:0,vy:0});
   Object.assign(w.players[h],{x,y:7});Object.assign(w.players[j],{x:x+.2,y:7.2});
   Object.assign(w,{shotClock:clock+.1,phaseAge:.3,phase:front?'read':'advance',wait:4,crossed:!front});
+  if(front)Object.assign(w,{drove:true,reset:true,rollTiming:.04});
   Object.assign(w.ball,{x,y:7});
   const old=s.clock,step=G.step(s,p);
   assert.ok(step.events.some(e=>e.event==='foul'&&!e.bonus));
   const inbound=step.events.find(e=>e.event==='inbound');
+  assert.equal(w.drove,false);assert.equal(w.reset,false);
   assert.equal(inbound.frontcourt,front);assert.equal(inbound.previousShotClock,clock);
   const expected=front?Math.max(14,clock):24;
   assert.equal(w.shotClock,expected);assert.equal(s.clock,old-.1);
@@ -228,6 +230,7 @@ test('actual nonbonus contact: both directions, both halves, low/equal/high cloc
    const a=G.step(s,p),b=G.step(restored,p);assert.deepEqual(a,b);assert.equal(w.shotClock,expected);assert.equal(s.clock,old-.1);
   }
   assert.notEqual(w.phase,'dead');assert.equal(w.crossed,front);assert.equal(w.ball.owner,h);
+  assert.equal(w.rollTiming,undefined);
   // Disable repeated late intentional fouling for a clean first live tick.
   w.plans[1-lead].lateFoul=false;G.step(s,p);
   assert.equal(w.shotClock,expected-.1);

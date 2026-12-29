@@ -1,4 +1,5 @@
 import {coreRotationBonus} from './team-cores.mjs';
+import {assignFive,positionFit} from './positions.mjs';
 import {postOption} from './core-tactics.mjs';
 import {defenseLevel} from './defense-response.mjs';
 /** Campaign-only historical coaching archetypes. These are game interpretations, not measured abilities. */
@@ -69,7 +70,7 @@ function specialty(p,fit){
 }
 function quality(p){return mean([...p.r,...p.d,p.pass,p.handle,p.reb,p.stam])}
 function selectFive(view,coach,directive,openingStar,a,focus){
- const eligible=view.ownRoster.map((p,i)=>({p,i})).filter(x=>view.eligibleOwnNames.includes(x.p.n));
+ const eligible=view.ownRoster.filter(p=>view.eligibleOwnNames.includes(p.n));
  if(eligible.length<5)throw Error('没有五名合法出场球员');
  const coeff={short:[.25,.05,11],standard:[.55,.23,4],deep:[1.02,.45,0],adaptive:[.76,.30,2],equal:[.95,1.65,0]}[coach.rotation];
  const [baseFatigue,baseMinutes,continuity]=coeff;
@@ -77,13 +78,10 @@ function selectFive(view,coach,directive,openingStar,a,focus){
  const minutes=baseMinutes+(a.rotation.effective-80)*.009+(directive==='depth'?.9:directive==='rest'?.55:0);
  const late=view.quarter>=4&&view.clock<=360,urgency=directive==='win'||late&&Math.abs(view.score[0]-view.score[1])<=8;
  const current=new Set(view.lineups?.[view.side]??[]);
- let dp=new Map([[0,{score:0,ids:[]}]]);
- for(let slot=0;slot<5;slot++){
-  const next=new Map();
-  for(const [mask,rec] of dp)for(const {p,i} of eligible){
-   const bit=1<<i;if(mask&bit)continue;
+ const score=(p,slot)=>{
+   const i=view.ownRoster.indexOf(p),fit=positionFit(p,slot);
    const energy=numeric(view.ownEnergy[i],100),time=numeric(view.ownSeconds[i],0)/60,pf=numeric(view.ownStats[i]?.pf,0);
-   const pos=(p.pos.includes(slot)?19:p.pos.some(k=>Math.abs(k-slot)===1)?3:-9)*(1+(a.teamwork.effective-80)*.006);
+   const pos=(fit?19*fit:p.pos.some(k=>Math.abs(k-slot)===1)?3:-9)*(1+(a.teamwork.effective-80)*.006);
    let v=quality(p)*.52+specialty(p,coach.fit)*.48+pos+(energy-80)*fatigue-time*minutes*(urgency&&coach.rotation!=='equal'?.4:1)+(current.has(p.n)?continuity:0);
    if(pf>=5&&!late)v-=14;if(directive==='paint'&&slot>=3)v+=.3*(r(p,3)+p.reb-150);
    if(directive==='arc')v+=(d(p,0)-75)*.5;
@@ -93,13 +91,10 @@ function selectFive(view,coach,directive,openingStar,a,focus){
    v+=coreRotationBonus(view,p,slot);if(!focus)v+=bondRotationPreference(coach.id,p,view,directive);
    if(coach.id==='grandma'&&p.n==='Shaq')v+=26;
    if(p.n==='favor-lebron-michael-curry')v+=55;
-   const value=rec.score+v,m=mask|bit,old=next.get(m);
-   if(!old||value>old.score)next.set(m,{score:value,ids:[...rec.ids,p.n]});
-  }
-  dp=next
- }
+   return v;
+ };
  const requireStar=view.reason==='opening'&&view.eligibleOwnNames.includes(openingStar);
- return [...dp.values()].filter(row=>!requireStar||row.ids.includes(openingStar)).sort((a,b)=>b.score-a.score)[0].ids;
+ return assignFive(eligible,score,{required:requireStar?openingStar:null}).map(p=>p.n);
 }
 const fallbackBook={roll:['roll','pop','handoff'],pop:['pop','roll','offball'],handoff:['handoff','offball','roll'],offball:['offball','handoff','pop'],post:['post','isolation','roll'],isolation:['isolation','post','roll']};
 function defenseFor(view,coach,directive,line,a){

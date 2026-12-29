@@ -1,5 +1,6 @@
 // Pre-game recruitment only. Compare the usable rotation before and after
 // each legal transaction. Neither the cards nor the lineup are modified.
+import {positionFit,primaryPosition} from './positions.mjs';
 const positions=['控卫','分卫','小前锋','大前锋','中锋'];
 const shooting=p=>Math.min(p.r[2],55+p.w[2]*1.6);
 const post=p=>Math.min(p.r[3],62+p.w[3]*1.6);
@@ -28,7 +29,8 @@ const slotSkill=[
 const utility=v=>v<88?v:88+(v-88)*.45;
 function profile(team){
   return {
-    depth:positions.map((_,k)=>top(team.filter(p=>p.pos.includes(k)).map(slotSkill[k])).slice(0,2)),
+    depth:positions.map((_,k)=>top(team.filter(p=>p.pos.includes(k))
+      .map(p=>slotSkill[k](p)-20*(1-positionFit(p,k)))).slice(0,2)),
     skills:skills.map(([,count,measure])=>top(team.map(measure)).slice(0,count))
   };
 }
@@ -73,9 +75,9 @@ export function recruitEvaluator({roster,limit,protectedIds=[],temporaryIds=[],c
       const score=delta.score+slots*60;
       // Ties retain the first option: temporary, then lower-value players.
       if(best&&score<=best.score)continue;
-      const reason=slots<0||score<=0?'可作为'+positions[candidate.pos[0]]+'轮换备选，需权衡换人损失。':
+      const reason=slots<0||score<=0?'可作为'+positions[primaryPosition(candidate)]+'轮换备选，需权衡换人损失。':
         delta.reason||'可让更多位置由不同球员同时担任。';
-      best={score,slots,focus:delta.focus||positions[candidate.pos[0]],reason,replaceId:out?.n??null};
+      best={score,slots,focus:delta.focus||positions[primaryPosition(candidate)],reason,replaceId:out?.n??null};
     }
     return best;
   };

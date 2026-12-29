@@ -12,11 +12,11 @@ const definitions=[
  ['runner','快攻箭头','擅长转换跑位和篮下终结',p=>p.r?.[0]>=90&&p.w?.[0]>=35&&(p.handle>=84||p.r?.[0]>=95)]
 ];
 const pairs=[
- {id:'brain-shooter',label:'内外呼应',actorTrait:'brain',partnerTrait:'shooter',summary:'持球大脑实际向外线跑位射手传球，改善接应时机。',stage:'外线传接',bonus:.035},
- {id:'brain-roll',label:'挡拆搭档',actorTrait:'brain',partnerTrait:'roller',summary:'实际挡拆顺下，略提高掩护形成优势概率。',stage:'顺下掩护',bonus:.04},
+ {id:'brain-shooter',label:'内外呼应',actorTrait:'brain',partnerTrait:'shooter',summary:'持球大脑首传给外弹、手递手或无球掩护中在外线跑位的指定射手，改善接应时机。',stage:'外线传接',bonus:.035},
+ {id:'brain-roll',label:'挡拆搭档',actorTrait:'brain',partnerTrait:'roller',summary:'实际执行顺下掩护，改善掩护配合或顺下时机。',stage:'顺下掩护',bonus:.04},
  {id:'lockdown-rim',label:'内外封锁',actorTrait:'lockdown',partnerTrait:'rim',summary:'外线铁闸防持球突破，护筐者实际尝试补防，略提高协防到位概率。',stage:'篮下协防',bonus:.04},
  {id:'slasher-space',label:'突分牵制',actorTrait:'slasher',partnerTrait:'spacer',summary:'尖刀实际突破，空间射手牵制对应弱侧补防人，略降低其协防到位概率。',stage:'突破牵制',bonus:.035},
- {id:'rebound-runner',label:'篮板快攻',actorTrait:'rebound',partnerTrait:'runner',summary:'真实防守篮板落入篮板手，另一名快攻箭头在场启动转换尝试。',stage:'转换启动',bonus:.04}
+ {id:'rebound-runner',label:'篮板快攻',actorTrait:'rebound',partnerTrait:'runner',summary:'非罚球防守篮板后，篮板手与另一名在场快攻箭头在非慢节奏下尝试启动转换。',stage:'转换启动',bonus:.04}
 ];
 const byId=new Map(pairs.map(p=>[p.id,p]));
 const traitById=new Map(definitions.map(d=>[d[0],d]));
@@ -36,17 +36,39 @@ export function potentialSynergies(roster){
  return synergyCatalog().filter(p=>members.some(a=>a.id&&a.traits.has(p.actorTrait)&&
   members.some(b=>b.id&&b.id!==a.id&&b.traits.has(p.partnerTrait))));
 }
+// A secondary swing, a bailout from a trap and a stationary spot-up are
+// not the original pair executing the called perimeter route.
+export function perimeterExchange({action,route,three,first,designated,moving}){
+ return three&&first&&designated&&moving&&(
+   action==='handoff'?route==='手递手':
+   (action==='pop'||action==='offball')&&route==='外线转移');
+}
+// One opportunity per live defensive board. Identify a single outlet
+// candidate even if no runner qualifies, so the denominator includes misses.
+export function breakPair(miss,team,pace,active){
+ if(!miss||miss.lastFT||miss.reboundTeam!==team||pace<0)return null;
+ const a=active.find(x=>idOf(x)===miss.rebounder);
+ if(!a)return null;
+ const options=active.filter(x=>distinct(a,x)).sort((x,y)=>
+  Number(hasTrait(y,'runner'))-Number(hasTrait(x,'runner'))||y.r[0]-x.r[0]||y.w[0]-x.w[0]);
+ return [a,options[0]];
+}
 /** Fresh per-possession ledger. An attempted action is recorded, not a guaranteed success.
  * Each side may use one pairing; repeats and incompatible players cannot stack.
  * Caller supplies the actual active lineup, not roster-level candidates.
  */
-export function synergyLedger(enabled=true){
- const used=new Set(),entries=[];
+export function synergyLedger(enabled=true,{links=[],synergyOpportunities=[],events=[]}={}){
  return {activate(id,team,a,b,active){
   const p=byId.get(id);
-  if(!enabled||!p||![0,1].includes(team)||used.has(team)||!pairEligible(id,a,b)||
-   active?.length!==5||new Set(active.map(idOf)).size!==5||!active.some(x=>idOf(x)===idOf(a))||!active.some(x=>idOf(x)===idOf(b)))return 0;
-  used.add(team);entries.push({id,label:p.label,team,actor:idOf(a),partner:idOf(b),stage:p.stage,onCourt:active.map(idOf)});
+  if(!p||![0,1].includes(team)||!distinct(a,b)||active?.length!==5||new Set(active.map(idOf)).size!==5)return 0;
+  const actor=active.find(x=>idOf(x)===idOf(a)),partner=active.find(x=>idOf(x)===idOf(b));
+  if(!actor||!partner)return 0;
+  const eligible=pairEligible(id,actor,partner),activated=eligible&&enabled&&!links.some(x=>x.team===team);
+  const pair={id,team,actor:idOf(a),partner:idOf(b)};
+  // at is the next event in this possession, not a clock or a future draw.
+  synergyOpportunities.push({...pair,at:events.length,eligible,activated});
+  if(!activated)return 0;
+  links.push({...pair,label:p.label,stage:p.stage,onCourt:active.map(idOf)});
   return p.bonus;
- }, entries:()=>entries.map(x=>({...x,onCourt:[...x.onCourt]}))};
+ }, entries:()=>links.map(x=>({...x,onCourt:[...x.onCourt]})),opportunities:()=>synergyOpportunities.map(x=>({...x}))};
 }

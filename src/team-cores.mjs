@@ -6,6 +6,8 @@
 import {canCallPlays,authorizedBook} from './playbook.mjs';
 import {validatePlan} from './coach.mjs';
 import {interiorPlan,postOption} from './core-tactics.mjs';
+import {hasTrait} from './traits.mjs';
+import {positionFit} from './positions.mjs';
 const id=p=>p.n??p.id;
 const mean=xs=>xs.length?xs.reduce((s,x)=>s+x,0)/xs.length:0;
 const valid=xs=>xs.filter(Number.isFinite);
@@ -50,7 +52,7 @@ export function coreRotationBonus(view,p,slot){
  if(!primary&&!support)return 0;
  const i=view.ownRoster.findIndex(x=>id(x)===id(p)),energy=view.ownEnergy[i]??0,pf=view.ownStats[i]?.pf??0;
  if(energy<45||pf>=5&&view.quarter<4)return 0;
- return (primary?8:4)*Math.min(1,Math.max(0,(energy-45)/35));
+ return (primary?8:4)*positionFit(p,slot)*Math.min(1,Math.max(0,(energy-45)/35));
 }
 function profile(p,defender){
  const pos=p.pos??[],big=pos.some(x=>x>=3),passing=.55*p.pass+.45*p.handle;
@@ -115,7 +117,12 @@ export function applyTeamCorePlan(plan,view,{preferTactics=true}={}){
    out.emphasis=lead.emphasis;out.playFocus=lead.focus;
    if(lead.role==='organize'&&canCallPlays(lead.p)){
     const n=id(lead.p);if(out.handler!==n){out.secondary=out.handler===n?out.secondary:out.handler;out.handler=n;}
-    t[n]={...t[n],role:'organize',playbook:authorizedBook(lead.p,['roll','post','offball'])};
+    // A primary creator who can beat the first line may keep the ball.
+    // Only authorize the pop when a real screen-and-pop option is available.
+    const slash=hasTrait(lead.p,'slasher');
+    const stretch=slash&&active.some(a=>a!==lead.p&&usable(a)&&a.pos.some(k=>k>=3)&&hasTrait(a,'spacer'));
+    const book=['roll',...(slash?['isolation']:[]),...(stretch?['pop']:[]),'post','offball'];
+    t[n]={...t[n],role:'organize',playbook:authorizedBook(lead.p,book)};
    }else if(out.handler&&t[out.handler]?.playbook){
     const p=own.find(x=>id(x)===out.handler);
     if(p&&canCallPlays(p))t[out.handler]={...t[out.handler],playbook:authorizedBook(p,[lead.focus,'roll','offball','handoff'].filter((x,i,a)=>a.indexOf(x)===i))};

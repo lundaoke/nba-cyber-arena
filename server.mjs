@@ -3,6 +3,7 @@ import {combinedHistoryList,expeditionHistoryId} from './src/expedition-history.
 import {storyDeck} from './src/story-deck.mjs';
 import {careerDeck} from './src/career-deck.mjs';
 import {projectedShooter} from './src/shot-profile.mjs';
+import {positionOrder} from './src/positions.mjs';
 import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { randomUUID, randomBytes } from 'node:crypto';
@@ -36,10 +37,11 @@ for(const name of ['career-season','career-growth','career-competition','career-
  assets.set('/story-engine/'+name+'.mjs','../src/'+name+'.mjs');
 assets.set('/story-engine/career-worker.js','../src/career-worker.mjs');
 // Only the public simulation modules needed by the offline story worker.
-for(const name of ['story-season','mode-awards','core-tactics','coach','simulate','energy','engine','traits','playbook','execution','passing','defense-response',
+for(const name of ['story-season','mode-awards','core-tactics','coach','positions','simulate','energy','engine','traits','playbook','execution','passing','defense-response',
  'officiating','shot-profile','floor-balance','spatial','spatial-motion','spatial-post','spatial-reads','spatial-geometry','spatial-scenario'])
  assets.set('/story-engine/'+name+'.mjs','../src/'+name+'.mjs');
 assets.set('/story-engine/story-worker.js','../src/story-worker.mjs');
+assets.set('/src/positions.mjs','../src/positions.mjs');
 const mime = {'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8','mjs':'text/javascript; charset=utf-8'};
 const difficulties = new Set(['easy','normal','hard']);
 const MAX_SESSIONS=32, MAX_BODY=128*1024;
@@ -66,7 +68,7 @@ function modelConfig() {
  return Array.isArray(parsed.seats)?Object.fromEntries(parsed.seats.map((x,i)=>[x.profile??'model-'+(i+1),x])):parsed.models??parsed;
 }
 function catalogItem(p) {
- p=projectedShooter(p);
+ p={...projectedShooter(p),pos:positionOrder(p)};
  const abilityGrades=Object.fromEntries(SKILLS.map(x=>[x.id,abilityDisplay(x.get(p)).label]));
  if(p.custom)return {...publicCustomPlayer(p,{includeValueScore:true}),abilityGrades,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),countryEligible:countryEligibility(p)};
  return {id:p.n,n:p.n,canonicalId:p.canonicalId??p.n,portraitId:p.portraitId??null,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),cn:p.cn,fullName:p.fullName??p.n,season:p.season,ageAtEvent:p.ageAtEvent??null,ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,countryEligible:countryEligibility(p),role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,abilityGrades,abilityLevels:Object.fromEntries(SKILLS.map(x=>[x.id,abilityLevel(x.get(p)).id]))};

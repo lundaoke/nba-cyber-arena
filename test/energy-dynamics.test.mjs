@@ -92,7 +92,9 @@ test('normal and hard NPCs start the rested five and rotate after bench recovery
     const opening=publicView(s,teams,0,'opening');
     p[0]=await coach(opening);
     assert.deepEqual(p[0].lineup,lineup(teams[0],5));
-    while(s.clock>0&&(s.clock>360||!s.dead))G.play(s,p,false);
+    // Check the full-unit swap once every resting counterpart is fresher.
+    // The first dead ball after 6:00 can still have a fresher active guard.
+    while(s.clock>0&&(s.clock>360||!s.dead||s.energy[0].slice(5).some((x,i)=>x>=s.energy[0][i])))G.play(s,p,false);
     assert.ok(s.clock>0,'Expected a live rotation checkpoint before the break');
     const next=publicView(s,teams,0,'rotation-checkpoint');
     for(let i=0;i<10;i++){
@@ -147,10 +149,10 @@ test('seeded game and independent replay agree on energy, player seconds and box
       assert.ok(G.timeout(replay,record.team,record.reason));
       continue;
     }
-    const next=game.decisions[decision];
-    if(next?.quarter===replay.q&&next.clock===replay.clock){
-      current=next.plans;
-      decision++;
+    // A defensive review may immediately precede a timeout or rotation
+    // at the same game clock. The final plan governs the next possession.
+    while(game.decisions[decision]?.quarter===replay.q&&game.decisions[decision].clock===replay.clock){
+      current=game.decisions[decision++].plans;
     }
     assert.deepEqual(G.play(replay,current,false),record);
     if(replay.clock===0){
@@ -174,9 +176,12 @@ test('seeded game and independent replay agree on energy, player seconds and box
 
 test('a low-energy double-overtime game carries actual minutes and bounded energy through the final horn',async()=>{
   const initialEnergyByPlayer=levels((t,i)=>((10*t+i)*7)%50);
-  const options={teams,seed:2845526720,initialEnergyByPlayer,keepHistory:false};
+  // With handler and position evaluated independently the old fixture no
+  // longer reaches 2OT. First 2OT in Math.imul(i,0x9e3779b9)>>>0, i>=1.
+  const options={teams,seed:Math.imul(1441,0x9e3779b9)>>>0,initialEnergyByPlayer,keepHistory:false};
   const game=await playGame(options);
   assert.ok(game.quarters.length>=6);
+  for(const {score} of game.quarters.slice(3,5))assert.equal(score[0],score[1]);
   const elapsed=2880+300*(game.quarters.length-4);
   for(const team of teams){
     assert.equal(team.reduce((sum,p)=>sum+game.secondsByPlayer[p.n],0),elapsed*5);

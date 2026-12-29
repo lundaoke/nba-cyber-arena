@@ -230,3 +230,67 @@ test('the nearest defender pursues a long rebound, while crashers lose time reco
   };
   assert.ok(advance('retreat')>advance('crash'));
 });
+
+test('a zone defender can settle against an occupied seal and respond when the ball moves',()=>{
+  const w=create('post','zone23');
+  step(w,'read');
+  const [ball,big,zone]=[w.players[0],w.players[4],w.players[8]];
+  Object.assign(ball,{x:24.95,y:4.32,vx:0,vy:0});
+  w.lastPass={from:2,to:0,at:1,role:'space'};
+  w.motion.seal={i:4,x:24.95,y:10.2,hub:false};
+  w.motion.cutter=-1;
+  // Mirrored initial approach from #10. Both destinations are stable
+  // and closer together than the diameter of either player.
+  Object.assign(zone,{x:25.38,y:9.85,vx:-.67,vy:-.78});
+  Object.assign(big,{x:24.75,y:10.39,vx:.72,vy:.64});
+  step(w,'read',18);
+  assert.equal(zone.action,'zone');
+  assert.equal(big.action,'seal');
+  assert.ok(Math.hypot(zone.tx-big.tx,zone.ty-big.ty)<.4);
+  const start={...zone};
+  for(let tick=0;tick<25;tick++){
+    step(w,'read');
+    assert.ok(distance(big,zone)>.63);
+    assert.ok(Math.hypot(zone.vx,zone.vy)<.1);
+  }
+  assert.ok(distance(zone,start)<.07);
+  w.ball.owner=1;
+  step(w,'read',12);
+  assert.ok(distance(zone,start)>.5);
+});
+
+test('two trailing defenders can share the same rim area without oscillating',()=>{
+  const w=create('transition','stay');
+  w.ball.owner=1;w.lastPass={from:3,to:1,at:1,role:'space'};
+  const [a,b]=[w.players[5],w.players[9]];
+  Object.assign(w.players[1],{x:20,y:5});
+  Object.assign(w.players[0],{x:25.8,y:MID});
+  Object.assign(w.players[4],{x:26.2,y:MID+1.3});
+  Object.assign(a,{x:26.54,y:7.77,vx:-1.27,vy:.46});
+  Object.assign(b,{x:26.31,y:6.96,vx:.83,vy:-.24});
+  step(w,'read',25);
+  assert.equal(a.action,'trail');assert.equal(b.action,'trail');
+  assert.ok(Math.hypot(a.tx-b.tx,a.ty-b.ty)<.2);
+  for(let tick=0;tick<20;tick++){
+    step(w,'read');
+    assert.ok(distance(a,b)>.63);
+    assert.ok(Math.max(Math.hypot(a.vx,a.vy),Math.hypot(b.vx,b.vy))<.25);
+  }
+});
+
+test('parallel breaks spread from the backcourt and never allocate the same sprint lane twice',()=>{
+  for(const [team,dir] of [[0,1],[1,-1]]){
+    const w=create('transition','stay',team,dir),off=team*5;
+    const attack=w.players.slice(off,off+5);
+    w.plans[team].playerTactics=Object.fromEntries(attack.slice(1).map(p=>[p.id,{role:'roller'}]));
+    for(const [i,p] of attack.entries()){
+      const [x,y]=[[2,0],[2,3],[2.68,.2],[2,-3],[2.2,.76]][i];
+      Object.assign(p,{x:dir===1?x:LENGTH-x,y:MID+y});
+    }
+    step(w,'advance',9);
+    assert.equal(new Set(attack.slice(1).map(p=>p.tx+','+p.ty)).size,4);
+    assert.ok(Math.abs(attack[4].ty-MID-1.3)<.01);
+    assert.ok(Math.max(distance(attack[0],attack[2]),distance(attack[0],attack[4]),distance(attack[2],attack[4]))>1.25);
+    assert.equal(w.ball.owner,off);
+  }
+});

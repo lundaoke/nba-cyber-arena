@@ -1,6 +1,7 @@
 /** Browser-only scouting logic. Ratings are internal model estimates;
  * presentation exposes qualitative bands, never raw ability numbers.
  */
+import {positionOrder,positionDepth,depthGain} from '../src/positions.mjs';
 export const LEVELS=Object.freeze([
  {id:'elite',label:'顶尖',description:'能够成为该专项的核心优势，显著影响比赛'},
  {id:'expert',label:'精通',description:'具备稳定的高水平表现，可承担主要专项任务'},
@@ -79,7 +80,7 @@ export function filterPlayers(available,filters={},extraText=()=>[]){
 function slotFit(roster){
  const matches=Array(5).fill(-1);
  const tryAssign=(i,visited)=>{
-  for(const slot of roster[i]?.pos??[]){
+  for(const slot of positionOrder(roster[i])){
    if(!Number.isInteger(slot)||slot<0||slot>4||visited.has(slot))continue;
    visited.add(slot);
    if(matches[slot]===-1||tryAssign(matches[slot],visited)){
@@ -98,16 +99,18 @@ const soundValue=p=>Number.isFinite(p.valueScore)?p.valueScore:null;
  * Does not mutate rosters, consume random seeds, or make picks.
  */
 export function recommendPlayers(available,roster=[],{remainingBudget=null,rosterSize=10,limit=5}={}){
- const actual=available.filter(Boolean),own=roster.filter(Boolean),fit=slotFit(own),open=fit.map((i,j)=>i<0?j:null).filter(j=>j!==null);
- const depth=POSITIONS.map((_,i)=>own.filter(p=>p.pos?.includes(i)).length);
+ const actual=available.filter(Boolean),own=roster.filter(Boolean).sort((a,b)=>String(playerId(a)).localeCompare(String(playerId(b))));
+ const fit=slotFit(own),open=fit.map((i,j)=>i<0?j:null).filter(j=>j!==null);
+ const depth=positionDepth(own);
  const targetCoverage=own.length>=5?2:1;
  const coverage=Object.fromEntries(prioritySkills.map(id=>[id,own.filter(p=>['elite','expert','excellent'].includes(gradeFor(p,SKILLS.find(x=>x.id===id)).id)).length]));
  const slots=Math.max(1,rosterSize-own.length),average=remainingBudget===null?null:remainingBudget/slots;
  const ranked=actual.map(p=>{
   const reasons=[],fitNew=slotFit([...own,p]),gain=fitNew.filter(i=>i>=0).length-fit.filter(i=>i>=0).length;
-  const direct=(p.pos??[]).filter(i=>open.includes(i));const depthPositions=(p.pos??[]).filter(i=>POSITIONS[i]&&depth[i]<targetCoverage);
+  const positions=positionOrder(p);
+  const direct=positions.filter(i=>open.includes(i)),depthPositions=positions.filter(i=>POSITIONS[i]&&depth[i]<targetCoverage);
   const openPositions=direct.length?direct:open.filter(i=>fitNew[i]>=0);
-  let score=gain*24+depthPositions.length*3;
+  let score=gain*24+depthPositions.reduce((sum,k)=>sum+depthGain(depth,p,k,3,targetCoverage===2?3:0),0);
   if(gain&&openPositions.length)reasons.push('加入后可补首发位置：'+openPositions.map(i=>POSITIONS[i]).join(' / '));
   else if(depthPositions.length)reasons.push('补充'+depthPositions.map(i=>POSITIONS[i]).join(' / ')+'轮换深度');
   const strengths=SKILLS.map(s=>({id:s.id,label:s.label,raw:proxyValue(p,s),level:gradeFor(p,s)})).filter(s=>Number.isFinite(s.raw)&&['elite','expert','excellent'].includes(s.level.id)).sort((a,b)=>b.raw-a.raw);

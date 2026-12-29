@@ -1,6 +1,7 @@
 /** Deterministic auction draft, independent of the match RNG. Prices are
  * integer half-point units internally, not static player value scores.
  */
+import {positionDepth,depthGain} from './positions.mjs';
 const idOf=p=>p.n??p.id;
 const identity=p=>String(p.canonicalId??idOf(p)).trim().toLowerCase()||String(idOf(p)).trim().toLowerCase();
 const units=(v,label='bid')=>{
@@ -115,9 +116,8 @@ const rating=p=>get(p,'r',0)*.17+get(p,'r',1)*.12+get(p,'r',2)*.14+get(p,'r',3)*
 const positions=p=>Array.isArray(p.pos)?p.pos:[];
 const sumVec=a=>Array.isArray(a)?a.reduce((x,y)=>x+y,0):300;
 function desire(p,roster,difficulty,style,supply){
- const counts=Array(5).fill(0);
- for(const q of roster)for(const pos of positions(q))if(Number.isInteger(pos)&&pos>=0&&pos<=4)counts[pos]++;
- const positionBonus=Math.max(0,...positions(p).map(i=>counts[i]===0?8:counts[i]===1?3:0));
+ const counts=positionDepth(roster);
+ const positionBonus=Math.max(0,...positions(p).map(i=>depthGain(counts,p,i,8,3)));
  const value=Number.isFinite(p.valueScore)?p.valueScore:2;
  const styleBonus=style==='space'?(get(p,'r',2)-75)*.14:style==='post'?((get(p,'r',3)+get(p,'reb'))/2-75)*.14:style==='defense'?(sumVec(p.d)/4-75)*.24:style==='twin-towers'?(positions(p).some(x=>x>=3)?7:0):style==='creator'?((get(p,'pass')+get(p,'handle'))/2-75)*.30:style==='star'?value*1.1:0;
  let need=positionBonus*(difficulty==='easy'?.55:1)+styleBonus;

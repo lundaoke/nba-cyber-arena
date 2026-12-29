@@ -4,7 +4,7 @@
  */
 import {DT,LENGTH,WIDTH,MID,clamp,distance,rim,progress,nearest,arc,fly,measure,surrounded} from './spatial-geometry.mjs';
 import {movePlayers,initialPositions} from './spatial-motion.mjs';
-import {readCourt,passingWindow} from './spatial-reads.mjs';
+import {readCourt,passingWindow,screenOpening} from './spatial-reads.mjs';
 import {onBlock,matchup,rimContest} from './spatial-post.mjs';
 import {leadRisk} from './spatial-scenario.mjs';
 import {floorWarning} from './defense-response.mjs';
@@ -13,7 +13,7 @@ import {liveEffort} from './energy.mjs';
 import {shotContact,finishThroughContact,handPressure,whistleScale} from './officiating.mjs';
 import {transitionChance,reboundOpportunity} from './floor-balance.mjs';
 import {gatherChance,readProfile} from './execution.mjs';
-import {synergyLedger,hasTrait} from './traits.mjs';
+import {synergyLedger,breakPair,perimeterExchange} from './traits.mjs';
 
 const calls={roll:'挡拆顺下',pop:'挡拆外弹',handoff:'手递手',offball:'无球掩护',post:'低位',isolation:'单打',transition:'快攻'};
 const motions={screen:'掩护到位',switch:'交换防守人',cut:'空切',double:'包夹落位',help:'协防到位',
@@ -27,6 +27,42 @@ const evidence=m=>({postEdge:round(m.postEdge),sizeGap:round(m.sizeGap),bigMisma
 const group=i=>i<5?0:1;
 const idx=(w,i)=>w.act[group(i)][i%5];
 const ids=w=>w.players.map(p=>p.id);
+export function runningExchange(w,i,route,three){
+ const p=w.players[i],dx=p.tx-p.x,dy=p.ty-p.y;
+ // Require progress along the actual route. A stationary spot-up, a
+ // collision sideways, or a shooter moving away from the target is not it.
+ const moving=p.action===w.action&&p.vx*dx+p.vy*dy>.45*Math.hypot(dx,dy);
+ return perimeterExchange({action:w.action,route,three,moving,
+   first:w.phase==='read'&&w.passes===0&&!w.reset&&!w.drove,
+   designated:w.motion?.h===w.handler&&i===w.partner});
+}
+// One draw follows the ball for the whole flight. A later, better angle
+// can still spoil the pass, but overlapping reach does not multiply risk.
+export function interceptionWindow(w,cards,u){
+ const ball=w.ball;
+ if(u<.1||ball.z>2.35)return null;
+ let best=null;
+ for(let j=(1-w.team)*5;j<(1-w.team)*5+5;j++){
+  const gap=distance(w.players[j],ball);
+  if(gap>.95)continue;
+  const skill=cards[j].d[3]-(100-w.form[j])*.12;
+  const chance=clamp(((1-gap)*.15+(skill-85)*.0012)*(w.pressure??1)+w.delivery.risk*.15,
+    .005,w.pressure>1?.48:.24);
+  const control=clamp(.70+(.55-gap)*.35+(skill-85)*.005,.35,.95);
+  if(!best||chance>best.chance)best={j,chance,control};
+ }
+ return best;
+}
+// Decide at release, so the flight of the shot cannot erase an assist.
+// A short continuation to the rim can still be part of the catch.
+export function assistCandidate(w,range){
+ const pass=w.lastPass;
+ if(!pass||pass.outlet||pass.regrouped||pass.to!==w.handler||pass.from===pass.to||w.postUp===w.handler)return null;
+ const age=w.tick-pass.at;
+ if(age<0||age>34)return null;
+ if(w.drove&&(age>18||range>=2.35||!pass.catchSpot||distance(pass.catchSpot,w.ball)>2.35))return null;
+ return pass.from;
+}
 // Rule 7 IV: the designated restart spot (not the receiver or the old
 // crossed flag) determines which half of the court an ordinary foul uses.
 export function restartShotClock(remaining,reason,frontcourt){
@@ -77,7 +113,7 @@ function positionSnapshot(s){
 export function spatialMode(K){
  const {players:rosters,rules,rand,pick}=K;
  // Check the exact cards, including any expedition upgrades.
- const definition=JSON.stringify({rosters:K.sourceCards,synergies:K.synergies,...(K.challenge?{scenario:K.challenge}:{})});
+ const definition=JSON.stringify({version:K.version,rosters:K.sourceCards,synergies:K.synergies,...(K.challenge?{scenario:K.challenge}:{})});
  function make(seed,energy){
   if(!Number.isInteger(seed)||seed<1||seed>0xffffffff)throw Error('Seed must be uint32 nonzero');
   const start=K.challenge?.start;
@@ -85,15 +121,12 @@ export function spatialMode(K){
     ...(start?{q:4,clock:start.clock,score:[...start.score],ball:start.ball,first:start.ball}:{})};
  }
  function link(w,cards,key,t,i,j){
-  if(!K.synergies||i<0||j<0||w.links.some(x=>x.team===t))return 0;
-  const ledger=synergyLedger();
-  const bonus=ledger.activate(key,t,cards[i],cards[j],cards.slice(t*5,t*5+5));
-  w.links.push(...ledger.entries());
-  return bonus;
+  w.synergyOpportunities??=[];
+  return synergyLedger(K.synergies,w).activate(key,t,cards[i],cards[j],cards.slice(t*5,t*5+5));
  }
  function validate(s){
   if(s.spatial?.v!==1||s.spatial.definition!==definition||JSON.stringify(s.rules)!==JSON.stringify(rules))
-   throw Error('Spatial snapshot requires the same rosters and rules');
+   throw Error('Spatial snapshot requires the same rosters, rules and engine version');
   K.validate(s);
   if(!Number.isSafeInteger(s.spatial?.tick)||s.spatial.tick<0||![0,1].includes(s.ball)||
     !Number.isFinite(s.clock)||s.clock<0||s.clock>(s.q<=4?720:300))throw Error('Invalid spatial clock');
@@ -185,9 +218,9 @@ export function spatialMode(K){
   w.marked=ps.findIndex(p=>p.team===t&&space.recentOutside[t].filter(id=>id===p.id).length>=3);
   if(K.challenge?.pressureTeam===t)w.pressure=leadRisk(s,t,plans[t].pace);
   let push=0;
-  if(live&&s.lastMiss&&!s.lastMiss.lastFT){
-   const runner=cards.findIndex((a,i)=>group(i)===t&&i!==h&&hasTrait(a,'runner'));
-   push=link(w,cards,'rebound-runner',t,h,runner);
+  if(live&&s.prev==='drb'&&s.lastMiss?.rebounder===cards[h].n){
+   const pair=breakPair(s.lastMiss,t,plans[t].pace,cards.slice(t*5,t*5+5));
+   if(pair)push=link(w,cards,'rebound-runner',t,h,cards.indexOf(pair[1]));
   }
   w.transition=!!prev&&breakP>0&&rand(s)<breakP+push;
   w.startTick=space.tick;
@@ -246,7 +279,7 @@ export function spatialMode(K){
   const i=w.handler;
   if(teamOnly)s.teamTo[w.team]++;else s.stats[w.team][idx(w,i)].to++;
   if(stealer>=0)s.stats[1-w.team][idx(w,stealer)].stl++;
-  emit(w,stealer>=0?'to':'violation',{p:teamOnly?'全队':w.players[i].id,
+  emit(w,stealer>=0||w.phase==='pass'&&!teamOnly?'to':'violation',{p:teamOnly?'全队':w.players[i].id,
    def:w.players[stealer]?.id??null,steal:stealer>=0,reason,text:reason});
   end(s,w,stealer>=0?'steal':'dead',stealer);
  }
@@ -288,6 +321,9 @@ export function spatialMode(K){
   w.flight=arc(b,{...restart.catch,z:1.18},Math.max(.5,distance(b,restart.catch)/12),.65);
   w.shotClock=restartShotClock(oldClock,restart.reason,restart.frontcourt);
   w.transition=false;w.lastPass=null;w.restart=restart;
+  // A retained ball keeps its possession and pairing ledger, but the
+  // next catch is not the continuation of a drive stopped by the whistle.
+  w.drove=false;w.reset=false;
   w.touch=null;w.postUp=null;
   w.paint=null;
   emit(w,'inbound',{reason:restart.reason,frontcourt:restart.frontcourt,previousShotClock:oldClock,text:restart.frontcourt?'前场发球':'后场发球'});
@@ -324,10 +360,12 @@ export function spatialMode(K){
   const duration=path.lob ? .33+path.length/14 : Math.max(.2,path.length/13);
   const to={x:clamp(p.x+p.vx*duration*.62,.4,LENGTH-.4),y:clamp(p.y+p.vy*duration*.62,.4,WIDTH-.4),z:path.lob?2.08:1.3};
   const hand=!path.outlet&&w.action==='handoff'&&i===w.partner&&path.length<=1.9;
+  const route=hand?'手递手':path.route;
+  const exchange=!path.outlet&&i===w.partner&&runningExchange(w,i,route,measure(w,i,cards,K.size).k===2);
+  const timing=exchange?link(w,cards,'brain-shooter',w.team,h,i):0;
   w.flight=arc(b,to,hand?.2:duration,path.lob?1.45:hand?.08:.12+path.length*.04);
   setPhase(w,'pass');w.aim=to;
-  const bonus=!path.outlet&&measure(w,i,cards,K.size).k===2?link(w,cards,'brain-shooter',w.team,h,i):0;
-  w.delivery={from:h,to:i,outlet:!!path.outlet,window:path.window,risk:path.risk*(1-bonus),route:hand?'手递手':path.route,tested:[]};
+  w.delivery={from:h,to:i,outlet:!!path.outlet,window:path.window,risk:path.risk,route,timing};
   w.delivery.role=p.action;
   if(w.pressure>1)w.delivery.risk=Math.min(.85,w.delivery.risk*w.pressure);
   if(w.touch)w.exit={i:h,at:w.tick};
@@ -340,22 +378,26 @@ export function spatialMode(K){
  function passStep(s,w,cards){
   const d=w.delivery,b=w.ball;
   const u=fly(b,w.flight);
-  for(let j=(1-w.team)*5;j<(1-w.team)*5+5;j++){
-   const gap=distance(w.players[j],b);
-   if(u<.1||gap>.95||b.z>2.35||d.tested.includes(j))continue;
-   d.tested.push(j);
-   const reach=clamp(((1-gap)*.15+(cards[j].d[3]-85)*.0012)*(w.pressure??1)+d.risk*.15,.005,w.pressure>1?.48:.24);
-   if(rand(s)<reach)return turnover(s,w,'传球路线被破坏',j);
+  const look=interceptionWindow(w,cards,u);
+  if(look){
+   d.interceptRoll??=rand(s);
+   if(d.interceptRoll<look.chance){
+    const secured=rand(s)<look.control;
+    return turnover(s,w,'传球路线被破坏',secured?look.j:-1);
+   }
   }
   if(u<1)return;
   const target=w.players[d.to],gap=distance(target,b);
   if(gap>1.35||rand(s)<d.risk*.23)return turnover(s,w,'传球未接稳');
-  hold(w,d.to);w.passes++;w.lastPass={...d,at:w.tick};w.drove=false;
+  hold(w,d.to);w.passes++;w.lastPass={from:d.from,to:d.to,window:d.window,role:d.role,
+    at:w.tick,catchSpot:{x:target.x,y:target.y}};w.drove=false;
   const catchLook=measure(w,d.to,cards,K.size);
-  const delay=gatherChance(cards[d.to],catchLook.k,w.form[d.to],d.window);
+  // Better timing can shorten the actual catch. A deflection, bad pass
+  // or interception never becomes a catch just because the pair qualified.
+  const delay=Math.max(.025,gatherChance(cards[d.to],catchLook.k,w.form[d.to],d.window)-(d.timing??0));
   w.wait=rand(s)<delay?1.15:.35;
   if(!d.outlet&&onBlock(w,target))w.touch={i:d.to,from:'pass'};
-  emit(w,'catch',{p:target.id,from:cards[d.from].n,receivedAs:d.role,rollCatch:d.role==='roll',
+  emit(w,'catch',{p:target.id,from:cards[d.from].n,receivedAs:d.role,rollCatch:d.role==='roll',reception:w.wait>.5?'gather':'ready',
     defenderDistance:round(catchLook.gap),distance:round(catchLook.range),
     ...(catchLook.k===2&&catchLook.range<=8.4&&!d.outlet&&!w.transition?{arcCatch:true}:{}),
     ...(w.touch?evidence(matchup(w,cards,d.to,K.size)):{}),text:w.wait>.5?'调整接球':'接球'});
@@ -373,7 +415,7 @@ export function spatialMode(K){
   const cover=m.k===0||m.k===3?rimContest(w,cards,i,K.size):m;
   const j=cover.j,contest=cover.contest;
   const forced=Math.min(s.clock,w.shotClock)<=1.5;
-  const caught=!!w.lastPass&&w.tick-w.lastPass.at<12&&!w.drove&&w.postUp!==i;
+  const caught=!!w.lastPass&&!w.lastPass.regrouped&&w.tick-w.lastPass.at<12&&!w.drove&&w.postUp!==i;
   const weights=K.formWeights(a,m.k,w.action);
   if(!caught)weights[3]=weights[6]=weights[7]=0;
   if(m.k===0){
@@ -396,7 +438,7 @@ export function spatialMode(K){
     ...(m.k===3?{postAction:K.subNames[sub]}:{}),
     ...(cover.load>0?{doubleLoad:round(cover.load),helper:cards[cover.second===j?m.j:cover.second].n}:{})};
   // Store release conditions only. No make, miss or rebound is sampled here.
-  w.shot={i,j,k:m.k,sub,fields,prob,contact,forced,
+  w.shot={i,j,k:m.k,sub,fields,prob,contact,forced,passer:assistCandidate(w,m.range),
     blockP:cover.gap<1.55?K.blockChance(a,cards[j],sub,contest,w.form[j])*clamp((1.65-(cover.effective??cover.gap))/.8,.10,1.4):0};
   emit(w,'release',{...fields,text:'出手 · '+fields.subtype});
   b.z=2.12;b.owner=-1;b.target=-1;b.kind='shot';
@@ -446,8 +488,8 @@ export function spatialMode(K){
   if(made){
    stat.fgm++;if(k===2)stat.tpm++;
    K.ascore(s,w.team,idx(w,i),points,w.act);
-   if(w.lastPass&&w.tick-w.lastPass.at<=34&&!w.drove&&w.postUp!==i){
-    const passer=w.lastPass.from;
+   if(shot.passer!=null){
+    const passer=shot.passer;
     s.stats[w.team][idx(w,passer)].ast++;event.assist=cards[passer].n;
    }
   }
@@ -477,7 +519,9 @@ export function spatialMode(K){
    const jump=2.18+K.size(cards[i])*.08+cards[i].reb*.001;
    if(gap>reach||b.z>jump+.12)return 0;
    const control=clamp((jump+.13-b.z)/.30,.03,1);
-   const leverage=p.action==='boxOut'?1.4:p.action==='crash'?1.15:1;
+   const sealed=p.action==='boxOut'&&w.players.some(a=>a.team!==p.team&&distance(p,a)<1.35&&
+     (a.x-p.x)*(b.x-p.x)+(a.y-p.y)*(b.y-p.y)<0);
+   const leverage=sealed?1.4:p.action==='crash'?1.15:1;
    return control*leverage*(1.6-gap)**2*(cards[i].reb/80)**2*reboundOpportunity(cards[i])*(.6+w.form[i]*.004);
   });
   if(!weights.some(Boolean)){
@@ -580,7 +624,9 @@ export function spatialMode(K){
    emit(w,'drive',{p:cards[w.handler].n,text:'持球突破'});
   }else if(choice.kind==='pass')pass(s,w,cards,choice.i,choice.path);
   else if(choice.kind==='reset'){
-   w.reset=true;w.wait=1;setPhase(w,'read');emit(w,'reset',{p:cards[w.handler].n,text:'收球重组'});
+   w.reset=true;
+   if(w.lastPass)w.lastPass.regrouped=true;
+   w.wait=1;setPhase(w,'read');emit(w,'reset',{p:cards[w.handler].n,text:'收球重组'});
   }else release(s,w,cards);
  }
  // A rebounder remains in possession until an outlet is actually caught.
@@ -657,7 +703,7 @@ export function spatialMode(K){
    const pressure=matchup(w,cards,w.handler,K.size);
    if(pressure.coverage==='double')read(s,w,cards);
    else release(s,w,cards);
-  }else if(w.phase==='postUp'&&w.phaseAge>=.8||w.phase==='read'&&w.phaseAge>=w.wait||w.phase==='drive'&&
+  }else if(w.phase==='postUp'&&w.phaseAge>=.8||w.phase==='read'&&(w.phaseAge>=w.wait||screenOpening(w,cards))||w.phase==='drive'&&
     (distance(p,rim(w.dir))<1.75||w.phaseAge>=1.7)||urgency<1.3)read(s,w,cards);
  }
  function step(s,plans,capture=true,keep=true,stream=true){
@@ -670,9 +716,6 @@ export function spatialMode(K){
    K.tick(s,DT,w.act);w.age=tenth(w.age+DT);w.clock=s.clock;
    if(!w.shot&&(w.phase!=='rebound'||w.miss?.blocked))w.shotClock=Math.max(0,tenth(w.shotClock-DT));
   }
-  // Pair timing can change routes, never an already resolved shot.
-  if(w.phase==='initiate'&&w.action==='roll'&&w.rollTiming===undefined)
-   w.rollTiming=link(w,cards,'brain-roll',w.team,w.handler,w.partner);
   const moved=movePlayers(w,cards,K.size);
   if(w.touch?.i===w.ball.owner){
    const touch=w.touch,p=w.players[touch.i];
@@ -682,9 +725,12 @@ export function spatialMode(K){
    touch.pair=pair;
   }
   const helping=w.motion?.help;
-  if(w.phase==='drive'&&helping&&!helping.trap&&helping.pace===undefined){
-   helping.pace=1+link(w,cards,'lockdown-rim',1-w.team,helping.defender,helping.helper)
-     -link(w,cards,'slasher-space',w.team,w.handler,helping.leftOpen);
+  if(w.phase==='drive'&&helping&&!helping.trap&&!helping.reported&&helping.pace===undefined&&helping.target===w.handler){
+   const i=helping.leftOpen,p=w.players[i],driver=w.players[w.handler];
+   const weakSide=(p.y-MID)*(driver.y-MID)<=0&&measure(w,i,cards,K.size).k===2;
+   const protect=link(w,cards,'lockdown-rim',1-w.team,helping.defender,helping.helper);
+   const occupy=weakSide?link(w,cards,'slasher-space',w.team,w.handler,i):0;
+   helping.pace=1+protect-occupy;
   }
   const charge=liveEffort(rosters,s.energy,w.paid);
   for(const [i,p] of w.players.entries()){
@@ -695,6 +741,10 @@ export function spatialMode(K){
   }
   for(const e of moved){
    const id=i=>w.players[i]?.id??null;
+   // A broken screen never reserves the team's pairing. Only a planted
+   // pick can improve the following roll, not the initial approach.
+   if(e.event==='screen'&&w.action==='roll'&&e.runner===w.handler&&e.screener===w.partner)
+    w.rollTiming=link(w,cards,'brain-roll',w.team,e.runner,e.screener);
    emit(w,e.event,{p:id(e.runner??e.target),screener:id(e.screener),def:id(e.defender),helper:id(e.helper),
      ...(e.event==='front'?{target:id(e.target)}:{}),leftOpen:id(e.leftOpen),text:motions[e.event]??e.event});
   }
@@ -710,7 +760,7 @@ export function spatialMode(K){
     hold(w,w.handler);
     if(w.restart){
      w.crossed=w.restart?.frontcourt??(progress(w.ball,w.dir)>LENGTH/2);
-     w.restart=false;w.motion=null;w.screened=false;w.switched=false;
+     w.restart=false;w.motion=null;w.screened=false;w.switched=false;delete w.rollTiming;
      setPhase(w,w.crossed?'initiate':'advance');
      w.age=0;
     }else setPhase(w,'advance');
@@ -740,6 +790,7 @@ export function spatialMode(K){
    if(w.capture)record.spatial={v:1,ids:w.lineup.flat(),dir:w.dir,action:w.initialAction,
      defense:w.defense,focus:w.plans[w.team].playFocus??'auto',frames:w.frames};
    if(w.links.length)record.synergies=w.links;
+   if(w.synergyOpportunities?.length)record.synergyOpportunities=w.synergyOpportunities;
    s.spatial.previous={players:w.players,act:w.act,ball:w.ball,ownerId:w.ownerId,phase:w.phase,shotClock:w.shotClock,
      team:w.team,dir:w.dir,action:w.action,defense:w.defense};
    s.spatial.world=null;

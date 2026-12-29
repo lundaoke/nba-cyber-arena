@@ -244,9 +244,10 @@ test('country-team HTTP draft restricts faction, international ignores global er
  });
 });
 
-test('all browser game entry modules can load their shared MVP dependency',async()=>{
+test('all browser game entry modules can load shared MVP, tactics and position dependencies',async()=>{
  await withServer(async(request,base)=>{
-  for(const path of ['/mvp-ui.js','/story-engine/mode-awards.mjs','/story-engine/core-tactics.mjs']){
+  for(const path of ['/mvp-ui.js','/story-engine/mode-awards.mjs','/story-engine/core-tactics.mjs',
+    '/story-engine/positions.mjs','/src/positions.mjs']){
    const r=await fetch(base+path);assert.equal(r.status,200,path);
    assert.match(r.headers.get('content-type'),/javascript/);
    assert.match(await r.text(),/export /);

@@ -1,5 +1,5 @@
 import {courtBrain} from './playbook.mjs';
-import {entryRead,interiorRead} from './spatial-post.mjs';
+import {entryRead,interiorRead,rimContest} from './spatial-post.mjs';
 import {passLoss,passRoute} from './passing.mjs';
 import {windowRisk,readProfile} from './execution.mjs';
 import {threePointWeight,plannedWeights} from './shot-profile.mjs';
@@ -48,6 +48,36 @@ export function projectedWindow(w,i,path){
  }
  return {gap,laneGap};
 }
+// Compare the first step with the defender who is actually in front,
+// then check for a second body between the ball and the rim. A trailing
+// defender and a planted rim protector are different reads.
+export function driveRead(w,cards,size,on){
+ const {handler:h,players:p}=w,a=cards[h],goal=rim(w.dir);
+ const path=lane(w,p[h],goal),j=on.j;
+ const unit=x=>clamp(x,0,1);
+ const step=a.handle-cards[j].d[0]+(w.form[h]-w.form[j])*.16;
+ const scoring=unit((a.r[0]-78)/20)*unit((a.handle-72)/18)*unit(a.w[0]/40);
+ const space=unit(path.clearance/1.6);
+ const help=nearest(w,1-w.team,goal,j);
+ const cover=unit((3.5-help.distance)/2)*unit((cards[help.index].d[2]-55)/40);
+ const laneDef=path.defender;
+ const edge=laneDef<0?1:unit(.5+(a.r[0]-cards[laneDef].d[2]+
+   (size(a)-size(cards[laneDef]))*4)/40);
+ const usable=(1-cover)*unit(.5+step/30+space*.5);
+ const attack=scoring*usable*(.5+.5*edge)*unit(w.form[h]/85);
+ return {space,attack,cover};
+}
+// A screen can briefly expose a pull-up before a roll reaches the rim.
+// Let a credible ball-handler read that opening instead of running the
+// full route first. This changes decision timing, never the shot result.
+export function screenOpening(w,cards){
+ if(!w.screened||w.passes||w.reset||w.drove||w.phaseAge<.2||
+    !['roll','pop'].includes(w.action)||w.motion?.h!==w.handler)return false;
+ const a=cards[w.handler],p=w.players[w.handler];
+ if(a.r[2]<85||a.w[2]<20||a.handle<80)return false;
+ const range=distance(p,rim(w.dir));
+ return range>=7.24&&range<=8.4&&nearest(w,1-w.team,p).distance>=1.65;
+}
 // Read what is visible now. The same handler can keep the ball, drive,
 // reverse it or finish. No candidate contains a future shot roll.
 export function readCourt(w,cards,K,roll){
@@ -59,7 +89,6 @@ export function readCourt(w,cards,K,roll){
  const self=plan.playerTactics?.[player.n];
  const forced=urgency<=1.3;
  if(forced)return {kind:'shoot',reads:1};
- const lanes=lane(w,p[h],rim(w.dir));
  const options=[],inside=interiorRead(w,cards,h,K.size);
  function quality(i,m){
   const a=cards[i],k=m.k;
@@ -74,15 +103,23 @@ export function readCourt(w,cards,K,roll){
    +Math.min(1,weights[k]*(k===2?threePointWeight(weights===a.w?a:{...a,w:weights}):1)/45)*.18
    -Math.max(0,m.range-7.8)*.32-(100-w.form[i])*.002;
  }
- const direct=quality(h,on);
- const catchReady=w.lastPass&&w.lastPass.to===h;
+ const basket=on.k===0&&!inside?rimContest(w,cards,h,K.size):null;
+ const direct=quality(h,basket?{...on,gap:basket.effective,mismatch:K.size(player)-K.size(cards[basket.j])}:on);
+ const catchReady=w.lastPass&&!w.lastPass.regrouped&&w.lastPass.to===h;
  const double=surrounded(w,h);
  // The coach can designate the first look. On receipt judge the actual
  // closeout and whether the catch is ready, regardless of who was named.
- const finish=on.range<2.05||on.k===3||w.drove;
+ const finish=on.k===0||on.k===3;
  const cleanCatch=catchReady&&!w.drove&&!double&&w.lastPass.window!=='tight';
  const catchSpace=clamp((on.gap-.80)/1.10,0,1);
+ // High usage expresses willingness to take a sound first option. It
+ // cannot turn a stopped drive into a layup or override a double-team.
+ const priority=w.passes||w.boards||catchReady?0:self?.usage==='high'?1:self?.usage==='low'?-1:0;
+ const pullUp=on.k===2&&on.range<=8.4&&!double&&!catchReady?
+   clamp((on.gap-1)/1.1,0,1)*clamp((player.r[2]-78)/20,0,1)*clamp(player.w[2]/35,0,1):0;
+ const finishEdge=basket?clamp((player.r[0]-80)/18,0,1)*clamp((basket.effective-.7)/.9,0,1):0;
  const shooting=direct+(finish?.33:0)+(cleanCatch?.21*catchSpace:0)
+   +(!double?finishEdge*.16:0)+pullUp*(.12+.09*priority)
    +(w.action==='isolation'&&!w.passes ? .13 : 0)
    +(urgency<5?.35:0)-(double?.23:0);
  if(inside){
@@ -96,7 +133,9 @@ export function readCourt(w,cards,K,roll){
    options.push({kind:'post',value:inside.backdown+(rim?-.12:.30)});
  }else if(on.range<10.8||urgency<3)options.push({kind:'shoot',value:shooting});
  if(!w.drove&&!w.touch?.step&&w.postUp!==h&&on.range>1.7&&urgency>1.8){
-  const drive=(player.handle+player.r[0]-160)*.009+.25+Math.min(lanes.clearance,1.6)*.22
+  const route=driveRead(w,cards,K.size,on);
+  const drive=(player.handle+player.r[0]-160)*.009+.25+route.space*1.6*.22
+    +(double?0:route.attack*(.22+.13*priority))-route.cover*.12
     +(plan.emphasis==='rim'?.16:0)+(on.k===2&&plannedWeights(player,plan,w.action)[2]<6?.23:0)
     +(w.action==='transition'?.28:0)-(double?.18:0)-(100-w.form[h])*.002;
   options.push({kind:'drive',value:inside?drive+(inside.coverage==='open'?.4:-.15):drive});
@@ -149,7 +188,7 @@ export function readCourt(w,cards,K,roll){
    bonus-=iq*.24*clamp((path.clearance-projected.laneGap)/.9,0,1)*clamp(1.1-projected.laneGap,0,1);
   }
   if(!interior)bonus+=clamp(projected.gap-m.gap,-1,1)*.15*iq;
-  const value=quality(i,receiving)+bonus-path.risk*1.7+outlet-(self?.role==='organize'?0:.055)
+  const value=quality(i,receiving)+bonus-path.risk*1.7+outlet-.055
     +opening+look+(entry?.sizeRead ? .22*iq : 0)+(p[i].action==='hub'?.12:0)
     +(self?.attackTarget===cards[m.j].n?.1:0);
   targets.push({kind:'pass',i,path,value,visible:Math.min(m.gap,4)+attention+bonus*3-path.risk*4+look*profile.notice*2+opening*3});
@@ -157,7 +196,7 @@ export function readCourt(w,cards,K,roll){
  targets.sort((a,b)=>b.visible-a.visible);
  const reads=Math.min(targets.length,1+(brain>=2?1:0)+(roll()<profile.third?1:0)+(brain>=4?1:0));
  options.push(...targets.slice(0,reads));
- if(!inside&&!w.reset&&w.passes<2&&urgency>6&&on.gap<1.25&&!finish)options.push({kind:'reset',value:.42});
+ if(!inside&&!w.drove&&!w.reset&&w.passes<2&&urgency>6&&on.gap<1.25&&!finish)options.push({kind:'reset',value:.42});
  if(!options.length)return {kind:'shoot',reads};
  const best=Math.max(...options.map(x=>x.value));
  const weights=options.map(x=>Math.exp((x.value-best)*(profile.selectivity+brain*.17+1.9)));

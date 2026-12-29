@@ -14,6 +14,22 @@ export function courtBrain(player){
   return LEVELS[pass>=97&&skill>=960?3:pass>=86&&skill>=890?2:pass>=78&&skill>=800?1:0];
 }
 export function canCallPlays(player){return courtBrain(player).maxPlays>=2}
+
+// Backcourt convention is a fallback. Once an on-court initiator has
+// been named, use duties independently of slots and defensive assignments.
+export function initiationWeight(a,plan,slot,form,designated,simulation){
+ const first=plan.handler===a.n,second=plan.secondary===a.n;
+ const order=plan.playerTactics?.[a.n],classic=simulation==='classic';
+ const priority=classic&&first&&order?.usage==='high'?1.6:order?.usage==='low'?.6:1;
+ const organize=order?.role==='organize'&&(classic||!designated);
+ const fallback=slot===0?2.2:slot===1?1.1:.72;
+ // Spatial transfers the two bring-up duties once. Classic already
+ // gives the initiator additional usage and organizational preferences.
+ const duty=designated&&!classic?(first?2.2:second?1.1:.72):
+   (designated?1:fallback)*(first?1.6:second?1.24:1);
+ return Math.pow((a.pass*.48+a.handle*.52)/80,6)*duty*
+   (organize?1.35:1)*(.5+form/200)*priority;
+}
 export function validPlaybook(player,book){
   return Array.isArray(book)&&book.length>=2&&book.length<=courtBrain(player).maxPlays&&
     new Set(book).size===book.length&&Array.from(book).every(a=>SET_PLAYS.has(a));

@@ -21,6 +21,19 @@ const clock=seconds=>{
 const speeds=[.5,1,2,4,8,16];
 const flights={loose:'争球',pass:'传球中',shot:'投篮飞行',ft:'罚球',return:'交还罚球人',inbound:'发球',dead:'死球'};
 const scale=40;
+// Use real separation at the sampled time. Leave room for both outlines,
+// and keep a minimum disk for the number during contact. No position
+// offsets or dependence on the previous paint (a seek gives the same view).
+export function markerRadii(players){
+  const radii=players.map(()=>25);
+  for(let i=0;i<players.length;i++)for(let j=0;j<i;j++){
+    const a=players[i],b=players[j];
+    const room=Math.max(11,(scale*Math.hypot(a.x-b.x,a.y-b.y)-3)/2);
+    radii[i]=Math.min(radii[i],room);
+    radii[j]=Math.min(radii[j],room);
+  }
+  return radii;
+}
 const timelineCache=new WeakMap();
 const mix=(a,b,k)=>a+(b-a)*k;
 function timeline(track){
@@ -169,9 +182,9 @@ function floorMarkup(){
     '<rect width="1146" height="609.6"/><path d="M573 0V609.6"/><circle cx="573" cy="304.8" r="73.2"/>'+
     half+'<g transform="translate(1146) scale(-1 1)">'+half+'</g></g>'+
     '<g class="tracking-routes">'+sequence(i=>'<g class="tracking-route side-'+(i<5?0:1)+'"><line/><circle r="7"/></g>')+'</g>'+
-    sequence(i=>'<g class="tracking-player side-'+(i<5?0:1)+'"><title></title><g class="tracking-marker">'+
-      '<circle class="tracking-halo" r="27"/><circle class="tracking-body" r="20"/><text x="0" y="8" text-anchor="middle">'+(i%5+1)+'</text></g></g>')+
     '<path class="tracking-heading" d="M29 -9L45 0L29 9Z" fill="#fff" stroke="#173237" stroke-width="2" visibility="hidden"/>'+
+    sequence(i=>'<g class="tracking-player side-'+(i<5?0:1)+'"><title></title><g class="tracking-marker">'+
+      '<circle class="tracking-halo" r="27"/><circle class="tracking-body" r="20"/><text x="0" y=".34em" text-anchor="middle">'+(i%5+1)+'</text></g></g>')+
     '<polyline class="tracking-trail" fill="none" stroke="#ffcf96" stroke-width="5" stroke-linecap="round" opacity=".7"/>'+
     '<g class="tracking-ball"><circle r="10" stroke="#fff6d9" stroke-width="2.8" fill="#ff6d2e"/>'+
     '<path d="M-9 0H9M0 -9V9M-5 -7Q0 0 -5 7M5 -7Q0 0 5 7" fill="none" stroke="#662910" stroke-width="1.6"/></g></svg>';
@@ -266,9 +279,11 @@ export function createCourt(root,{teams=[],name=id=>id,live=false}={}){
     const height=Number.isFinite(f.ball.z)?' · '+f.ball.z.toFixed(1)+' m':'';
     const who=p?[name(p.id),tracked<0?'控球':label(calls,p.action),Number.isFinite(p.energy)?Math.round(p.energy)+'%':''].filter(Boolean).join(' · '):(flights[f.ball.kind]??'球在场内')+height;
     put(actor,who);if(actor.title!==who)actor.title=who;
+    const radii=markerRadii(f.players);
     f.players.forEach((player,i)=>{
       const dot=figures[i],btn=legend[i],person=name(player.id);
       dot.setAttribute('transform',xy(player.x,player.y));
+      dot.style.setProperty('--room',radii[i].toFixed(2)+'px');
       dot.classList.toggle('owner',i===f.owner);
       dot.classList.toggle('selected',i===tracked);
       btn.classList.toggle('owner',i===f.owner);

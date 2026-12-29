@@ -1,4 +1,5 @@
 import {resolveTeamCores,validateTeamCores,applyTeamCorePlan} from './team-cores.mjs';
+import {positionOrder,primaryPosition as coreSlotFor,positionDepth,depthGain,positionFit} from './positions.mjs';
 /** Mode-only state machine. No modifications to the basketball engine or base ratings. */
 import { readFileSync } from 'node:fs';
 import { MODEL_VERSION } from './engine.mjs';
@@ -76,7 +77,7 @@ function weighted(s,arr,fn){insist(arr.length,'候选球员池不足');const wei
 function seatYear(season){const match=String(season).match(/^([0-9]{4})/);return match?Number(match[1])+1:0}
 function year(p){return p.yearEnd||seatYear(p.season)}
 function publicCard(p){
- p=projectedShooter(p);
+ p={...projectedShooter(p),pos:positionOrder(p)};
  const skills=p.r&&p.d?{rim:p.r[0],mid:p.r[1],three:p.r[2],post:p.r[3],pass:p.pass,reb:p.reb,perimeter:p.d[0],rimDefense:p.d[2]}:null;
  return {id:p.n,canonicalId:identity(p),name:p.cn||p.fullName||p.n,fullName:p.fullName||p.n,season:p.season,positions:p.pos,role:p.profile?.role||p.role||'',ageAtEvent:p.ageAtEvent??null,valueScore:p.valueScore??.5,skills,handle:p.handle,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,profile:p.profile?{...p.profile}:null,nickname:p.nickname?{...p.nickname}:null,nba75:p.nba75===true,awardHonors:(p.awardHonors??[]).map(h=>({season:h.season,kind:h.kind})),nationalities:[...(p.nationalities??[])],mirrorRole:p.mirrorRole??null,portraitId:p.portraitId??null,coachPerk:p.coachPerk??null}
 }
@@ -159,7 +160,7 @@ const fit=(p,slot)=>p.pos.includes(slot);
 const power=p=>.35*sum(p.r)/4+.30*sum(p.d)/4+.2*(p.pass+p.handle)/2+.1*p.reb+.05*p.stam;
 function scoreSupport(p,own){
  const maxes=[Math.max(...own.map(x=>x.pass)),Math.max(...own.map(x=>x.r[2])),Math.max(...own.map(x=>x.reb)),Math.max(...own.map(x=>x.d[0])),Math.max(...own.map(x=>x.d[2]))];
- let n=0;for(const pos of p.pos){const count=own.filter(x=>x.pos.includes(pos)).length;n+=count===0?45:count===1?15:0}
+ const depth=positionDepth(own),n=sum(p.pos.map(k=>depthGain(depth,p,k,45,15)));
  const skills=[p.pass,p.r[2],p.reb,p.d[0],p.d[2]];
  return 1+n+sum(skills.map((v,i)=>Math.max(0,v-maxes[i]+8)*.8))+Math.max(0,3-value(p))*3;
 }
@@ -183,7 +184,6 @@ function autoBench(s){
 function starRound(s){
  return Boolean(s.top15&&!s.draftedStar&&(s.draftOrder==='legend-first'?s.draftRound===0:s.draftRound===4));
 }
-function coreSlotFor(p){return p.n==='LeBron'?2:p.pos[0]}
 function draftPool(s,exclude){
  if(starRound(s)&&s.challenge?.id==='no-superstar')return starterPool(s,exclude).filter(p=>value(p)<6);
  return starRound(s)?s.top15.map(id=>s.pool[id]).filter(p=>!exclude.has(identity(p))&&!owns(s,p.n)&&(!s.boundGift||identity(p)!==identity(s.pool[s.boundGift]))):reserveDraft(s)?listCandidates(s,exclude):starterPool(s,exclude);
@@ -202,7 +202,8 @@ const reserveDraft=s=>fullDraft(s)&&s.draftRound>=5;
 const isWarmup=s=>fullDraft(s)&&s.round===0;
 function reserveSlot(s){
  const own=s.roster.map(id=>s.pool[id]),pool=listCandidates(s);
- const counts=range(5).map(slot=>({slot,depth:own.filter(p=>fit(p,slot)).length,primary:own.filter(p=>p.pos[0]===slot).length,available:new Set(pool.filter(p=>fit(p,slot)).map(identity)).size}));
+ const depth=positionDepth(own);
+ const counts=range(5).map(slot=>({slot,depth:depth[slot],primary:own.filter(p=>coreSlotFor(p)===slot).length,available:new Set(pool.filter(p=>fit(p,slot)).map(identity)).size}));
  return counts.filter(x=>x.available>=2).sort((a,b)=>a.depth-b.depth||a.primary-b.primary||a.slot-b.slot)[0]?.slot??null;
 }
 function reserveCandidates(s,candidates,slot){
@@ -231,14 +232,15 @@ function plannedDraftCandidates(s,candidates){
   remainingSlotsFor:p=>s.draftRound===0?range(5).filter(slot=>slot!==coreSlotFor(p)):range(5).filter(slot=>slot!==s.coreSlot).slice(s.draftRound)}).map(p=>s.pool[p.n]);
 }
 function draftPicker(s,single=false){
- const own=s.roster.map(id=>s.pool[id]);
+ const own=s.roster.map(id=>s.pool[id]),slot=draftSlot(s);
  return options=>weighted(s,options,p=>{
   let weight=draftWeightFor(s,p);
   if(reserveDraft(s)){
    const support=scoreSupport(p,own);
    weight=storyMode(s)&&!single?(1+Math.min(12,Math.max(0,support)/10))*weight:support;
   }
-  return weight*challengeOfferWeight(s.challenge,p);
+  const preference=slot===null?1:.75+.25*positionFit(p,slot);
+  return weight*preference*challengeOfferWeight(s.challenge,p);
  });
 }
 function openDraft(s){
@@ -654,7 +656,7 @@ function legendRecruitCandidates(s,card){
 function drawLegendRecruit(s,card){
  insist(storyMode(s)&&s.phase==='ready'&&!seriesGames(s).length&&s.cards[card]>0&&!s.recruitOffer,'仅可在新对手赛前使用此卡');
  const candidates=legendRecruitCandidates(s,card);insist(candidates.length,'没有符合条件的合法队友，卡片未消耗');
- const roster=s.roster.map(id=>s.pool[id]),depth=p=>roster.filter(a=>fit(a,coreSlotFor(p))).length;
+ const counts=positionDepth(s.roster.map(id=>s.pool[id])),depth=p=>counts[coreSlotFor(p)];
  const p=weighted(s,candidates,p=>(1+Math.min(10,value(p))*.16)*(1+Math.max(0,4-depth(p))*.18));
  s.recruitOffer=[p.n];s.recruitSource=card;s.singleRefreshUsed=true;
 }

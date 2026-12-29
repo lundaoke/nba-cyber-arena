@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createExpedition,expeditionAction,expeditionView,expeditionPoolOptions,historicalCatalog,historicalDuelRosters,identity} from '../src/expedition.mjs';
 import {database} from '../src/data.mjs';
+import {MODEL_VERSION} from '../src/engine.mjs';
 import {playGame} from '../src/simulate.mjs';
 import {npcCoach} from '../src/npc.mjs';
 import {createExpeditionStore} from '../src/expedition-store.mjs';
@@ -148,7 +149,7 @@ test('both Olympic final bosses play real engine games against a filtered campai
   s=await act(s,'play');
   assert.ok(['won','lost'].includes(s.phase));
   assert.equal(s.matches.at(-1).result.stats[1].length,12);
-  assert.equal(s.matches.at(-1).result.version,'0.3.12');
+  assert.equal(s.matches.at(-1).result.version,MODEL_VERSION);
   assert.deepEqual(s.pool,before);
  }
 });

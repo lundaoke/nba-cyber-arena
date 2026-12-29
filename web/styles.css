@@ -758,9 +758,10 @@ td .avatar-name{vertical-align:middle}
 .show-routes .tracking-routes{display:block}
 .tracking-route{stroke:var(--club);stroke-width:3;fill:none}
 .tracking-route line{stroke-dasharray:9 7;opacity:.92}
-.tracking-player text{fill:#111c20;font:800 23px/1 system-ui;pointer-events:none}
-.tracking-body{fill:var(--club);stroke:#172224;stroke-width:3}
-.tracking-halo{stroke:#fff;stroke-width:3;fill:none;opacity:0}
+.tracking-marker{--radius:min(var(--room,25px),20px);--number:23px}
+.tracking-player text{fill:#111c20;font:800 clamp(20px,calc(var(--radius) + 6px),var(--number))/1 system-ui;pointer-events:none}
+.tracking-body{r:var(--radius);fill:var(--club);stroke:#172224;stroke-width:3}
+.tracking-halo{r:calc(var(--radius) + 4px);stroke:#fff;stroke-width:3;fill:none;opacity:0}
 .tracking-player.owner .tracking-halo,.tracking-player.selected .tracking-halo{opacity:1}
 .tracking-player.selected .tracking-halo{stroke-dasharray:8 4}
 .tracking-bar{grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:6px 10px 0}
@@ -789,7 +790,7 @@ td .avatar-name{vertical-align:middle}
   .tracking-score span{font-size:12px}
   .tracking-info,.tracking-bar{gap:6px;padding-inline:8px}
   .tracking-phase,.tracking-actor,.tracking-call{font-size:13px}
-  .tracking-marker{transform:scale(1.25)}
+  .tracking-marker{--radius:var(--room,25px);--number:28.75px}
   .tracking .tracking-players{gap:2px;padding:4px}
   .tracking button.tracking-name{flex-direction:column;font-size:11px;gap:1px;padding:3px 0;line-height:1.35}
   .tracking-name span{max-width:100%}

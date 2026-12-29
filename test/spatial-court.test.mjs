@@ -1,10 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {sampleCourt,caption,durationMs,isSpatial,hasTracking,rosterAtFrame} from '../web/spatial-court.js';
+import {sampleCourt,caption,durationMs,isSpatial,hasTracking,rosterAtFrame,markerRadii} from '../web/spatial-court.js';
 import {spatialEvent,spatialProjection} from '../src/spatial-record.mjs';
 
 const ids=Array.from({length:10},(_,i)=>'player'+i);
 const changed=['reserve',...ids.slice(1)];
+test('contact markers fit their half of the gap without moving players or depending on playback order',()=>{
+  const players=[{x:1,y:4},{x:1.64,y:4},{x:1.64,y:5},{x:8,y:5}];
+  const original=structuredClone(players),r=markerRadii(players);
+  assert.ok(Math.abs(r[0]-11.3)<1e-8);
+  assert.equal(r[1],r[0]);
+  assert.equal(r[2],18.5);assert.equal(r[3],25);
+  for(const [i,a] of players.entries())for(let j=0;j<i;j++){
+    const b=players[j];
+    assert.ok(r[i]+r[j]+3<=Math.hypot(a.x-b.x,a.y-b.y)*40+1e-8);
+  }
+  assert.deepEqual(markerRadii([...players].reverse()).reverse(),r);
+  assert.deepEqual(players,original);
+});
 function frame(tick,x,subs){
   const f=[tick,30-(tick-10)/10,tick>=12?14:2,'read',tick<12?0:1,x,8,2.5,tick>=12?3:0,0,'pass'];
   for(let i=0;i<10;i++)f.push(x+i,3+i,1,0,0,x+1,6,'screen',80);
