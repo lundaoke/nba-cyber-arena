@@ -11,7 +11,7 @@ export const validPlayingTime=(v,simulation)=>typeof v==='number'&&v>=0&&
 const eventFields=['tick','text','distance','defenderDistance','clearance','spacing','mismatch','shotClock',
   'from','to','actor','receiver','action','phase','shooter','helper','x','y','z','def','blocked',
   'assist','blocker','screener','foul','target','sizeGap','postEdge','bigMismatch','coverage',
-  'insideChoice','postAction','fronted','receivedAs','rollCatch','passWindow','leftOpen','passRoute','doubleLoad'];
+  'insideChoice','postAction','fronted','receivedAs','rollCatch','passWindow','leftOpen','passRoute','doubleLoad','calledPartner'];
 export function spatialEvent(event){
   const out={};
   for(const k of eventFields){

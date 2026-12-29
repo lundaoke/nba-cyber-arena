@@ -5,6 +5,8 @@ import {createEngine,playerSize} from '../src/engine.mjs';
 import {measure} from '../src/spatial-geometry.mjs';
 import {chooseSeal,interiorRead,onBlock,doublePressure,rimContest} from '../src/spatial-post.mjs';
 import {passingWindow,readCourt} from '../src/spatial-reads.mjs';
+import {spatialEvent} from '../src/spatial-record.mjs';
+import {describeCourtEvent} from '../web/spatial-court.js';
 
 const seed=i=>Math.imul(i+1,0x9e3779b9)>>>0;
 const kit={size:playerSize};
@@ -42,6 +44,38 @@ function distribution({w,cards}){
   return counts;
 }
 const read=({w,cards})=>interiorRead(w,cards,4,playerSize);
+
+test('a post call identifies its intended partner even when the pass is never completed',()=>{
+ const {g,plans,cards}=fixture('Wilt','post');
+ const targets=new Set(),windows=new Set();
+ let incomplete=false;
+ for(let i=0;i<512;i++){
+  const s=g.make(seed(i)),w=g.begin(s,plans);
+  if(w.handler!==0)continue;
+  const e=w.events[0],target=cards[w.partner].n;
+  assert.equal(e.calledPartner,target);
+  const projected={event:'call',p:e.p,...spatialEvent(e)};
+  assert.equal(projected.calledPartner,target);
+  assert.ok(describeCourtEvent(projected).includes(target));
+  targets.add(w.partner===4?'center':'other');
+  for(const marked of [true,false]){
+   const trial=structuredClone(w);
+   Object.assign(trial.players[0],{x:19,y:5});
+   Object.assign(trial.players[w.partner],{x:25,y:6,action:'seal'});
+   for(const [k,p] of trial.players.slice(5).entries())Object.assign(p,{x:16+k,y:11});
+   if(marked)Object.assign(trial.players[9],{x:24,y:5.83});
+   const path=passingWindow(trial,cards,w.partner,playerSize);
+   windows.add(path.window);
+   assert.equal(path.entry.fronted,marked);
+   assert.equal(trial.events[0].calledPartner,target);
+  }
+  const record=g.play(s,plans);
+  if(!record.events.some(a=>a.event==='catch'&&a.p===target))incomplete=true;
+  if(incomplete&&targets.size===2)break;
+ }
+ assert.equal(targets.size,2);assert.ok(incomplete);
+ assert.ok(windows.has('clear')&&windows.has('tight'));
+});
 
 test('opposite shoulders, time established and deep seals change real double pressure',()=>{
   function probe(name,depth,together,angle){

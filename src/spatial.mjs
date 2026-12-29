@@ -142,6 +142,7 @@ export function spatialMode(K){
  function announce(w){
   const p=w.players[w.handler].id;
   emit(w,'call',{p,action:w.action,tactic:w.action,text:calls[w.action],
+    calledPartner:w.action==='isolation'?null:w.players[w.partner].id,
     ...(w.call?{playCaller:p,playReason:w.call.reason,playCallerLevel:w.call.level}:{})});
  }
  function begin(s,plans,capture=true){
