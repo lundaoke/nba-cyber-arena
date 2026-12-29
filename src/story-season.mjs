@@ -123,9 +123,12 @@ function storyCoach(g,t){
   const threat=named(view.opponentStats,stars[opp])??[...view.opponentStats].sort((a,b)=>b.pts-a.pts)[0];
   const concern=threat.pts>=14&&threat.pts>=.38*view.score[1-t];
   const rest=star&&eligible.length>5&&!late&&(order==='rest'||energy(star)<28||box(star).pf>=5&&view.quarter<4);
-  const style=order!=='trust'?order:late&&margin<=-3?'three':losingBall?'safe':
+  const automaticStyle=late&&margin<=-3?'three':losingBall?'safe':
     trapped?'curl':code==='LAL'?'star':code==='GSW'?'curl':code==='SAS'||code==='CLE'?'inside':'trust';
-  const protect=style==='glass';
+  // Requests about defense or rotation should not silently reset the
+  // offensive playbook. The coach still chooses offense from the situation.
+  const style=['star','curl','handoff','inside','three','safe'].includes(order)?order:automaticStyle;
+  const protect=order==='glass';
   const line=[];
   for(let k=0;k<5;k++){
    const score=p=>{
@@ -166,7 +169,7 @@ function storyCoach(g,t){
    crash:style==='three'||protect||featureSet?'crash':margin>7?'retreat':'balanced',
    defense,...(defense==='double'?{doubleTarget:threat.n}:{}),lateFoul:late&&margin<0&&view.clock<36,
    timeoutRun:10,timeoutDeficit:18,timeoutCooldown:180,playFocus,playerTactics,
-   reason:(rest?'核心轮休':plans[style][0])+(unit?(isolating?' · 拉开冲抢':' · 掩护冲抢'):'')+' · '+(primary.cn??primary.n)+'持球 · '+
+   reason:(order!=='trust'?'总经理建议：'+plans[order][0]+' · ':'')+(rest?'核心轮休':plans[style][0])+(unit?(isolating?' · 拉开冲抢':' · 掩护冲抢'):'')+' · '+(primary.cn??primary.n)+'持球 · '+
     ({switchAll:'无限换防',press:'全场紧逼',stay:'盯人',double:'包夹主攻手',drop:'沉退'})[defense]};
   return validatePlan(plan,view);
  };
@@ -265,6 +268,17 @@ function context(s,g){
  if(!observations.length)observations.push(a.score[0]<a.score[1]?'落后时可提速追分，注意体力':'观察对位，选择下一段节奏');
  return observations.join('。');
 }
+function objective(s,g,a){
+ const score=a.score,retirement=s.chapter==='farewell',series=stories[s.chapter].series;
+ const kobe=retirement?named(a.stats[0],'Kobe')?.pts??0:null;
+ const own=names[g.codes[0]],away=names[g.codes[1]],finished=!!g.result;
+ const won=finished&&g.result.winner===0;
+ return {title:retirement?'最后一舞':series?'争夺总冠军':(g.startScore[0]<g.startScore[1]?'逆转挑战':'守住领先'),
+  text:retirement?'科比至少60分，且湖人赢球':series?own+'率先取得4胜':own+(g.startScore[0]<g.startScore[1]?'逆转':'击败')+away+'赢下比赛',
+  progress:retirement?'科比 '+kobe+'/60 分':series?'系列赛 '+s.wins[g.codes[0]]+' : '+s.wins[g.codes[1]]:'历史起点 '+g.startScore.join(' : '),
+  success:finished?(retirement?won&&kobe>=60:series?Object.values(s.wins).includes(4)?s.wins[g.codes[0]]===4:null:won):null,
+  matchWon:finished?won:null};
+}
 export function storyView(s,full=false){
  const g=s.game;
  const {revision,seed,phase,chapter,side,easter,wins,reports}=s;
@@ -282,6 +296,9 @@ export function storyView(s,full=false){
   q:a.q??a.quarters.at(-1).quarter,clock:a.clock??0,score:a.score,timeoutsLeft:time,
   canTimeout:!!(time&&log.length&&a.dead&&snap.pending!=='period-break'),
   plan:(snap?.plans??a.decisions?.at(-1)?.plans)?.[0]?.reason??'赛前布置',
+  coachPlans:snap?.plans??a.decisions?.at(-1)?.plans??[],
+  decisions:(snap?.actions??a.decisions??[]).map(d=>({quarter:d.quarter,clock:d.clock,score:d.score,reason:d.reason,plans:d.plans})),
+  objective:objective(s,g,a),choice:g.choice,checkpoint:snap?.pending??null,
   context:context(s,g),options:snap?optionsFor(s,g):[],
   segment:{simulation:'spatial',history:full?log:log.slice(g.offset)},quarters:snap?.quarters??a.quarters??[]};
  return view;

@@ -656,3 +656,8 @@ dialog::backdrop{background:#070c0de0}
 
 .game-mvp-card.match-mvp .game-mvp-primary b{color:#ffc27e}
 .game-mvp-card.match-mvp .game-mvp-details b{color:var(--text)}
+
+/* Current coaching direction stays visible; lineup/matchups remain expandable. */
+#coach-current .coach-current{margin:0;border:0;padding:5px 2px}
+.coach-current .coach-review-cue{color:var(--blue);font-size:.76rem}
+#coach-current .coach-current-plan details{font-size:.74rem}

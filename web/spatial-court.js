@@ -327,7 +327,7 @@ function eventReplay(root,teams,name){
   };
 }
 
-export function mountReplay(root,result,{teams=[],name=id=>id}={}){
+export function mountReplay(root,result,{teams=[],name=id=>id,onRow}={}){
   const rows=result.history??[],spatial=isSpatial(result);
   root.classList.add('court-replay');
   if(!rows.length||spatial&&!hasTracking(result)){
@@ -349,6 +349,7 @@ export function mountReplay(root,result,{teams=[],name=id=>id}={}){
   function draw(){
     const row=rows[index];
     paint(row,elapsed);
+    onRow?.(row,index);
     periods.value=String(row.q);
     prev.disabled=index===0;next.disabled=index===rows.length-1;
     range.value=index+elapsed/duration();

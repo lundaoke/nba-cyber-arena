@@ -19,3 +19,6 @@
 - `node --test test/story-season.test.mjs test/story-rosters.test.mjs` 检查开局、阵营、重开、罚球与比分记账、存档续赛和系列赛边界。
 - `node scripts/validate-farewell.mjs --games 96` 与 `--policy trust` 对照；`--start 1001` 可换一组种子。脚本只用当时能看到的体力、局面和战术信号决策。
 - `python scripts/check-story-browser.py` 在临时本机站点检查五章、手机与桌面宽度、暂停、刷新、回放和系列赛结束。可另用 `scripts/check-expedition-picks.py` 检查教练与球员换位、针对性招募。两项浏览器脚本使用可选的 Python Playwright。
+
+## 游玩流程
+每局先明确挑战目标和球队视角；历史局面显示原始比分，系列赛始终显示双方已取得的胜场。开赛、临场、暂停和节间是不同决策时点。默认信任主教练；常用建议三项，其他建议展开，教练实际安排在双方战术面板中实时显示。防守和轮换建议不隐式替换进攻方式。结束后显示目标是否达成、胜负、MVP、统计、回放及明确的下一场或重新挑战按钮；重新打开已完成的存档直接进入战报。

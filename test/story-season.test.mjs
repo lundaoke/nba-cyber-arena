@@ -270,3 +270,24 @@ test('losing a single-game challenge permits a fresh retry and preserves the oth
   }
   assert.fail('Expected a loss among the sampled short-clock challenges');
 });
+
+test('story goals and the actual two coaching plans stay distinct from the GM suggestion',async()=>{
+ const s=await enter('2016','CLE',42);
+ const before=storyView(s).game;
+ assert.equal(before.objective.title,'争夺总冠军');
+ assert.equal(before.objective.progress,'系列赛 0 : 0');
+ assert.deepEqual(before.coachPlans,[]);
+ await act(s,'advance',{choice:'trap'});
+ const v=storyView(s).game;
+ assert.equal(v.choice,'trap');
+ assert.equal(v.coachPlans.length,2);
+ assert.equal(v.decisions[0].plans[0].defense,'double');
+ assert.equal(v.decisions[0].plans[0].playFocus,'roll','defensive advice must not erase coach offensive style');
+ assert.match(v.decisions[0].plans[0].reason,/总经理建议/);
+ const short=await enter('2013','SAS13',42);
+ assert.equal(storyView(short).game.objective.title,'守住领先');
+ await finish(short);
+ assert.equal(storyView(short).game.objective.success,short.game.result.winner===0);
+ const farewell=await enter('farewell',null,42);
+ assert.equal(storyView(farewell).game.objective.progress,'科比 0/60 分');
+});

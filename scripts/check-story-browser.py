@@ -62,6 +62,8 @@ def check(p, url, width, seed):
             fit(chapter+' choice')
             click(find(f'[data-side="{side}"]'))
         expect(find('#order-form')).to_be_visible()
+        expect(find('.story-objective')).to_be_visible()
+        assert find('.plan-choice:visible').count() == 3
         fit(chapter+' opening')
         v = state(chapter)
         assert v['side'] == side and v['seed'] == seed and v['phase'] == 'live'
@@ -139,6 +141,7 @@ def check(p, url, width, seed):
     find('[name=choice][value=curl]').check()
     click(find('#story-next'))
     skip()
+    expect(find('#story-turn .coach-current-plan')).to_have_count(2)
     after = state('farewell')['game']
     assert after['paused'] and after['timeouts'] < budget
     finish()
@@ -192,6 +195,8 @@ def check(p, url, width, seed):
             if chapter == '2026':
                 expect(find('.story-events')).to_contain_text('马刺')
                 if find('[name=choice][value=safe]').count():
+                    if not find('[name=choice][value=safe]').is_visible():
+                        find('.story-more-orders summary').click()
                     find('[name=choice][value=safe]').check()
             finish()
             current = state(chapter)

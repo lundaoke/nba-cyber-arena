@@ -405,8 +405,7 @@ function storyMarkup(story,interactive=false){
 }
 function decisionTactics(plans){
  const own=plans?.[0];if(!own)return '';
- const reason=own.reason??'',note=reason.match(/(?:试行建议|自主调整|效果较好|继续观察|自主安排) · .*?(?= · 专属羁绊|$)/)?.[0];
- return '<details class="inline-help decision-coach"><summary>我方 '+esc(tactics[own.playFocus]??'自主进攻')+' / '+esc(defenses[own.defense]??'自主防守')+' · 教练战术 ›</summary>'+(note?'<small>'+esc(note)+'</small>':'')+coachPlanMarkup(plans,state.live.names,'当前教练战术')+'</details>';
+ return coachPlanMarkup(plans,state.live.names,'当前教练战术');
 }
 function gmEventMarkup(event){
  const head=event.stage==='end'?'第 '+event.quarter+' 节结束':'第 '+event.quarter+' 节 · '+elapsed(event.clock);
@@ -625,14 +624,14 @@ function playbackControls(){
  directives()+button('快进完成本节','finish')+'</div><small class="note" id="order"></small>';
 }
 function liveBoard(){
- if(usesTracking())return '<section class="live spatial-live"><div id="exp-tracking"></div><details class="spatial-plan"><summary>双方教练战术与对位</summary><div id="coach-current"></div></details></section>'+playbackControls();
+ if(usesTracking())return '<section class="live spatial-live"><div id="exp-tracking"></div><div class="spatial-plan" id="coach-current"><p class="muted">等待主教练赛前布置…</p></div></section>'+playbackControls();
  const half='<rect x="16" y="124" width="136" height="112" fill="#b67b472b"/><circle cx="152" cy="180" r="42"/><path d="M16 124H152V236H16M16 30H85A166 166 0 0 1 85 330H16M43 157V203"/><circle cx="54" cy="180" r="8" stroke="#ffb35b" stroke-width="4"/>';
  return '<section class="live"><div class="scoreline"><strong class="team-name-scroll"><span>我的球队</span></strong><b id="score-a"></b><span id="game-clock"></span><b id="score-b"></b><strong class="team-name-scroll" title="'+esc(state.opponent.name)+'"><span>'+esc(state.opponent.name)+'</span></strong></div>'+
  '<svg viewBox="0 0 680 360" id="floor" aria-label="五对五战术动画"><defs><pattern id="wood" width="104" height="24" patternUnits="userSpaceOnUse"><path d="M0 0H104V12H0ZM51 12V24" stroke="#ffde9d0d" fill="#ffffff03"/></pattern></defs>'+
  '<rect width="680" height="360" fill="url(#wood)"/><g fill="none" stroke="#ddc6a574" stroke-width="2"><rect x="16" y="15" width="648" height="330"/><path d="M340 15V345"/><circle cx="340" cy="180" r="44"/>'+half+'<g transform="translate(680 0) scale(-1 1)">'+half+'</g></g>'+
  Array.from({length:10},(_,i)=>'<g id="dot'+i+'"><title></title><circle r="16" fill="'+(i<5?'#ffbd69':'#79d5d4')+'" stroke="#131b1b" stroke-width="3"/><text y="6" text-anchor="middle">'+(i%5+1)+'</text></g>').join('')+
  '<circle id="ball" r="10" fill="#ff793a" stroke="white" stroke-width="2"/></svg>'+
- '<div id="tactic-read" aria-label="实际战术示意"></div><div id="call"></div><details class="spatial-plan"><summary>双方教练战术与对位</summary><div id="coach-current"></div></details></section>'+playbackControls();
+ '<div id="tactic-read" aria-label="实际战术示意"></div><div id="call"></div><div class="spatial-plan" id="coach-current"><p class="muted">等待主教练赛前布置…</p></div></section>'+playbackControls();
 }
 let playback=null;
 const playbackSpeed={classic:1,spatial:4};
@@ -677,14 +676,15 @@ function coachPlanMarkup(plans,names,label='主教练当前战术'){
   const offense=({balanced:'均衡',perimeter:'外线',post:'低位',rim:'冲筐'})[p.emphasis]??p.emphasis??'均衡';
   const defense=(defenses[p.defense]??p.defense??'自动')+(p.doubleTarget?' · '+resolve(p.doubleTarget):'');
   const focus=tactics[p.playFocus]??(p.playFocus==='auto'?'自动选择':p.playFocus)??'自动选择';
-  return '<div class="coach-current-plan"><strong>'+(['我方','对方'][i])+'</strong><span>进攻 '+esc(offense)+' · '+esc(focus)+'</span><span>防守 '+esc(defense)+'</span><details><summary>主控 '+esc(resolve(p.handler))+' · 阵容与对位</summary><small>场上：'+esc((p.lineup??[]).map(resolve).join('、'))+'</small><small>副控：'+esc(resolve(p.secondary))+' · 节奏 '+esc(p.pace===1?'快':p.pace===-1?'慢':'常规')+' · 篮板 '+esc(({crash:'冲抢',retreat:'退防',balanced:'均衡'})[p.crash]??p.crash??'均衡')+'</small>'+ (Object.keys(p.matchups??{}).length?'<small>防守对位：'+esc(Object.entries(p.matchups).map(([o,a])=>resolve(a)+' 防 '+resolve(o)).join('；'))+'</small>':'')+(p.reason?'<small>'+esc(p.reason)+'</small>':'')+'</details></div>';
+  const review=p.reason?.match(/(?:试行建议|自主调整|效果较好|继续观察|自主安排) · .*?(?= · 专属羁绊|$)/)?.[0];
+  return '<div class="coach-current-plan"><strong>'+(['我方','对方'][i])+'</strong><span>进攻 '+esc(offense)+' · '+esc(focus)+'</span><span>防守 '+esc(defense)+'</span>'+(review?'<small class="coach-review-cue">'+esc(review)+'</small>':p.reason?'<small class="coach-review-cue">'+esc(p.reason.split(' · ').slice(0,2).join(' · '))+'</small>':'')+'<details><summary>主控 '+esc(resolve(p.handler))+' · 详情</summary><small>场上：'+esc((p.lineup??[]).map(resolve).join('、'))+'</small><small>副控：'+esc(resolve(p.secondary))+' · 节奏 '+esc(p.pace===1?'快':p.pace===-1?'慢':'常规')+' · 篮板 '+esc(({crash:'冲抢',retreat:'退防',balanced:'均衡'})[p.crash]??p.crash??'均衡')+'</small>'+ (Object.keys(p.matchups??{}).length?'<small>防守对位：'+esc(Object.entries(p.matchups).map(([o,a])=>resolve(a)+' 防 '+resolve(o)).join('；'))+'</small>':'')+(p.reason?'<small>'+esc(p.reason)+'</small>':'')+'</details></div>';
  };
  return '<section class="coach-current"><b>'+esc(label)+'</b><div>'+plans.map(line).join('')+'</div></section>';
 }
 function traceLabel(line){const i=line.indexOf(':');if(i<0)return line;const key=line.slice(0,i),v=line.slice(i+1);return key+'：'+(key==='战术'?tactics[v]??v:key==='防守回应'?defenses[v]??v:state.live.names[v]??v);}
 function animateFrame(f,t,b){
  if(b.frame!==f){
-  const planKey=JSON.stringify(f.coachPlans??[]);if(b.planKey!==planKey){b.planKey=planKey;const panel=$('coach-current');if(panel){panel.innerHTML=coachPlanMarkup(f.coachPlans,state.live.names);const summary=panel.parentElement.querySelector('summary');if(summary&&f.coachPlans?.some(Boolean)){const note=f.coachPlans[0]?.reason?.match(/(?:试行建议|自主调整|效果较好|继续观察|自主安排) · .*?(?= · 专属羁绊|$)/)?.[0];const cue=note?.split(' · ')[0];summary.textContent=(cue?cue+' · ':'')+f.coachPlans.map((p,i)=>p?(['我方','对方'][i]+' '+(tactics[p.playFocus]??'自动')+' / '+(defenses[p.defense]??'自动')):'').filter(Boolean).join(' · ')+' ›';}}}
+  const planKey=JSON.stringify(f.coachPlans??[]);if(b.planKey!==planKey){b.planKey=planKey;const panel=$('coach-current');if(panel){const opened=Array.from(panel.querySelectorAll('details'),d=>d.open);panel.innerHTML=coachPlanMarkup(f.coachPlans,state.live.names)||'<p class="muted">等待主教练布置…</p>';panel.querySelectorAll('details').forEach((d,i)=>d.open=!!opened[i]);}}
  }
  if(b.paint){
   b.frame=f;

@@ -237,9 +237,9 @@ try{
    if(spatial){
     await page.locator('#exp-tracking .tracking-player').first().waitFor();
     assert.equal(await page.locator('#exp-tracking .tracking-player').count(),10);
-    await page.locator('.spatial-plan > summary').click();
+    await page.locator('#coach-current .coach-current-plan').first().waitFor();
     assert.ok(await page.locator('#exp-action-dock [data-act=finish]').isVisible());
-   }else {await page.locator('#tactic-read').filter({hasText:/推进|战术执行|防守回应|机会选择|出手/}).waitFor();await page.locator('.spatial-plan > summary').click();}
+   }else {await page.locator('#tactic-read').filter({hasText:/推进|战术执行|防守回应|机会选择|出手/}).waitFor();await page.locator('#coach-current .coach-current-plan').first().waitFor();}
    await page.locator('#coach-current .coach-current-plan').first().waitFor();
    assert.equal(await page.locator('#coach-current .coach-current-plan').count(),2);
    assert.match(await page.locator('#coach-current').innerText(),/进攻.*防守/s);
