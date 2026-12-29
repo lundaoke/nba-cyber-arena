@@ -178,6 +178,12 @@ function offense(w,m,p,attack,cards,owner,target,events){
     }
   }
   if(w.touch?.i===owner&&stage==='read')aim(p[owner],p[owner].x,p[owner].y,'protect',0);
+  // Keep running through a clean catch on a cut or roll. A bobble or
+  // deliberate regroup still gives the defense time to recover.
+  if(stage==='read'&&w.lastPass?.continuation&&w.lastPass.to===owner&&!w.lastPass.regrouped){
+    const receiver=p[owner];
+    aim(receiver,R-1,C+(receiver.y<C?-.85:.85),w.lastPass.role);
+  }
   if(w.touch?.i===owner&&stage==='gather')aim(p[owner],target.x,target.y,'power',.7);
   if(w.touch?.i===owner&&['postUp','read','gather'].includes(stage)){
     // Do not keep running the old screen through the new ball handler.
@@ -251,6 +257,33 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
     defendZone(p,defense,ball);
     return;
   }
+  // Track the visible downhill step, never a dribble destination or a
+  // future pass. A defender on the ball can retreat along the lane. A
+  // defender beaten off a screen needs a teammate to protect the goal.
+  const range=distance(ball,rim),ux=(R-ball.x)/Math.max(.01,range),uy=(C-ball.y)/Math.max(.01,range);
+  const tracking=focus>=0&&owner===focus&&!recovering&&['screen','read','drive'].includes(w.phase);
+  const speed=tracking?ball.vx*ux+ball.vy*uy:0;
+  const downhill=speed>1&&range<8;
+  const marker=p[primary];
+  const front=downhill?(marker.x-ball.x)*ux+(marker.y-ball.y)*uy:0;
+  const beatenLane=downhill&&front<.3;
+  const contained=downhill&&front>.45&&distance(marker,ball)<1.6&&
+    Math.abs((marker.x-ball.x)*uy-(marker.y-ball.y)*ux)<.80;
+  // Against a repeated paint entry, a weak-side defender can play
+  // closer to the lane. His man is available for a skip pass. Keep the
+  // original assignments and never send a second defender to the ball.
+  const threat=w.paintThreat;
+  const loadingPaint=!running&&['stay','help'].includes(scheme)&&owner>=0&&
+    (focus===threat||m.seal?.asked&&m.seal.i===threat);
+  if(loadingPaint&&m.lowMan===undefined){
+    const weak=attack.filter(i=>i!==focus&&i!==threat&&i!==m.screener&&
+      p[i].x>22.86&&Math.abs(p[i].y-C)>3.6);
+    const score=i=>{
+      const j=def+w.map[i-off];
+      return cards[j].d[2]*.08-distance(p[j],rim)-cards[i].r[2]*.04;
+    };
+    if(weak.length)m.lowMan=def+w.map[weak.sort((a,b)=>score(b)-score(a))[0]-off];
+  }
   for(const i of attack){
     const j=def+w.map[i-off],a=p[i],b=p[j];
     // A defender needs time to see the flight and reverse direction. In
@@ -259,7 +292,11 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
     const guarding=i===focus&&!reacting,press=scheme==='press';
     const gap=1.04+(85-cards[j].d[0])*.009+(100-b.energy)*.003-(w.handCheck&&guarding?.12:0);
     const radius=guarding?(press?.71:gap):hasTrait(cards[i],'spacer')?1.28:1.77;
-    const mark=between(a,rim,radius);
+    const anticipation=clamp(.24+(cards[j].d[0]-cards[i].handle)*.005-(100-b.energy)*.001,.10,.35);
+    const lead=guarding&&downhill&&!press
+      ?Math.min(speed*anticipation,Math.max(0,range-2.5)):0;
+    const loading=loadingPaint&&!guarding&&j===m.lowMan;
+    const mark=between(a,rim,radius+lead+(loading?2:0));
     if(recovering&&!press){
       // Crashers pay for turning back up court after chasing the previous miss.
       const late=w.crash==='crash'&&w.age<1.2&&(b.x<9||b.slot>=2);
@@ -295,7 +332,9 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
   const {runner,screener,side}=m;
   // Top-lock a hot shooter on the passing side. Staying high leaves a
   // back cut open. A prescribed trap sends the second defender in flight.
-  const watched=scheme==='double'?attack.find(i=>w.plans[1-w.team].doubleTarget===p[i].id):w.marked;
+  const denyEntry=w.phase==='set'&&['stay','help'].includes(scheme)&&attack.includes(threat);
+  const watched=scheme==='double'?attack.find(i=>w.plans[1-w.team].doubleTarget===p[i].id):
+    denyEntry&&w.marked<0?threat:w.marked;
   if(!running&&attack.includes(watched)&&watched!==focus&&distance(p[watched],rim)>5){
     const j=def+w.map[watched-off],close=between(p[watched],ball,.90);
     aim(p[j],close.x,close.y,'deny',1.03);
@@ -323,8 +362,11 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
   const shadePost=scheme==='help'||scheme==='drop'||beaten||deep;
   const drive=focus>=0&&(w.phase==='drive'||(w.touch?shadePost&&(w.phase==='postUp'||distance(ball,rim)<3.6):distance(ball,rim)<3.2));
   const committing=trap&&w.phase==='pass'&&w.phaseAge>=.2;
+  // An intact first line can keep its teammates home. A helper who
+  // has started rotating finishes the coverage through a brief recovery.
+  const shadeLane=drive&&range<(scheme==='help'?6.2:3.8)&&(!contained||scheme==='help'||m.help);
   const shouldHelp=focus>=0&&(owner===focus||committing)&&!recovering&&(trap||
-    drive&&distance(ball,rim)<(scheme==='help'?6.2:3.8)&&(!w.switched||m.contactAge>.6));
+    (beatenLane||shadeLane)&&(!w.switched||m.contactAge>.6));
   if(m.help&&(!shouldHelp||m.help.target!==focus||m.help.trap!==trap)){
     // Cover the vacated man during the flight. His original defender still
     // has to run back; the player ID alone cannot make him arrive.
@@ -363,16 +405,27 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
     }
   }
   if(!shouldHelp||m.rotation)return;
+  // The shortest route to the moving ball may send another defender
+  // chasing from behind. Value the path and momentum to the rim side.
+  const protect=!trap&&downhill;
+  const spot=protect?between(ball,rim,Math.max(.75,range-1)):ball;
   if(!m.help){
     let choice=null;
     for(const i of attack){
       if(i===focus)continue;
       const j=def+w.map[i-off],d=cards[j];
-      const effort=distance(p[j],ball)+.015*(100-p[j].energy);
+      const dx=spot.x-p[j].x,dy=spot.y-p[j].y,gap=distance(p[j],spot);
+      const closing=(dx*p[j].vx+dy*p[j].vy)/Math.max(.01,gap);
+      const effort=gap+.015*(100-p[j].energy)-(protect?closing*.4:0);
       const corner=p[i].x>23&&Math.abs(p[i].y-C)>5.8;
       const strongSide=(p[i].y-C)*(ball.y-C)>0;
       const priority=hasTrait(cards[i],'spacer')?(corner&&strongSide?3.2:1.6):0;
-      const value=effort-.025*(trap?d.d[3]:d.d[2])+priority;
+      // The defender who has already left the corner to protect the
+      // lane should finish the rotation if he can reach the rim side.
+      // Otherwise the nearest cover still has to step across.
+      const ready=protect&&loadingPaint&&j===m.lowMan&&beatenLane&&
+        gap<=1.55+Math.max(0,range-1.75)/Math.max(speed,3)*4;
+      const value=effort-.025*(trap?d.d[3]:d.d[2])+(ready?0:priority);
       if(!choice||value<choice.value)choice={value,helper:j,leftOpen:i};
     }
     m.help={...choice,defender:primary,target:focus,trap,reported:false};
@@ -380,7 +433,8 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
   const h=m.help,b=p[h.helper];
   w.helpTarget=h.helper;
   const y=ball.y<C?1:-1;
-  aim(b,ball.x+(trap?-.35:.76),ball.y+y*(trap?.77:.72),trap?'trap':'rotate',h.pace??1);
+  if(protect)aim(b,spot.x,spot.y,'rotate',h.pace??1);
+  else aim(b,ball.x+(trap?-.35:.76),ball.y+y*(trap?.77:.72),trap?'trap':'rotate',h.pace??1);
   if(owner===focus&&distance(b,ball)<1.55&&(!trap||distance(p[primary],ball)<1.65)){
     w.helper=h.helper;
     if(!h.reported){

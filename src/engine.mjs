@@ -11,7 +11,7 @@ import { ENERGY_RATES, energyPercent, exert, liveEffort, openingEnergy, recover,
 import { spatialMode } from './spatial.mjs';
 import { scenarioRules } from './spatial-scenario.mjs';
 import { comparePlayerId,positionFit } from './positions.mjs';
-export const MODEL_VERSION='0.3.13';
+export const MODEL_VERSION='0.3.14';
 const profiles={
  Curry:{size:0.6,styles:{8:1.55,9:2.1}}, "Chris Paul":{size:0.5,styles:{4:1.4,2:1.3}}, West:{size:1.0,styles:{4:1.35}},
  Magic:{size:2.8,styles:{1:1.3,10:1.35}}, Oscar:{size:2.0,styles:{4:1.2,10:1.15}}, Payton:{size:1.1,styles:{1:1.1,4:1.2}},

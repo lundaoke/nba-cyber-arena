@@ -25,7 +25,11 @@ export function initiationWeight(a,plan,slot,form,designated,simulation){
  const fallback=slot===0?2.2:slot===1?1.1:.72;
  // Spatial transfers the two bring-up duties once. Classic already
  // gives the initiator additional usage and organizational preferences.
- const duty=designated&&!classic?(first?2.2:second?1.1:.72):
+ // A receiver assigned to screen, post or spot up cannot fill that
+ // route if he also brings the ball up. Prefer a designated initiator
+ // on a restart, while leaving alternatives for pressure and fatigue.
+ const receiver=['post','spacer','roller','cutter'].includes(order?.role);
+ const duty=designated&&!classic?(first?2.2:second&&!receiver?1.1:receiver?.36:.72):
    (designated?1:fallback)*(first?1.6:second?1.24:1);
  return Math.pow((a.pass*.48+a.handle*.52)/80,6)*duty*
    (organize?1.35:1)*(.5+form/200)*priority;
