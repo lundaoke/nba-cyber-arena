@@ -146,11 +146,61 @@ test('a real double arrives before credit and a third player takes the vacated m
   const target=w.players[leftOpen];
   Object.assign(w.players[cover],{x:target.x-1,y:target.y});
   w.ball.owner=-1;w.ball.target=leftOpen;w.aim={x:target.x,y:target.y};
-  const rotated=step(w,'pass');
+  const hidden=structuredClone(w);
+  hidden.ball.target=(leftOpen+1)%5;
+  assert.deepEqual(step(w,'pass'),[]);
+  step(hidden,'pass');
+  assert.equal(w.helpTarget,-1);
+  for(let j=5;j<10;j++){
+    assert.equal(w.players[j].tx,hidden.players[j].tx);
+    assert.equal(w.players[j].ty,hidden.players[j].ty);
+  }
+  const rotated=step(w,'pass',2);
   assert.equal(w.helpTarget,cover);
   assert.equal(w.players[cover].action,'rotate');
   assert.equal(rotated[0].event,'help');
   assert.notEqual(rotated[0].helper,helper);
+});
+
+test('zone and help initially see the ball, not its intended receiver',()=>{
+  for(const scheme of ['zone23','help','stay']){
+    const a=create('offball',scheme);
+    step(a,'set',4);
+    a.ball.owner=-1;a.ball.target=1;
+    const b=structuredClone(a);b.ball.target=2;
+    const defense=w=>w.players.slice(5).map(p=>[p.tx,p.ty,p.action]);
+    for(let i=0;i<2;i++){
+      // Hold observed movement identical. Running to meet the pass is
+      // public evidence, even if the intended receiver's ID is private.
+      b.players=structuredClone(a.players);
+      step(a,'pass');step(b,'pass');
+      assert.deepEqual(defense(a),defense(b));
+    }
+    for(let i=0;i<3;i++){
+      b.players=structuredClone(a.players);
+      step(a,'pass');step(b,'pass');
+    }
+    assert.notDeepEqual(defense(a),defense(b));
+  }
+});
+
+test('a big shows to a trapped handler only after a real commitment and still has to reach the outlet',()=>{
+  const w=create('isolation','double');
+  Object.assign(w.players[9],{x:20.04,y:MID+.4});
+  step(w,'set');
+  assert.equal(w.motion.help.leftOpen,4);
+  assert.equal(w.motion.help.reported,true);
+  const sealed=structuredClone(w);
+  step(sealed,'read');
+  assert.notEqual(sealed.players[4].action,'roll','both passing lanes closed');
+  Object.assign(w.players[5],{x:19.35,y:MID+1.05});
+  const shadow=structuredClone(w);
+  shadow.motion.help.reported=false;
+  const before={...w.players[4]};
+  step(w,'read');step(shadow,'read');
+  assert.equal(w.players[4].action,'roll');
+  assert.notEqual(shadow.players[4].action,'roll');
+  assert.ok(distance(w.players[4],before)<=7*DT);
 });
 
 test('the nearest defender pursues a long rebound, while crashers lose time recovering on the next break',()=>{

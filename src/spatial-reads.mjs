@@ -3,7 +3,7 @@ import {entryRead,interiorRead} from './spatial-post.mjs';
 import {passLoss,passRoute} from './passing.mjs';
 import {windowRisk,readProfile} from './execution.mjs';
 import {threePointWeight,plannedWeights} from './shot-profile.mjs';
-import {measure,lane,distance,rim,clamp,progress} from './spatial-geometry.mjs';
+import {measure,lane,distance,rim,clamp,progress,nearest,surrounded} from './spatial-geometry.mjs';
 
 export function passingWindow(w,cards,receiver,size){
  const {handler:i,team:t,players:p}=w;
@@ -12,12 +12,13 @@ export function passingWindow(w,cards,receiver,size){
  const window=tight?'tight':path.clearance>1.5&&target.gap>1.4?'clear':'normal';
  const role=w.plans[t].playerTactics?.[p[receiver].id]?.role;
  const closeExchange=w.action==='handoff'&&receiver===w.partner&&length<=1.9;
+ const escape=w.helper>=0&&surrounded(w,i);
  const entry=entryRead(w,cards,receiver,size,path);
  const route=closeExchange?'手递手':entry?.rolling?'顺下接球':entry?.seal?'低位喂球':
-   passRoute(target.k,w.action==='handoff'?'offball':w.action,receiver===w.partner,role,w.helper>=0);
+   passRoute(target.k,w.action==='handoff'?'offball':w.action,receiver===w.partner,role,escape);
  const baseline=passLoss(route,cards[i],cards[path.defender<0?target.j:path.defender],{
    contest:target.contest,response:w.defense,space:clamp(target.spacing,0,5),energy:w.form[i],
-   forced:w.shotClock<2,escape:w.helper>=0,released:target.gap>2
+   forced:w.shotClock<2,escape,released:target.gap>2
  });
  const risk=clamp(windowRisk(baseline,window)+Math.max(0,length-5)*.006+
    Math.max(0,1.05-path.clearance)*.19,.003,.55);
@@ -69,17 +70,20 @@ export function readCourt(w,cards,K,roll){
   const role=(pref?.role==='spacer'&&k===2)||(pref?.role==='post'&&k===3)||
     (['roller','cutter'].includes(pref?.role)&&k===0);
   return (a.r[k]-80)*.011+Math.min(m.gap,3)*.145+.025*Math.min(m.spacing,4)
-   +m.mismatch*.031+(favored?.13:0)+(role?.13:0)+(pref?.usage==='high'?.09:pref?.usage==='low'?-.08:0)
+   +m.mismatch*.031+(favored||role ? .09 : 0)
    +Math.min(1,weights[k]*(k===2?threePointWeight(weights===a.w?a:{...a,w:weights}):1)/45)*.18
    -Math.max(0,m.range-7.8)*.32-(100-w.form[i])*.002;
  }
  const direct=quality(h,on);
  const catchReady=w.lastPass&&w.lastPass.to===h;
- const double=p.slice(5*(1-t),5*(1-t)+5).filter(d=>distance(d,p[h])<1.65).length>1;
- const finish=on.range<2.05||on.k===3||w.drove||w.passes>=3;
- const calledScorer=self?.usage==='high'&&(w.action==='isolation'||catchReady&&w.partner===h);
- const shooting=direct+(finish?.33:0)+(catchReady?.14:0)+(w.action==='isolation'?.13:0)
-   +(calledScorer&&!double?.24*clamp((on.gap-.85)/1.05,0,1):0)
+ const double=surrounded(w,h);
+ // The coach can designate the first look. On receipt judge the actual
+ // closeout and whether the catch is ready, regardless of who was named.
+ const finish=on.range<2.05||on.k===3||w.drove;
+ const cleanCatch=catchReady&&!w.drove&&!double&&w.lastPass.window!=='tight';
+ const catchSpace=clamp((on.gap-.80)/1.10,0,1);
+ const shooting=direct+(finish?.33:0)+(cleanCatch?.21*catchSpace:0)
+   +(w.action==='isolation'&&!w.passes ? .13 : 0)
    +(urgency<5?.35:0)-(double?.23:0);
  if(inside){
   const posted=w.postUp===h;
@@ -98,17 +102,20 @@ export function readCourt(w,cards,K,roll){
   options.push({kind:'drive',value:inside?drive+(inside.coverage==='open'?.4:-.15):drive});
  }
  const targets=[];
- if(w.passes<3&&urgency>2.1)for(let i=t*5;i<t*5+5;i++){
+ if(urgency>2.1)for(let i=t*5;i<t*5+5;i++){
   if(i===h||progress(p[i],w.dir)<14.4||distance(p[h],p[i])<.55)continue;
   const m=measure(w,i,cards,K.size);
   const path=passingWindow(w,cards,i,K.size);
-  let bonus=i===w.partner&&w.passes===0?
-    ({roll:.28,pop:.35,handoff:.48,offball:.39,post:.39,transition:.1}[w.action]??0):0;
-  if(w.action==='handoff'&&i===w.partner&&path.length>2.1)bonus=0;
-  if(w.lastPass?.from===i)bonus-=.24;
-  // The defense has just seen this post-up. Require a fresh advantage
-  // before recycling directly into the same crowd.
-  if(w.exit?.i===i&&w.tick-w.exit.at<20&&!path.entry?.sizeRead)bonus-=.54;
+  const travel=path.lob ? .33+path.length/14 : Math.max(.2,path.length/13);
+  if(urgency<travel+.6)continue;
+  const named=i===w.partner&&w.passes===0;
+  const order=plan.playerTactics?.[cards[i].n];
+  const priority=order?.usage==='high'?.55:order?.usage==='low'?-.45:0;
+  const exchange=path.route==='手递手';
+  const executed=exchange||w.screened||w.action==='post'&&path.entry?.seal;
+  // The call directs attention, not a second reward in the shot ranking.
+  const attention=(named?(executed?1.10:.40):0)+priority;
+  let bonus=exchange?.28:0;
   const entry=path.entry;
   // A blocked lane remains a bad choice even for an elite passer. Read a
   // seal using the intended finish rather than the receiver's jump shot.
@@ -117,19 +124,35 @@ export function readCourt(w,cards,K,roll){
   const receiving=interior?{...m,k:entry.rolling||m.range<2.35?0:3}:m;
   const look=interior?entry.value*(.32+.68*iq):0;
   const outlet=inside?inside.outlet*Math.min(1,m.gap/2):double?.22:0;
-  if(inside&&m.gap>1.9&&w.motion?.help?.leftOpen===i)bonus+=.22*inside.vision;
   const projected=projectedWindow(w,i,path);
   const open=clamp((projected.gap-1.5)/1.1,0,1)*clamp((projected.laneGap-.50)/.8,0,1);
   const suitable=clamp((cards[i].r[m.k]-65)/24,0,1)*clamp((8.4-m.range)/.8,0,1);
   const opening=open*suitable*(.14+.23*iq);
-  // A called option with a defender already in the lane should lose its
-  // head start. A real seal or a high pass over a small guard is distinct.
-  if(!interior&&bonus>0)bonus*=clamp(.18+projected.laneGap*.65,.18,1)*clamp(projected.gap/1.9,.25,1);
+  const help=w.motion?.help;
+  if(help?.reported&&help.target===h&&help.leftOpen===i&&distance(p[help.helper],p[h])<1.65){
+   // The displaced defender may already be recovering or someone else
+   // may have tagged his man. Price the outlet at the expected catch.
+   bonus+=open*(.11+.27*(inside?inside.vision:iq));
+  }
+  if(named&&executed&&!exchange)bonus+=interior?.12:.12*open;
+  // A give-and-go is valuable if coverage moved. Reversing back into
+  // the same closed lane costs time even when it is the first pass.
+  if(w.lastPass?.from===i&&!entry?.sizeRead)bonus-=.24*(1-open);
+  if(w.exit?.i===i&&w.tick-w.exit.at<20&&!entry?.sizeRead)bonus-=.54*(1-open);
+  if(!interior){
+   const helper=nearest(w,1-t,p[i],m.j);
+   const pressure=clamp((1.65-helper.distance)/.85,0,1);
+   bonus-=pressure*(.2+.2*iq);
+   // Keep a clean catch when the extra pass merely trades it for a worse
+   // angle. A moving defender crossing the line is visible before release.
+   if(cleanCatch&&!inside)bonus-=.15*catchSpace*clamp(on.gap+.35-projected.gap,0,1);
+   bonus-=iq*.24*clamp((path.clearance-projected.laneGap)/.9,0,1)*clamp(1.1-projected.laneGap,0,1);
+  }
   if(!interior)bonus+=clamp(projected.gap-m.gap,-1,1)*.15*iq;
   const value=quality(i,receiving)+bonus-path.risk*1.7+outlet-(self?.role==='organize'?0:.055)
     +opening+look+(entry?.sizeRead ? .22*iq : 0)+(p[i].action==='hub'?.12:0)
     +(self?.attackTarget===cards[m.j].n?.1:0);
-  targets.push({kind:'pass',i,path,value,visible:Math.min(m.gap,4)+bonus*4-path.risk*4+look*profile.notice*2+opening*3});
+  targets.push({kind:'pass',i,path,value,visible:Math.min(m.gap,4)+attention+bonus*3-path.risk*4+look*profile.notice*2+opening*3});
  }
  targets.sort((a,b)=>b.visible-a.visible);
  const reads=Math.min(targets.length,1+(brain>=2?1:0)+(roll()<profile.third?1:0)+(brain>=4?1:0));

@@ -62,6 +62,18 @@ test('defenders following a sole shooter can free the roll; an uncontested miss 
  assert.equal(next.playerTactics[big].role,'roller');
 });
 
+test('a substituted rim runner can counter a denied shooter without being assigned a post game',()=>{
+ const {view,wing,choose,big,seq}=fixture({primary:[1]});
+ for(const p of view.ownRoster.slice(3,5)){p.r[3]=65;p.w[3]=3;}
+ const play=structuredClone(seq({event:'call',calledPartner:wing,action:'offball'},{event:'double',p:wing}));
+ play.lineup[0][4]=view.ownRoster[9].n;
+ const before=choose([play]),next=choose([play,play]);
+ assert.doesNotMatch(before.reason,/核心连续被紧盯/);
+ assert.equal(next.playFocus,'roll');
+ assert.equal(next.playerTactics[big].role,'roller');
+ assert.match(next.reason,/核心连续被紧盯/);
+});
+
 test('two primary scorers share usage, with team style settling a close choice',()=>{
   const {view,big,guard,wing,choose}=fixture({primary:[0,4],auxiliary:1});
   const wide=choose([],{emphasis:'perimeter',playFocus:'offball'});

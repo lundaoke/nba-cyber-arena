@@ -10,7 +10,7 @@ export const validPlayingTime=(v,simulation)=>typeof v==='number'&&v>=0&&
 // Only public observations. The archive's projectEvent separately retains passRisk.
 const eventFields=['tick','text','distance','defenderDistance','clearance','spacing','mismatch','shotClock',
   'from','to','actor','receiver','action','phase','shooter','helper','x','y','z','def','blocked',
-  'assist','blocker','screener','foul','target','sizeGap','postEdge','bigMismatch','coverage',
+  'assist','blocker','screener','foul','target','sizeGap','postEdge','bigMismatch','coverage','arcCatch',
   'insideChoice','postAction','fronted','receivedAs','rollCatch','passWindow','leftOpen','passRoute','doubleLoad','calledPartner'];
 export function spatialEvent(event){
   const out={};

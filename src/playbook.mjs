@@ -24,7 +24,7 @@ export function authorizedBook(player,book){
 
 // Rank permitted actions using the live five and current assignments. No rolls,
 // exact shot probabilities, future events or scores enter the ranking.
-export function callPlay({book,attack,defense,active,opposing,energy,map,hi,scheme,emphasis,focus,playerTactics,forced}){
+export function callPlay({book,attack,defense,active,opposing,energy,map,hi,scheme,emphasis,focus,playerTactics,forced,pressure=[]}){
   const h=attack[hi],defender=slot=>defense[opposing[map[slot]]];
   if(!validPlaybook(h,book))return undefined;
   const brain=courtBrain(h),tier=brain.maxPlays;
@@ -67,9 +67,13 @@ export function callPlay({book,attack,defense,active,opposing,energy,map,hi,sche
       const order=playerTactics?.[a.n];
       const fits=order&&order.role===({post:'post',roll:'roller',pop:'spacer',offball:'cutter'})[action];
       const preference=(fits?4:0)+(order?.usage==='high'?2:order?.usage==='low'?-3:0);
-      const score=strength+preference+(adjustments[action]??0)*cueWeight+(priority?4:0)+(focus===action?3:0)
+      // A read applies to the route the defense actually took away. A
+      // denied shooter remains a viable screener, roller or open receiver.
+      const denied=pressure.filter(r=>r.target===a.n&&r.route===(['pop','offball','handoff'].includes(action)?'wing':action)).length;
+      const resistance=denied>=2?cueWeight*(8+4*(denied-2)):0;
+      const score=strength+preference+(adjustments[action]??0)*cueWeight+(priority?4:0)+(focus===action?3:0)-resistance
         -(100-readEnergy(energy[i]))*.20+(forced&&['handoff','isolation'].includes(action)?6*cueWeight:0);
-      const candidate={action,score,partner:i===hi?null:i,level:brain.id,
+      const candidate={action,score,partner:i===hi?null:i,level:brain.id,resistance,
         reason:(adjustments[action]>0?cue[scheme]+'，':'结合场上对位，')+reasons[action]};
       if(!best||score>best.score)best=candidate;
       if(action===baseline&&(!preferred||score>preferred.score))preferred=candidate;
@@ -79,6 +83,9 @@ export function callPlay({book,attack,defense,active,opposing,energy,map,hi,sche
   // late-clock pressure make lower tiers less willing to improvise.
   const margin=tier===4?0:(tier===3?2:6)+(100-energy[hi])*.03+(forced?(tier===3?1:3):0);
   if(preferred&&best&&best.action!==baseline&&best.score-preferred.score<=margin)
-    return {...preferred,reason:'优势不明显，延续授权主战术：'+reasons[preferred.action]};
+    best={...preferred,reason:'优势不明显，延续授权主战术：'+reasons[preferred.action]};
+  else if(best&&best.action!==baseline&&preferred?.resistance>0)
+    best.reason='主路线连续受阻，'+reasons[best.action];
+  if(best)delete best.resistance;
   return best;
 }

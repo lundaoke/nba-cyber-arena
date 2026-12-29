@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {resolve,join} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
+import {countReboundShots,reboundCounts} from './post-rebounds.mjs';
 
 const {values}=parseArgs({options:{root:{type:'string'},seeds:{type:'string'},only:{type:'string'},cores:{type:'boolean'}}});
 const root=resolve(values.root??fileURLToPath(new URL('..',import.meta.url)));
@@ -45,7 +46,8 @@ function metrics(rows){
    offPlanPost:rate('offPlanPost'),points:rate('pts'),fta:rate('fta'),usage:round(100*(denom+total('to'))/total('teamUses')),
    ts:denom?round(50*total('pts')/denom):null,to:rate('to'),ast:rate('ast'),orb:rate('orb'),
    team:rate('points'),teamThree:rate('teamThree'),teamTo:rate('teamTo'),opp:round(100*total('against')/total('oppPoss')),
-   conditionalShotPoints:rate('conditionalShotPoints'),directPutbacks:spatial?rate('directPutbacks'):null};
+   conditionalShotPoints:rate('conditionalShotPoints'),
+   ...Object.fromEntries(Object.keys(reboundCounts()).map(k=>[k,spatial?rate(k):null]))};
 }
 async function run(simulation,scenario,id,seed){
  const {coach,space,opponent,defense}=scenario;
@@ -72,16 +74,17 @@ async function run(simulation,scenario,id,seed){
    fga:a.fga,fta:a.fta,tpa:a.tpa,to:a.to,ast:a.ast,orb:a.orb,teamThree:sum(team,'tpa'),
    teamTo:sum(team,'to')+s.teamTo[0],teamUses:sum(team,'fga')+.44*sum(team,'fta')+sum(team,'to')+s.teamTo[0],
    points:s.score[0],against:s.score[1],oppPoss:s.poss[1],entryCatches:0,rollCatches:0,lowCatches:0,
-   calls:0,fronts:0,moves:0,kickouts:0,post:0,rim:0,mid:0,offPlanPost:0,directPutbacks:0,conditionalShotPoints:0};
+   calls:0,fronts:0,moves:0,kickouts:0,post:0,rim:0,mid:0,offPlanPost:0,...reboundCounts(),conditionalShotPoints:0};
  function catchRoute(route){
   if(route==='低位喂球')stats.entryCatches++;
   if(route==='顺下接球')stats.rollCatches++;
  }
  for(const r of s.history){
   if(r.team!==0||!r.events)continue;
-  let delivery=null,offBoard=false;
+  if(simulation==='spatial')countReboundShots(stats,r.events,id);
+  let delivery=null;
   for(const e of r.events){
-   if(e.event==='pass'){delivery=e;offBoard=false}
+   if(e.event==='pass')delivery=e;
    if(e.event==='catch'&&e.p===id){
     assert.equal(delivery.to,id);
     catchRoute(delivery.passRoute);
@@ -97,10 +100,7 @@ async function run(simulation,scenario,id,seed){
    if(e.event==='front'&&e.target===id)stats.fronts++;
    if(e.event==='postMove'&&e.p===id)stats.moves++;
    if(e.event==='postOutlet'&&e.p===id)stats.kickouts++;
-   if(e.event==='orb')offBoard=e.p===id;
    if(e.event!=='shot'||e.p!==id)continue;
-   if(offBoard)stats.directPutbacks++;
-   offBoard=false;
    // Conditional on the observed foul/block. No pre-shot counterfactual.
    if(!e.block)stats.conditionalShotPoints+=e.prob*(e.type==='三分'?3:2);
    if(e.foul&&!e.made)continue;
@@ -110,6 +110,11 @@ async function run(simulation,scenario,id,seed){
   }
  }
  assert.equal(stats.rim+stats.mid+stats.tpa+stats.post,a.fga);
+ if(simulation==='spatial'){
+  assert.ok(stats.orbNoPassShots<=a.orb&&stats.orbNoPassFGA<=a.fga);
+  assert.ok(stats.immediatePutbackFGA<=stats.rim&&stats.immediatePutbackFGA<=stats.orbNoPassFGA);
+  assert.ok(stats.immediatePutbackFouls<=stats.orbNoPassFouls);
+ }else for(const k of Object.keys(reboundCounts()))stats[k]=null;
  return stats;
 }
 const games=[];
@@ -122,4 +127,9 @@ const summary=Object.fromEntries(modes.map(mode=>{
 }));
 console.log(JSON.stringify({version:MODEL_VERSION,centerAsCore:Boolean(core),support,cases,seeds,centers,
  units:'36 minutes, pooled per 100 own possessions except usage and TS in percent, opponent per 100 opponent possessions; null means unavailable. Raw counts per game below.',
+ reboundDefinitions:{
+  orbNoPassShots:'原 directPutbacks。本人前板后未发生传球的本人投篮结算次数，含重新组织、背打、突破和造投篮犯规未中。orbNoPassFGA 只计其中的正式出手。',
+  immediatePutbackFGA:'上述正式出手中，前板至离手不超过 10 tick（1 秒）、篮下类且记录距筐不超过 2.35 米、无背打、突破、重组或死球中断。允许原地收球和一步攻筐。多次前板分别计时。',
+  fouls:'orbNoPassFouls 和 immediatePutbackFouls 分别列同口径下的投篮造犯规次数，含命中加罚。未中造犯规不记 FGA，命中加罚同时计 FGA 和造犯规，后者在即时补篮中另列 immediatePutbackAndOnes。排除即时补篮后的 FGA 不等同于自主创造机会。'
+ },
  summary,games},null,2));

@@ -27,6 +27,15 @@ export function lane(w,from,to,team=w.team){
  return {clearance,defender,fraction};
 }
 
+// A rotating replacement can be the only defender on the ball. Do not
+// charge the ball handler for a second defender until two are in reach.
+export function surrounded(w,i){
+ const p=w.players[i],off=(1-p.team)*5;
+ let count=0;
+ for(let j=off;j<off+5;j++)if(distance(w.players[j],p)<1.65&&++count===2)return true;
+ return false;
+}
+
 export function measure(w,i,cards,size){
  const p=w.players[i],t=p.team,hoop=rim(w.dir),range=distance(p,hoop);
  const {index:j,distance:gap}=nearest(w,1-t,p);

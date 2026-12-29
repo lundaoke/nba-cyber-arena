@@ -2,12 +2,13 @@
  * All mutable state, including partly completed flights, is in s.spatial.
  * Never consult the renderer or a wall clock. Coordinates are metres.
  */
-import {DT,LENGTH,WIDTH,MID,clamp,distance,rim,progress,nearest,arc,fly,measure} from './spatial-geometry.mjs';
+import {DT,LENGTH,WIDTH,MID,clamp,distance,rim,progress,nearest,arc,fly,measure,surrounded} from './spatial-geometry.mjs';
 import {movePlayers,initialPositions} from './spatial-motion.mjs';
 import {readCourt,passingWindow} from './spatial-reads.mjs';
 import {onBlock,matchup,rimContest} from './spatial-post.mjs';
 import {leadRisk} from './spatial-scenario.mjs';
 import {floorWarning} from './defense-response.mjs';
+import {pressureRead} from './core-tactics.mjs';
 import {liveEffort} from './energy.mjs';
 import {shotContact,finishThroughContact,handPressure,whistleScale} from './officiating.mjs';
 import {transitionChance,reboundOpportunity} from './floor-balance.mjs';
@@ -210,6 +211,8 @@ export function spatialMode(K){
   announce(w);
   const defense=s.coverage?.[1-t],off=t*5;
   if(defense){
+   if(defense.wing&&defense.stage===w.defense)
+    w.marked=ps.findIndex(p=>p.team===t&&p.id===defense.target);
    const warning=floorWarning(defense,cards.slice(5-off,10-off),energy.slice(5-off,10-off));
    w.shadeTarget=ps.findIndex(p=>p.team===t&&p.id===warning);
    if(defense.notice){
@@ -295,7 +298,7 @@ export function spatialMode(K){
   const intentional=w.plans[1-t].lateFoul&&s.q>=4&&s.clock<=45&&delta>0&&delta<=6&&s.clock>1;
   if(near.distance>(intentional?1.85:1.25)||w.phaseAge<.2)return false;
   if(intentional||w.tick%5===0){
-   const pressure=(w.defense==='press'?1.6:1)*(w.helper>=0?1.45:1);
+   const pressure=(w.defense==='press'?1.6:1)*(w.helper>=0&&surrounded(w,i)?1.45:1);
    const chance=.0036*whistleScale(rules)*pressure*(1+(90-d.d[3])*.015)*(rules.handCheck?.84:1);
    if(intentional||rand(s)<chance){
     const reason=intentional?'战术犯规':'防守接触';
@@ -348,10 +351,13 @@ export function spatialMode(K){
   const target=w.players[d.to],gap=distance(target,b);
   if(gap>1.35||rand(s)<d.risk*.23)return turnover(s,w,'传球未接稳');
   hold(w,d.to);w.passes++;w.lastPass={...d,at:w.tick};w.drove=false;
-  const delay=gatherChance(cards[d.to],measure(w,d.to,cards,K.size).k,w.form[d.to],d.window);
+  const catchLook=measure(w,d.to,cards,K.size);
+  const delay=gatherChance(cards[d.to],catchLook.k,w.form[d.to],d.window);
   w.wait=rand(s)<delay?1.15:.35;
   if(!d.outlet&&onBlock(w,target))w.touch={i:d.to,from:'pass'};
   emit(w,'catch',{p:target.id,from:cards[d.from].n,receivedAs:d.role,rollCatch:d.role==='roll',
+    defenderDistance:round(catchLook.gap),distance:round(catchLook.range),
+    ...(catchLook.k===2&&catchLook.range<=8.4&&!d.outlet&&!w.transition?{arcCatch:true}:{}),
     ...(w.touch?evidence(matchup(w,cards,d.to,K.size)):{}),text:w.wait>.5?'调整接球':'接球'});
   if(d.outlet){
    const paid=w.paid;
@@ -722,9 +728,12 @@ export function spatialMode(K){
   if(save)w.frames.push(row);
   let record=null;
   if(w.done){
-   const shot=w.events.find(e=>e.event==='shot');
+   const reads=(s.spatial.pressureReads??=[[],[]])[w.team];
+   reads.push(pressureRead(w.events));
+   if(reads.length>4)reads.shift();
+   const shot=w.events.find(e=>e.event==='shot'&&e.type==='三分'&&!e.trans&&(e.made||e.contest==='空位'));
    const recent=(s.spatial.recentOutside??=[[],[]])[w.team];
-   recent.push(shot?.type==='三分'?shot.p:null);
+   recent.push(shot?.p??null);
    if(recent.length>5)recent.shift();
    record={q:s.q,start:w.start,clock:s.clock,team:w.team,before:w.before,score:[...s.score],lineup:w.lineup,
     events:w.events,momentum:[...s.momentum],qf:[...s.qf]};

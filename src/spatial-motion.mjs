@@ -1,6 +1,6 @@
 import { hasTrait } from './traits.mjs';
 import {chooseSeal} from './spatial-post.mjs';
-import { DT, LENGTH as L, MID as C, clamp, distance, rim as basket } from './spatial-geometry.mjs';
+import { DT, LENGTH as L, MID as C, clamp, distance, lane, rim as basket } from './spatial-geometry.mjs';
 
 // Work in metres facing the attacking basket. Reflect only at the API boundary.
 const rim=basket(1), R=rim.x, MARGIN=.34, DIAMETER=.64;
@@ -133,8 +133,44 @@ function offense(w,m,p,attack,cards,owner,target,events){
     aim(receiver,target?.x??receiver.x,target?.y??receiver.y,'receive');
   }
   if(stage==='drive'&&attack.includes(owner))aim(p[owner],target?.x??R-.55,target?.y??C,'drive',1.07);
-  if(stage==='read'&&w.lastPass?.to===owner&&w.lastPass?.role==='pop')
-    aim(p[owner],p[owner].x,p[owner].y,'protect',0);
+  // When a second body actually commits on the wing, the abandoned big
+  // can show in the short roll. A shooter holds the weak side instead.
+  // After release the receiving player must meet the actual flight.
+  const help=m.help;
+  if(stage==='read'&&help?.reported&&help.target===owner&&distance(p[owner],rim)>5&&
+      distance(p[help.helper],p[owner])<1.65&&!w.touch){
+    const i=help.leftOpen,a=p[i];
+    if(cards[i].w[2]<15&&distance(a,rim)>2.35){
+      const from=p[owner],range=distance(from,rim);
+      const base=between(from,rim,Math.max(1.8,range-3.7));
+      let best;
+      for(const offset of [-2,2]){
+        const point={x:base.x+offset*(rim.y-from.y)/range,y:base.y-offset*(rim.x-from.x)/range};
+        if(attack.some(k=>k!==i&&distance(p[k],point)<1.45))continue;
+        const {clearance}=lane({players:p,team:w.team},from,point);
+        if(clearance<.55)continue;
+        const value=Math.min(1.5,clearance)-.19*distance(a,point);
+        if(!best||value>best.value)best={...point,value};
+      }
+      if(best)aim(a,best.x,best.y,'roll');
+    }
+  }
+  if(stage==='read'&&w.lastPass?.to===owner&&!w.touch){
+    // A catch ends the original route. An overplayed receiver can hit a
+    // relocating teammate instead of dragging the ball back to his old spot.
+    const receiver=p[owner],sender=p[w.lastPass.from];
+    if(!['roll','cut','sprint'].includes(w.lastPass.role))
+      aim(receiver,receiver.x,receiver.y,'protect',0);
+    if(sender&&m.spacedAt!==w.lastPass.at&&distance(sender,receiver)<3.6&&distance(receiver,rim)>4.8){
+      m.spacedAt=w.lastPass.at;m.away=receiver.y<C?1:-1;
+    }
+    if(sender&&m.away&&m.spacedAt===w.lastPass.at&&sender.action!=='roll'){
+      const away=m.away;
+      if(cards[w.lastPass.from].w[2]>=12)
+        aim(sender,19.65,C+away*2.6,'space');
+      else aim(sender,25.35,C+away*2.65,'cut');
+    }
+  }
   if(w.touch?.i===owner&&stage==='read')aim(p[owner],p[owner].x,p[owner].y,'protect',0);
   if(w.touch?.i===owner&&stage==='gather')aim(p[owner],target.x,target.y,'power',.7);
   if(w.touch?.i===owner&&['postUp','read','gather'].includes(stage)){
@@ -195,8 +231,13 @@ function defendZone(p,defense,ball){
 
 function defenseTargets(w,m,p,attack,defense,cards,owner,events){
   const off=attack[0],def=defense[0],scheme=w.defense;
-  const focus=attack.includes(owner)?owner:attack.includes(w.ball.target)?w.ball.target:-1;
-  const ball=focus>=0?p[focus]:{x:toX(w.ball.x,w.dir),y:w.ball.y};
+  // A target is private to the offense until enough of the flight can
+  // actually be seen. During that delay the defense shades the real ball.
+  const flight=owner<0&&w.phase==='pass';
+  const reading=flight&&w.phaseAge<.2;
+  const focus=attack.includes(owner)?owner:!reading&&attack.includes(w.ball.target)?w.ball.target:-1;
+  const actual={x:toX(w.ball.x,w.dir),y:w.ball.y};
+  const ball=focus>=0?p[focus]:actual;
   const primary=focus>=0?def+w.map[focus-off]:-1;
   const running=w.phase==='advance'||w.action==='transition';
   const recovering=running&&ball.x<17.7;
@@ -208,7 +249,7 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
     const j=def+w.map[i-off],a=p[i],b=p[j];
     // A defender needs time to see the flight and reverse direction. In
     // help coverage the closeout starts deeper than in straight man defense.
-    const reacting=owner<0&&w.phase==='pass'&&w.phaseAge<.22+(95-cards[j].d[0])*.006;
+    const reacting=flight&&w.phaseAge<.22+(95-cards[j].d[0])*.006;
     const guarding=i===focus&&!reacting,press=scheme==='press';
     const gap=1.04+(85-cards[j].d[0])*.009+(100-b.energy)*.003-(w.handCheck&&guarding?.12:0);
     const radius=guarding?(press?.71:gap):hasTrait(cards[i],'spacer')?1.28:1.77;
@@ -221,7 +262,8 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
     }else{
       const warned=w.shadeTarget>=0&&p[w.shadeTarget].x>=22.8;
       const shade=guarding?0:scheme==='help'?.30:press?.02:warned?.19:.09;
-      aim(b,mark.x+(ball.x-mark.x)*shade,mark.y+(ball.y-mark.y)*shade,
+      const reference=reacting?actual:ball;
+      aim(b,mark.x+(reference.x-mark.x)*shade,mark.y+(reference.y-mark.y)*shade,
         press?'press':guarding?'guard':'trail',press?1.07:1);
     }
   }
@@ -266,6 +308,7 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
       aim(p[a],p[screener].x-.48,p[screener].y-side*.72,'guard',.42);
     }
   }
+  if(reading)return;
   const trap=scheme==='double'&&focus>=0&&w.plans?.[1-w.team]?.doubleTarget===p[focus].id;
   // A man defender with the post contained does not automatically
   // abandon a perimeter assignment on every catch.
@@ -290,7 +333,7 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
   }
   if(m.rotation){
     const {target,replacement,helper,until}=m.rotation;
-    if(focus!==target||w.age>until)m.rotation=null;
+    if(focus!==target)m.rotation=null;
     else{
       const cover=between(ball,rim,.91);
       aim(p[replacement],cover.x,cover.y,'rotate');
@@ -304,6 +347,13 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
           m.rotation.reported=true;
         }
       }
+      // The original marker cannot magically resume after a fixed delay.
+      // Finish the exchange once the two actual assignments are covered.
+      if(w.age>=until&&distance(p[replacement],ball)<1.55&&distance(p[helper],p[vacated])<2){
+        [w.map[target-off],w.map[vacated-off]]=[replacement-def,helper-def];
+        m.rotation=null;
+        return;
+      }
     }
   }
   if(!shouldHelp||m.rotation)return;
@@ -313,7 +363,10 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
       if(i===focus)continue;
       const j=def+w.map[i-off],d=cards[j];
       const effort=distance(p[j],ball)+.015*(100-p[j].energy);
-      const value=effort-.025*(trap?d.d[3]:d.d[2])+(hasTrait(cards[i],'spacer')?1.6:0);
+      const corner=p[i].x>23&&Math.abs(p[i].y-C)>5.8;
+      const strongSide=(p[i].y-C)*(ball.y-C)>0;
+      const priority=hasTrait(cards[i],'spacer')?(corner&&strongSide?3.2:1.6):0;
+      const value=effort-.025*(trap?d.d[3]:d.d[2])+priority;
       if(!choice||value<choice.value)choice={value,helper:j,leftOpen:i};
     }
     m.help={...choice,defender:primary,target:focus,trap,reported:false};

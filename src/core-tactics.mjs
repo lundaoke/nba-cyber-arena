@@ -2,6 +2,28 @@
 // available now. No extra match state, future rolls or player-name rules.
 const id=p=>p.n??p.id;
 const outside=p=>p.r[2]>=82&&p.w[2]>=15;
+// One pressure signal per possession, even if the offense rebounds its
+// own miss. A failed screen alone or a missed open shot is not a denial.
+export function pressureRead(events){
+  let call,blocked=false,broken=false;
+  for(const e of events){
+    if(e.event==='orb')break;
+    if(e.event==='call'){call=e;blocked=broken=false;continue}
+    const n=call?.calledPartner;
+    if(!n||call.action==='transition')continue;
+    if(e.event==='brokenScreen')broken=true;
+    if(e.event==='front'&&e.target===n||e.event==='double'&&e.p===n||
+       e.event==='pass'&&e.to===n&&e.passWindow==='tight'||
+       e.event==='catch'&&e.p===n&&broken&&e.defenderDistance<1.25)blocked=true;
+    if(e.event==='shot'){
+      if(e.contest==='空位'||e.foul)return {};
+      if(e.p===n&&(e.contest==='强扰'||e.block))blocked=true;
+    }
+  }
+  if(!blocked)return {};
+  const route=['offball','pop','handoff'].includes(call.action)?'wing':call.action;
+  return {target:call.calledPartner,route};
+}
 export const postOption=p=>p.r[3]>=85&&p.w[3]>=16&&
   (p.pos.some(k=>k>=3)||p.w[3]>=25);
 
@@ -87,6 +109,13 @@ export function interiorPlan(plan,view,line,leaders){
     const score=p.r[3]+.2*Math.min(p.w[3],45)+.4*edge+.12*(energy-80)+(primary?10:0);
     return {p,primary,edge,score};
   }).sort((a,b)=>b.score-a.score);
+  // A rim runner need not own a post game to punish perimeter denial.
+  // Only use this fallback for the screen counter below.
+  if(!targets.length&&leaders.some(outside)){
+    const roller=line.filter(p=>!leaders.includes(p)&&p.pos.some(k=>k>=3)&&p.r[0]>=84&&p.w[0]>=20)
+      .sort((a,b)=>b.r[0]-a.r[0]||b.reb-a.reb)[0];
+    if(roller)targets.push({p:roller,primary:false,edge:0,screenOnly:true});
+  }
   if(!targets.length)return null;
   const {p,primary,edge}=targets[0],n=id(p);
   const others=line.filter(x=>x!==p);
@@ -97,7 +126,7 @@ export function interiorPlan(plan,view,line,leaders){
   const space=shooters.length>=2;
   const strongPaint=five.filter(x=>x.d[1]>=85&&x.d[2]>=85).length>=2;
   const style=plan.emphasis==='post'||plan.playFocus==='post'?1:plan.emphasis==='perimeter'?-1:0;
-  const inside=p.r[3]>=90&&p.w[3]>=22;
+  const inside=!targets[0].screenOnly&&p.r[3]>=90&&p.w[3]>=22;
   const wingCore=leaders.some(x=>x!==p&&outside(x));
   const evidence=recentPaint(view,n,defenders);
   const positive=evidence.clean+evidence.outlet,negative=evidence.denied+evidence.pressure;
@@ -111,17 +140,27 @@ export function interiorPlan(plan,view,line,leaders){
   const call=(set,why)=>({...set,target:p,feeder,shooters,why});
   // A high-usage shooter can create a better second option by drawing
   // coverage. Count actual pressure on separate possessions, not misses.
-  if(wingCore&&!primary&&inside&&!blocked){
+  if(wingCore&&!primary&&!blocked&&(inside||p.r[0]>=84&&p.w[0]>=20)){
     const wings=new Set(leaders.filter(outside).map(id));
-    const coldLane=(view.recent??[]).filter(h=>{
-      if(h.team!==view.side||!h.events||h.lineup&&(!h.lineup[view.side].includes(n)||
+    const coldLane=(view.recent??[]).slice(-8).filter(h=>{
+      // Pressure followed the shooter, even if a new big just checked in.
+      if(h.team!==view.side||h.event==='timeout'||!h.events||h.lineup&&(!h.lineup[view.side].some(id=>wings.has(id))||
          h.lineup[1-view.side].filter(x=>defenders.has(x)).length<3))return false;
+      const pressure=pressureRead(h.events);
+      if(pressure.route==='wing'&&wings.has(pressure.target))return true;
+      if(h.events.some(e=>e.event==='shot'&&(e.contest==='空位'||e.foul)))return false;
       return h.events.some(e=>wings.has(e.p)&&(e.event==='double'||
        e.event==='shot'&&e.type==='三分'&&['轻扰','强扰'].includes(e.contest))||
        e.event==='pass'&&wings.has(e.receiver)&&e.passWindow==='tight');
     }).length;
-    if(coldLane>=2)return call(style>0&&edge>=0?post:screen,'外线核心连续被紧盯，利用牵制寻找内线接应');
+    if(coldLane>=2)return call(inside&&style>0&&edge>=0?post:screen,'外线核心连续被紧盯，利用牵制寻找内线接应');
   }
+  if(targets[0].screenOnly)return null;
+  // A useful secondary post skill does not justify parking two non-shooters
+  // on the block. Test a moving screen unless the mismatch is substantial
+  // or the current low-post action is already creating open finishes.
+  if(primary&&!inside&&!space&&!working&&edge<12&&five.some(x=>x.d[2]>=85))
+    return call(screen,'低位空间不足，核心先掩护，再找顺下或外拆接应');
   if(working)return call(post,evidence.outlet?'内线分球找到接应，继续低位策应':'低位连续获得机会，继续攻坚');
   if(space&&evidence.openThree>=2&&evidence.openThree>positive)
     return call(motion,'对手收缩，利用已经出现的外线空位');

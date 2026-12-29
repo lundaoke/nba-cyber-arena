@@ -10,7 +10,7 @@ import { synergyLedger, hasTrait } from './traits.mjs';
 import { ENERGY_RATES, energyPercent, exert, liveEffort, openingEnergy, recover, recoveryOf, readiness } from './energy.mjs';
 import { spatialMode } from './spatial.mjs';
 import { scenarioRules } from './spatial-scenario.mjs';
-export const MODEL_VERSION='0.3.11';
+export const MODEL_VERSION='0.3.12';
 const profiles={
  Curry:{size:0.6,styles:{8:1.55,9:2.1}}, "Chris Paul":{size:0.5,styles:{4:1.4,2:1.3}}, West:{size:1.0,styles:{4:1.35}},
  Magic:{size:2.8,styles:{1:1.3,10:1.35}}, Oscar:{size:2.0,styles:{4:1.2,10:1.15}}, Payton:{size:1.1,styles:{1:1.1,4:1.2}},
@@ -216,7 +216,7 @@ function chooseSet(s,act,t,hi,map,plans,forced,trans,reb,entry,form,trap){
  const scheme=d.defense==='double'&&!trap?'stay':d.defense;
  const call=entry?entry.call:!runBreak&&called?callPlay({book,attack:roster,defense:opp,
    active:act[t],opposing:act[o],energy:form[t],map,hi,scheme,emphasis:p.emphasis,focus:p.playFocus,
-   playerTactics:p.playerTactics,forced}):null;
+   playerTactics:p.playerTactics,forced,pressure:s.spatial?.pressureReads?.[t]}):null;
  const action=entry?entry.action:runBreak?'transition':call?.action??(fixed?p.playFocus:actions[pick(s,w)]);
  const partners=available.map(i=>{const a=roster[i];return action==="post"?Math.pow((a.r[3]+size(a)*6)/100,5)*(a.w[3]+2):action==="pop"?Math.pow(a.r[2]/80,4)*(a.w[2]+4)*(1+size(a)*.20):action==="offball"||action==="handoff"?Math.pow(a.r[2]/80,4)*(a.w[2]+6):Math.pow((a.r[0]+size(a)*7)/100,3)*(1+size(a)*.45)});
  if(p.playerTactics?.[h.n]?.attackTarget&&['switch','switchAll'].includes(d.defense)){for(let i=0;i<available.length;i++){const slot=act[t].indexOf(available[i]);if(opp[act[o][map[slot]]].n===p.playerTactics[h.n].attackTarget)partners[i]*=1.65}}
@@ -434,9 +434,12 @@ function pickHandler(s,act,t,p,form){
  const roster=players[t];
  const weights=act[t].map((i,slot)=>{
   const a=roster[i],order=p.playerTactics?.[a.n];
-  const priority=order?.usage==='high'&&p.handler===a.n?1.6:order?.usage==='low'?.6:1;
+  // In spatial play the handler assignment already chooses the initiator.
+  // Usage guides teammate attention after the set starts.
+  const priority=simulation==='classic'&&order?.usage==='high'&&p.handler===a.n?1.6:order?.usage==='low'?.6:1;
+  const organize=order?.role==='organize'&&(simulation==='classic'||p.handler!==a.n);
   return Math.pow((a.pass*.48+a.handle*.52)/80,6)*(slot===0?2.2:slot===1?1.1:.72)*
-    (p.handler===a.n?1.6:p.secondary===a.n?1.24:1)*(order?.role==="organize"?1.35:1)*(.5+form[t][i]/200)*priority;
+    (p.handler===a.n?1.6:p.secondary===a.n?1.24:1)*(organize?1.35:1)*(.5+form[t][i]/200)*priority;
  });
  return pick(s,weights);
 }

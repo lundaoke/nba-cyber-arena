@@ -100,7 +100,8 @@ export function applyTeamCorePlan(plan,view,{preferTactics=true}={}){
   }
   if(canCallPlays(handler)){
    const prior=t[out.handler]??{role:'organize',usage:'normal'};
-   const second=inside.shooters.length>=2&&inside.focus!=='offball'?'offball':'roll';
+   const second=inside.shooters.length>=2&&inside.focus!=='offball'?'offball':
+     inside.focus==='roll'?'handoff':'roll';
    const options=[inside.focus,second,...(prior.playbook??[]),'handoff','offball','roll'];
    t[out.handler]={...prior,playbook:authorizedBook(handler,options)};
   }

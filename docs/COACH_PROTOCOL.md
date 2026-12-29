@@ -4,6 +4,10 @@
 
 ## 空间模式
 
+0.3.12 沿用原计划字段。`handler` 指定主要发起者，`usage: 'high'` 提高搭档优先级和可见性。在指定发起者身上不再把高使用率和组织角色重复计入推进权重。授权组织者只在 `playbook` 内选择应对受阻路线的战术，未授权球员照常阅读场上空位。教练不接收或提交任何个人出手配额。
+
+回放可用 `call.calledPartner`、`pass.to`、`catch.p`、`release.p` 和 `shot` 核对实际执行。`catch.distance` 与 `catch.defenderDistance` 分别记录接球距筐及最近防守距离（米）。阵地战三分线外、距筐不超过 8.4 米的非后场接应可标 `arcCatch`。旧事件缺省时不能据此推断空位。
+
 赛事提供的 `responseLevels` 对应双方自动防守应变等级，可为 easy、normal、hard 或空。球员先自行提示，教练在死球复评，命令和真实到位分别记录。[具体规则与回归](DEFENSE_RESPONSE.md)中列出证据门槛。主动调用时，该字段只由赛事配置，不能作为教练计划提交。
 
 赛事层在 `playGame` 或 `advanceGame` 设置 `simulation: 'spatial'`。NPC、规则教练和 LLM 沿用同一个 `view => plan`。支持原有六类阵地战术、转换、十种防守、包夹目标、个人战术本和轮换。战术为意图，实际传球或出手取决于场上局势。总经理指令在征途分段交界才交给教练。暂停播放、重载和快进没有额外决策权。
