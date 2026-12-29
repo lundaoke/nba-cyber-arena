@@ -268,7 +268,7 @@ export function createCourt(root,{teams=[],name=id=>id,live=false}={}){
     timer.classList.toggle('urgent',running&&f.shotClock<=5);
     put(phase,'现场 · '+(label(phases,f.phase)??'进行中'));
     const comment=caption(row,f,name);
-    if(call.textContent!==comment){put(call,comment);call.scrollTop=call.scrollHeight}
+    if(call.textContent!==comment){put(call,comment);call.scrollTop=0}
     const tracked=f.players.findIndex(p=>p.id===selected);
     const primary=tracked<0?f.owner:tracked;
     const p=f.players[primary];

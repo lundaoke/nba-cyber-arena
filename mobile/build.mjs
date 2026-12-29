@@ -44,7 +44,7 @@ for(const id of Object.keys(database.players)){
 // here so the mobile page needs no independent source tree at runtime.
 await build({entryPoints:[join(root,'web/scouting.js')],bundle:true,platform:'browser',format:'esm',
  target:'chrome98',outfile:join(out,'scouting.js'),charset:'utf8'});
-for(const file of ['core-ui.js','mvp-ui.js','styles.css','expedition.css','expedition-charts.js','history.css','spatial-court.js','sound-ui.js','avatar-ui.js','custom-player-ui.js']){
+for(const file of ['core-ui.js','mvp-ui.js','styles.css','expedition.css','expedition-charts.js','expedition-events.js','history.css','spatial-court.js','sound-ui.js','avatar-ui.js','custom-player-ui.js']){
   copyFileSync(join(root,'web',file),join(out,file));
 }
 for(const file of ['mobile.css','mobile-ui.js','back-navigation.js','bridge.js','model.js']){

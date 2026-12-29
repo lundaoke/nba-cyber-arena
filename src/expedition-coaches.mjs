@@ -53,6 +53,14 @@ export const GM_DIRECTIVES=Object.freeze([
  {id:'adaptive',name:'加强临场应变',description:'提高发现错位与落后情况下的调整意识'},
  {id:'offensive',name:'加强进攻构建',description:'根据阵容和对手防守选择合理进攻侧重点'}
 ]);
+export const OPENING_STRATEGIES=Object.freeze([
+ {id:'coach',name:'教练推荐',description:'按教练风格、核心和当前战术匹配首发'},
+ {id:'energy',name:'体力优先',description:'优先开局体力充足的球员，兼顾位置'},
+ {id:'ability',name:'综合能力优先',description:'优先综合能力与位置匹配，仍考虑体力'},
+ {id:'defense',name:'防守优先',description:'优先防守、篮板及适合位置的球员'},
+ {id:'spacing',name:'外线空间优先',description:'优先投射与组织，兼顾内外线位置'},
+ {id:'manual',name:'手动调整',description:'指定五个首发位置，后续轮换由教练决定'}
+]);
 const poolById=Object.fromEntries(COACH_POOL.map(x=>[x.id,x]));
 export function coachCard(id,focus=null){const c=poolById[id];if(!c)throw Error('未知历史教练');return {id:c.id,name:c.name,en:c.en,tag:c.tag,description:c.description,bonds:coachBondCatalog(c.id),abilities:coachAbilityCards(id,focus),focus,rotation:{short:'核心轮换',standard:'常规轮换',deep:'深度轮换',adaptive:'灵活轮换',equal:'均衡轮换'}[c.rotation],easter:c.easter,specialAbility:c.id==='walton'?{name:'全民皆兵',description:'每场随机最多3名身价≤2.0的己方角色球员本场属性+10%（上限100）；均衡出场时间并重用角色球员，关键时间不完全围绕巨星。'}:c.id==='grandma'?{name:'把球给鲨鱼',description:'新征途选完12人再额外赠送奥尼尔，13人名单，固定真身，己方奥尼尔+10%、罚球+25个百分点、对手奥尼尔−10%；重用奥尼尔。'}:null}}
 export const defaultCoachId='popovich';
@@ -69,9 +77,11 @@ function specialty(p,fit){
  return mean([...p.r,...p.d,p.pass,p.handle,p.reb]);
 }
 function quality(p){return mean([...p.r,...p.d,p.pass,p.handle,p.reb,p.stam])}
-function selectFive(view,coach,directive,openingStar,a,focus){
+function selectFive(view,coach,directive,openingStar,a,focus,opening=null){
  const eligible=view.ownRoster.filter(p=>view.eligibleOwnNames.includes(p.n));
  if(eligible.length<5)throw Error('没有五名合法出场球员');
+ const strategy=view.reason==='opening'||opening?.force?opening?.strategy??'coach':'coach';
+ if(strategy==='manual'&&opening?.lineup?.length===5&&new Set(opening.lineup).size===5&&opening.lineup.every((id,slot)=>eligible.some(p=>p.n===id&&positionFit(p,slot)>0)))return [...opening.lineup];
  const coeff={short:[.25,.05,11],standard:[.55,.23,4],deep:[1.02,.45,0],adaptive:[.76,.30,2],equal:[.95,1.65,0]}[coach.rotation];
  const [baseFatigue,baseMinutes,continuity]=coeff;
  const fatigue=baseFatigue+(a.rotation.effective-80)*.018+(directive==='rest'?.8:directive==='depth'?.4:0);
@@ -91,9 +101,21 @@ function selectFive(view,coach,directive,openingStar,a,focus){
    v+=coreRotationBonus(view,p,slot);if(!focus)v+=bondRotationPreference(coach.id,p,view,directive);
    if(coach.id==='grandma'&&p.n==='Shaq')v+=26;
    if(p.n==='favor-lebron-michael-curry')v+=55;
+   // Rest/depth are actual rotation priorities. A suitable healthy reserve
+   // beats a severely fatigued regular, without forcing an impossible slot.
+   if(directive==='rest'||directive==='depth'){
+    v+=(energy-80)*1.5;
+    if(energy<45&&fit>0&&eligible.some(other=>other!==p&&positionFit(other,slot)>0&&numeric(view.ownEnergy[view.ownRoster.indexOf(other)],100)>=Math.max(60,energy+20)))v-=65;
+   }
+   // Only the opening choice changes. Position fit remains important for
+   // every preset; the ordinary adaptive rotation is untouched after tip-off.
+   if(strategy==='energy')v+=3.1*(energy-80)+24*fit;
+   if(strategy==='ability')v+=1.55*(quality(p)-80)+24*fit;
+   if(strategy==='defense')v+=1.35*(mean(p.d)-75)+.45*(p.reb-75)+24*fit;
+   if(strategy==='spacing')v+=1.15*(r(p,2)-75)+.35*(p.pass-75)+24*fit;
    return v;
  };
- const requireStar=view.reason==='opening'&&view.eligibleOwnNames.includes(openingStar);
+ const requireStar=view.reason==='opening'&&strategy==='coach'&&view.eligibleOwnNames.includes(openingStar);
  return assignFive(eligible,score,{required:requireStar?openingStar:null}).map(p=>p.n);
 }
 const fallbackBook={roll:['roll','pop','handoff'],pop:['pop','roll','offball'],handoff:['handoff','offball','roll'],offball:['offball','handoff','pop'],post:['post','isolation','roll'],isolation:['isolation','post','roll']};
@@ -112,11 +134,15 @@ function defenseFor(view,coach,directive,line,a){
  return coach.defense
 }
 /** GM proposes goals; coach resolves legal five, rotation, tactic, assignments and concentration. */
-export function createExpeditionCoach(id,directive='trust',openingStar=null,focusOverride=undefined){
+export function recommendOpeningFive(view,id,directive='trust',openingStar=null,opening=null){
+ const c=coachProfile(id),focus=DIRECTIVE_FOCUS[directive],a=coachAbilities(c.id,focus);
+ return selectFive(view,c,directive,openingStar,a,focus,opening);
+}
+export function createExpeditionCoach(id,directive='trust',openingStar=null,focusOverride=undefined,opening=null){
  const c=coachProfile(id);if(!GM_DIRECTIVES.some(x=>x.id===directive))throw Error('未知总经理指令');
  const focus=focusOverride===undefined?DIRECTIVE_FOCUS[directive]:focusOverride,a=coachAbilities(c.id,focus);
  const choose=async view=>{
-  const lineup=selectFive(view,c,directive,openingStar,a,focus),line=lineup.map(n=>view.ownRoster.find(p=>p.n===n));
+  const lineup=selectFive(view,c,directive,openingStar,a,focus,opening),line=lineup.map(n=>view.ownRoster.find(p=>p.n===n));
   const ball=[...line].sort((a,b)=>b.pass*.6+b.handle*.4-(a.pass*.6+a.handle*.4));
   const lead=view.score[view.side]-view.score[1-view.side],late=view.quarter>=4&&view.clock<=360;
   let emphasis=c.offense,playFocus=c.focus,pace=c.pace,crash=c.crash;
