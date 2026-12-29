@@ -2,12 +2,66 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {createServer} from 'node:http';
-import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {resolve,extname,join} from 'node:path';
 import {createArenaServer} from '../server.mjs';
+import {createExpedition,expeditionAction,expeditionView} from '../src/expedition.mjs';
+import {abilityDisplay} from '../web/scouting.js';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});
+// Advance a deterministic campaign using fixture box scores, then open the
+// actual stored finals via the production server and tap both detail controls.
+async function mirrorDetails(page,base,dir,mobile=false){
+ const act=(s,type,extra={},options)=>expeditionAction(s,{revision:s.revision,type,...extra},options);
+ const fake=async({teams,seed})=>({seed,winner:0,score:[101,100],stats:teams.map(t=>t.map(p=>({n:p.n,pts:0,fgm:0,fga:0,tpm:0,tpa:0,ftm:0,fta:0,orb:0,drb:0,ast:0,to:0,stl:0,blk:0,pf:0}))),teamTurnovers:[0,0],quarters:[],history:[]});
+ for(const [seed,trueSide] of [[7,0],[4,1]]){
+  let s=createExpedition({seed});delete s.rosterLimit;delete s.cards.seat;
+  s=await act(s,'hireCoach',{id:s.coachOffer.find(id=>id!=='grandma')});
+  for(let i=0;i<5;i++)s=await act(s,'draft',{id:s.offer[0]});
+  if(!s.roster.includes('Kobe'))s.roster.push('Kobe');
+  for(let i=0;i<11;i++){s=await act(s,'play',{}, {runner:fake});while(s.phase==='reward')s=await act(s,'reward',{card:s.reward.includes('recruit')?'recruit':s.reward[0]});}
+  assert.equal(s.round,11);const before=structuredClone(s),v=expeditionView(s);
+  assert.deepEqual(s,before);assert.equal(v.mirrors.find(p=>p.ownId==='Kobe')?.trueSide,trueSide);
+  const own=v.roster.find(p=>p.id==='Kobe'),opp=v.opponent.players.find(p=>p.id==='Kobe'),control=v.opponent.players.find(p=>!v.roster.some(q=>q.canonicalId===p.canonicalId));
+  assert.equal(own.mirrorRole,trueSide===0?'real':'clone');assert.equal(opp.mirrorRole,trueSide===1?'real':'clone');
+  assert.notDeepEqual(own.skills,opp.skills);
+  const id='00000000-0000-0000-0000-00000000000'+trueSide,now=new Date().toISOString();
+  const saved=JSON.parse(JSON.stringify({id,createdAt:now,updatedAt:now,state:s}));
+  const url=base+(mobile?'/expedition.html':'/expedition');
+  if(mobile){
+   // The bundled app reads its actual IndexedDB save store, not a mocked API.
+   await page.goto(url);
+   await page.locator('#exp-challenge option').nth(1).waitFor({state:'attached'});
+   await page.evaluate(saved=>new Promise((resolve,reject)=>{
+    const req=indexedDB.open('nba-cyber-arena',1);
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>{const db=req.result,tx=db.transaction(['runs','runList'],'readwrite');
+     tx.objectStore('runs').put(saved,saved.id);
+     tx.objectStore('runList').put({id:saved.id,updatedAt:saved.updatedAt,phase:saved.state.phase,round:saved.state.round+1,seed:saved.state.seed,played:saved.state.matches.length,roster:saved.state.roster.length},saved.id);
+     tx.oncomplete=()=>{db.close();resolve()};tx.onabort=()=>{db.close();reject(tx.error)};
+    };
+   }),saved);
+  }else writeFileSync(join(dir,id+'.json'),JSON.stringify(saved));
+  await page.goto(url);await page.locator('[data-act=resume][data-id="'+id+'"]').click();
+  for(const [source,card,open] of [['opponent',opp,'[data-act=opponent]'],['roster',own,'#exp-team'],['opponent',control,'[data-act=opponent]']]){
+   for(const selector of ['.portrait-detail','.player-radar-button']){
+    await page.locator(open).click();
+    await page.locator('#exp-dialog '+selector+'[data-id="'+card.id+'"]').click();
+    assert.equal(await page.locator('#exp-dialog-title').innerText(),(source==='opponent'?'对方':'我方')+' · '+card.name+' · 球员详情');
+    assert.equal(await page.locator('#exp-detail .skills b').allTextContents().then(a=>a.join('|')),Object.values(card.skills).map(x=>abilityDisplay(Math.min(100,x)).label).join('|'));
+    if(card.mirrorRole)assert.match(await page.locator('#exp-detail .detail-player-head').innerText(),card.mirrorRole==='clone'?/分身/:/真身/);
+    await page.locator('#exp-dialog [data-act=close]').click();
+   }
+  }
+  const after=mobile?await page.evaluate(id=>new Promise((resolve,reject)=>{
+   const req=indexedDB.open('nba-cyber-arena',1);req.onerror=()=>reject(req.error);
+   req.onsuccess=()=>{const db=req.result,read=db.transaction('runs','readonly').objectStore('runs').get(id);read.onsuccess=()=>{db.close();resolve(read.result)};read.onerror=()=>{db.close();reject(read.error)}};
+  }),id):JSON.parse(readFileSync(join(dir,id+'.json'),'utf8'));
+  assert.deepEqual(after,saved);
+ }
+ console.log('mirror scout: both true-side directions, portrait/radar, non-mirror and unchanged saved state PASS');
+}
 const root=resolve('mobile/www'),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8'};
 try{
  for(const [mobile,width] of [[false,1440],[true,390],[true,320]].filter(x=>!process.env.CHECK_WIDTH||x[1]===Number(process.env.CHECK_WIDTH))){
@@ -201,7 +255,7 @@ try{
    assert.match(await page.locator('.history-match-card').first().innerText(),/传奇征途.*热身/s);
    await page.locator('.history-match-card').first().click();
    await page.locator('.history-detail').waitFor();assert.match(await page.locator('.history-detail').innerText(),/球队与球员技术统计/);
-   await fit();assert.equal(errors.length,0,errors.join(';'));
+   await fit();await mirrorDetails(page,base,dir,mobile);assert.equal(errors.length,0,errors.join(';'));
    console.log(mobile?'mobile '+width:'desktop '+width,'help, collapsed setup and scout/review, draft, actual match, mixed-reward and viewport PASS');
   }catch(e){console.error('browser failure',width,await page.locator('#exp-error').count()?await page.locator('#exp-error').textContent():'',(await page.locator('body').innerText()).slice(0,2000),errors);throw e}finally{await page.close();await new Promise(r=>app.close(r));rmSync(dir,{recursive:true,force:true})}
  }
