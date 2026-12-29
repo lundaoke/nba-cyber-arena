@@ -21,7 +21,7 @@ const countriesText=p=>(p.nationalities??[]).map(countryName).join(' / ');
 const positions=['控卫','分卫','小前锋','大前锋','中锋'];
 const statusNames={human:'玩家经理',npc:'NPC',llm:'LLM'};
 const phases={draft:'选秀进行中',ready:'选秀完成',expanding:'扩军进行中',playing:'比赛进行中',between:'系列赛场间',finished:'赛事已结束',error:'比赛中断'};
-let catalog=null,players=new Map(),session=null,page='home',busy=false,poll=null,lastDraft='',lastMatches=-1,coachIds='',conquestId='',expansionId='',expansionSetup='',lastScoutTeam=null,auctionKey='',tradeKey='',historicalPresets=[],classicMatchups=[],setupMode='free',modeCache={},modelReturn='home',controlMode='smart',managerKey='';
+let catalog=null,players=new Map(),session=null,page='home',busy=false,poll=null,lastDraft='',lastMatches=-1,coachIds='',conquestId='',expansionId='',expansionSetup='',lastScoutTeam=null,auctionKey='',tradeKey='',historicalPresets=[],classicMatchups=[],setupMode='free',reviewingRoster=false,modeCache={},modelReturn='home',controlMode='smart',managerKey='';
 const name=id=>id==null?'':(players.get(id)?.cn??id);
 const historicalSeason=p=>p?.season?'<small class="roster-season">'+escape(p.season)+(p.ageAtEvent!=null?' · '+escape(p.ageAtEvent)+'岁':'')+'</small>':'';
 const playerLabel=(id,withSeason=false)=>'<span class="avatar-name">'+avatarMarkup(players.get(id),id)+'<span>'+escape(name(id))+(withSeason?historicalSeason(players.get(id)):'')+'</span></span>';
@@ -202,7 +202,7 @@ function mergeRosterCards(s){for(const p of s?.rosterCards??[]){const id=p.id??p
 const expiredDraft=s=>typeof s?.draftDeadline==='number'&&s.draftDeadline<=Date.now();
 const isHumanTurn=s=>!s.botBusy&&!expiredDraft(s)&&s.config.seats[s.draft.currentTeam]?.type==='human';
 function beginSession(next){
- session=next;managerKey='';$('seed').value=String(crypto.getRandomValues(new Uint32Array(1))[0]||1);updateManagerMode();mergeRosterCards(next);lastScoutTeam=null;resetScoutFilters();lastDraft='';lastMatches=-1;coachIds='';conquestId='';expansionId='';expansionSetup='';auctionKey='';tradeKey='';$('trade-result').textContent='';show('draft');render();
+ reviewingRoster=false;session=next;managerKey='';$('seed').value=String(crypto.getRandomValues(new Uint32Array(1))[0]||1);updateManagerMode();mergeRosterCards(next);lastScoutTeam=null;resetScoutFilters();lastDraft='';lastMatches=-1;coachIds='';conquestId='';expansionId='';expansionSetup='';auctionKey='';tradeKey='';$('trade-result').textContent='';show('draft');render();
 }
 function config(){return {
  simulation:$('simulation').value,
@@ -210,7 +210,7 @@ function config(){return {
  seriesBestOf:Number($('series-best-of').value),pauseBetween:$('pause-between').checked,draftSeconds:Number($('draft-seconds').value),rounds:$('rounds').disabled?1:Number($('rounds').value),conquest:setupMode==='free'&&$('conquest-mode').checked,teamCount:activeTeamCount(),rosterSize:Number($('roster-size').value),mode:$('draft-mode').value,budget:Number($('budget').value),decades:$('decade').value?[Number($('decade').value)]:[],seats:[...$('seat-list').querySelectorAll('.seat')].map(row=>{const t=row.querySelector('.seat-type').value;return {name:row.querySelector('.seat-name').value,type:t.startsWith('llm:')?'llm':t.startsWith('npc-')?'npc':'human',model:t.startsWith('llm:')?t.slice(4):undefined,...(t==='human'?{coachModel:row.querySelector('.seat-coach').value.startsWith('llm:')?row.querySelector('.seat-coach').value.slice(4):undefined,coachDifficulty:row.querySelector('.seat-coach').value==='npc-normal'?'normal':'hard',coachId:row.querySelector('.seat-coach').value.startsWith('historical:')?row.querySelector('.seat-coach').value.slice(11):undefined}:setupMode==='historical'&&t.startsWith('npc-')&&row.querySelector('.seat-coach').value.startsWith('historical:')?{coachId:row.querySelector('.seat-coach').value.slice(11)}:{}),difficulty:t.startsWith('npc-')?t.slice(4):'normal',countryPool:row.querySelector('.seat-pool').value,era:row.querySelector('.seat-era').value?Number(row.querySelector('.seat-era').value):null,style:row.querySelector('.seat-style').value}})}}
 async function action(fn){if(busy)return;busy=true;notice('');try{await fn()}catch(e){notice(e.message)}finally{busy=false;}}
 async function refresh(){if(!session||busy)return;const sid=session.id;try{const next=await api('/api/sessions/'+sid);if(session?.id!==sid||busy)return;session=next;mergeRosterCards(next);render()}catch(e){notice(e.message)}}
-function render(){if(!session)return;renderManagers();if(session.error)notice(session.error);if(['draft','ready','expanding'].includes(session.phase)){if(page!=='lobby')show('draft');renderDraft()}else{show('game');renderGame()}syncArenaDock()}
+function render(){if(!session)return;renderManagers();if(session.error)notice(session.error);if(['draft','ready','expanding'].includes(session.phase)){if(page!=='lobby')show('draft');renderDraft()}else if(reviewingRoster&&page==='draft'){renderDraft()}else{show('game');renderGame()}syncArenaDock()}
 function renderDraft(){renderInterview();const d=session.draft,conf=session.config,picked=d.teams.flat().length,total=conf.teamCount*conf.rosterSize,active=conf.seats[d.currentTeam];$('draft-progress').style.width=(d.complete?100:total>0?100*picked/total:0)+'%';$('draft-status').textContent=conf.mode==='historical'?'经典阵容已就绪':d.auction&&!d.complete?'已成交 '+picked+' / '+total+' 人 · '+(active?.name??'')+' · '+(d.auction.stage==='bid'?'竞价':'提名'):d.complete?'全部 '+total+' 人已完成选秀':(active?.name??'')+' · 第 '+(picked+1)+' / '+total+' 签位 · '+(session.botBusy?'AI 正在选人':active?.type==='human'?'等待真人选人':'等待 AI 选人');
  $('draft-rules').textContent=(conf.simulation==='spatial'?'空间追踪 · ':'经典模拟 · ')+ruleSummary(conf.rules)+(conf.mode==='historical'?' · 历史队采用真实主要轮换，部分赛季能力为估计或代表赛季代用，见球探资料。':'');
  const key=JSON.stringify([d.teams,session.coachCards?.map(c=>c?.rosterBonds),session.botBusy,d.currentTeam,d.remainingBudgets,d.auction?.revision,expiredDraft(session)]);
@@ -573,7 +573,7 @@ function renderCoach(){const s=session,ids=s.pending.map(x=>x.id).join(',');if(i
  playbookControls(v,p)+'<details><summary>独立防守对位（可选）</summary><p class="muted">为对方球员指定五名场上球员中的防守人，可与进攻位置不同。自动分配未指定对位。</p><div class="coach-grid">'+v.opponentRoster.map(pl=>choice('matchup:'+pl.n,'防 '+name(pl.n),[['','自动'],...v.ownRoster.map(x=>[x.n,name(x.n)])],p.matchups?.[pl.n]??'')).join('')+'</div></details><details><summary>球员个人战术（可选）</summary><p class="muted">战术只影响本次场上五人；进攻目标是尝试寻找该防守人的错位机会，并非保证。</p>'+v.ownRoster.map(pl=>'<div class="coach-grid"><div><strong>'+escape(name(pl.n))+'</strong></div>'+choice('role:'+pl.n,'角色',[['balanced','均衡'],['organize','组织'],['spacer','拉开空间'],['cutter','空切'],['roller','顺下'],['post','低位']],p.playerTactics?.[pl.n]?.role??'balanced')+choice('usage:'+pl.n,'进攻使用率',[['low','低'],['normal','正常'],['high','高']],p.playerTactics?.[pl.n]?.usage??'normal')+choice('target:'+pl.n,'进攻错位目标',[['','自动'],...v.opponentRoster.map(x=>[x.n,name(x.n)])],p.playerTactics?.[pl.n]?.attackTarget??'')+'</div>').join('')+'</details><label class="check"><input type="checkbox" name="lateFoul" '+(p.lateFoul?'checked':'')+'> 比赛末段允许战术犯规</label><div class="inline"><button type="submit" class="primary">提交战术并继续</button><button type="button" data-auto="'+req.id+'" class="secondary">采用推荐战术</button></div></form></section>'}).join('');
  $('coach-requests').querySelectorAll('form').forEach(form=>{syncDefense(form);syncPlaybooks(form)});
 }
-function reset(destination='home'){manualSettings.clear();const old=session?.id;session=null;players=new Map((catalog?.players??[]).map(p=>[p.id??p.n,p]));auctionKey='';tradeKey='';lastScoutTeam=null;resetScoutFilters();$('recommend-list').hidden=false;$('toggle-recommend').setAttribute('aria-expanded','true');$('toggle-recommend').textContent='收起推荐';if($('scout-dialog').open)$('scout-dialog').close();if(old)void api('/api/sessions/'+old+'/cancel',{}).catch(()=>{});lastDraft='';lastMatches=-1;coachIds='';conquestId='';expansionId='';expansionSetup='';notice('');$('interview-answer').hidden=true;$('interview-answer').textContent='';$('interview-question').value='';show(destination==='lobby'?'lobby':'home')}
+function reset(destination='home'){reviewingRoster=false;manualSettings.clear();const old=session?.id;session=null;players=new Map((catalog?.players??[]).map(p=>[p.id??p.n,p]));auctionKey='';tradeKey='';lastScoutTeam=null;resetScoutFilters();$('recommend-list').hidden=false;$('toggle-recommend').setAttribute('aria-expanded','true');$('toggle-recommend').textContent='收起推荐';if($('scout-dialog').open)$('scout-dialog').close();if(old)void api('/api/sessions/'+old+'/cancel',{}).catch(()=>{});lastDraft='';lastMatches=-1;coachIds='';conquestId='';expansionId='';expansionSetup='';notice('');$('interview-answer').hidden=true;$('interview-answer').textContent='';$('interview-question').value='';show(destination==='lobby'?'lobby':'home')}
 $('home-free').addEventListener('click',()=>{if(!session)enterSetup('free')});
 $('home-historical').addEventListener('click',()=>{if(!session)enterSetup('historical')});
 $('setup-home').addEventListener('click',()=>{if(!session){notice('');show('home')}});
@@ -594,7 +594,20 @@ $('historical-create').addEventListener('click',()=>action(async()=>{
  beginSession(await api('/api/historical-sessions',{ids,simulation:c.simulation,seats:c.seats.slice(0,2),seriesBestOf:c.seriesBestOf,pauseBetween:c.pauseBetween,rules:c.rules}));
 }));
 for(const id of ['new-draft','restart'])$(id).addEventListener('click',()=>{if(!session||['finished','error'].includes(session.phase)||confirm('结束当前赛事并返回模式选择？'))reset('home')});
-$('step-lobby').addEventListener('click',()=>{if(!session)show('lobby');else if(confirm('结束当前赛事并返回赛事设置？'))reset('lobby')});$('step-draft').addEventListener('click',()=>{show('draft');renderDraft()});$('step-game').addEventListener('click',()=>{show('game');renderGame()});
+$('step-lobby').addEventListener('click',()=>{if(!session)show('lobby');else if(confirm('结束当前赛事并返回赛事设置？'))reset('lobby')});$('step-draft').addEventListener('click',()=>{show('draft');renderDraft()});$('step-game').addEventListener('click',()=>{reviewingRoster=false;show('game');renderGame()});
+// Android system Back follows the visible screen, not WebView URL history.
+// A game can be reviewed from the draft/roster screen without cancelling it;
+// leaving that screen for setup uses the existing explicit cancellation dialog.
+window.arenaPageBack=()=>{
+ if(busy)return true;
+ if(page==='home')return false;
+ if(page==='model'){$('model-home').click();return true}
+ if(page==='lobby'){$('setup-home').click();return true}
+ if(page==='game'&&session){reviewingRoster=true;$('step-draft').click();return true}
+ if(page==='draft'){$('step-lobby').click();return true}
+ return true;
+};
+
 for(const container of ['player-grid','recommend-list'])$(container).addEventListener('click',e=>{
  const info=e.target.closest('button[data-scout]')?.dataset.scout;if(info){showPlayerScout(info);return}
  const button=e.target.closest('button[data-pick]'),id=button?.dataset.pick;if(id&&!button.disabled&&session&&!expiredDraft(session))action(async()=>{

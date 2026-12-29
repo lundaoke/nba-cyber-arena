@@ -1,3 +1,5 @@
+import { androidBack } from './back-navigation.js';
+window.arenaAndroidBack=()=>androidBack(window,document);
 // Loaded only in the packaged WebView. The shared pages still own game state.
 function setupArena() {
   const seats = document.getElementById('seat-list');

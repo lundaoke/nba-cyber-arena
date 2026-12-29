@@ -358,4 +358,5 @@ document.addEventListener('submit',e=>{
  const seed=$('career-seed').value;
  void request('start',seed?{seed:Number(seed)}:{});
 });
+window.arenaPageBack=()=>{if(busy)return true;const parent=stage.querySelector('.choice-trail [data-menu]');if(parent){parent.click();return true}return false;};
 await request('load');

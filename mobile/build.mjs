@@ -43,12 +43,14 @@ for(const id of Object.keys(database.players)){
 for(const file of ['core-ui.js','styles.css','expedition.css','expedition-charts.js','history.css','scouting.js','spatial-court.js','sound-ui.js','avatar-ui.js','custom-player-ui.js']){
   copyFileSync(join(root,'web',file),join(out,file));
 }
-for(const file of ['mobile.css','mobile-ui.js','bridge.js','model.js']){
+for(const file of ['mobile.css','mobile-ui.js','back-navigation.js','bridge.js','model.js']){
   copyFileSync(join(here,'ui',file),join(out,file));
 }
-for(const file of ['index.html','expedition.html']){
-  let page=replace(read('web/'+file),'initial-scale=1','initial-scale=1, viewport-fit=cover');
-  page=replace(page,'</head>','<link rel="stylesheet" href="/mobile.css"><script type="module" src="/mobile-ui.js"></script></head>');
+for(const file of ['index.html','expedition.html','story.html','career.html']){
+  const compact=['index.html','expedition.html'].includes(file);
+  let page=read('web/'+file);
+  if(compact)page=replace(page,'initial-scale=1','initial-scale=1, viewport-fit=cover');
+  page=replace(page,'</head>',(compact?'<link rel="stylesheet" href="/mobile.css">':'')+'<script type="module" src="/mobile-ui.js"></script></head>');
   if(file==='index.html'){
     page=replace(page,'href="/expedition"','href="/expedition.html"');
     const desktop=page.match(/<section class="panel" id="chatgpt-plan-panel">[\s\S]*?<\/section>/)?.[0];

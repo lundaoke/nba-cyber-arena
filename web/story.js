@@ -262,4 +262,5 @@ document.addEventListener('click',event=>{
  if(act==='records')show('本篇战报',reportList());
  if(act==='replay')void send('replay',{id:Number(el.dataset.id)});
 });
+window.arenaPageBack=()=>{if(busy)return true;if(view&&view.phase!=='intro'){remember();void send('load',{},null);return true}return false;};
 await send('load');

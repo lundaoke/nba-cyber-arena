@@ -23,6 +23,8 @@ public class MainActivity extends BridgeActivity {
         super.onPause();
     }
 
+    private boolean backPending = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -30,23 +32,17 @@ public class MainActivity extends BridgeActivity {
         EdgeToEdge.enable(this, bars, bars);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
+                if (backPending || getBridge() == null) return;
                 WebView view = getBridge().getWebView();
-                // Close a sheet before leaving a game. At the lobby, background
-                // the task instead of destroying an in-memory match.
+                if (view == null) return;
+                // The page owns its logical navigation, including screens
+                // that share one URL. Never exit during loading or a dialog.
+                backPending = true;
                 view.evaluateJavascript(
-                    "(() => { const dialog = document.querySelector('dialog[open]');" +
-                    " if (dialog) { dialog.close(); return true; }" +
-                    " const home = document.querySelector('#exp-run:not([hidden]) #exp-home-btn');" +
-                    " if (home) { home.click(); return true; }" +
-                    " return false; })()", handled -> {
-                        if ("true".equals(handled)) return;
-                        String url = view.getUrl();
-                        if (url != null && url.endsWith("/expedition.html")) {
-                            if (view.canGoBack()) view.goBack();
-                            else view.loadUrl(getBridge().getLocalUrl());
-                        } else {
-                            moveTaskToBack(true);
-                        }
+                    "typeof window.arenaAndroidBack === 'function' ? window.arenaAndroidBack() : 'handled'",
+                    handled -> {
+                        backPending = false;
+                        if ("\"home\"".equals(handled)) moveTaskToBack(true);
                     });
             }
         });

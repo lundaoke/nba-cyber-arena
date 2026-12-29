@@ -937,6 +937,7 @@ $('exp-new').addEventListener('click',async()=>{
  }catch(e){error(e)}finally{busy=false}
 });
 $('exp-home-btn').addEventListener('click',()=>{if(!busy)void home()});
+window.arenaPageBack=()=>{if(busy)return true;if(!$('exp-run').hidden){$('exp-home-btn').click();return true}return false;};
 installAvatarFallback();
 try{
  const c=await api('/api/catalog');catalog=new Map(c.players.map(p=>[p.id,p]));
