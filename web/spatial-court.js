@@ -179,6 +179,28 @@ function floorMarkup(){
 const put=(el,value)=>{if(el.textContent!==String(value))el.textContent=value};
 const xy=(x,y)=>'translate('+(scale*x).toFixed(2)+' '+(scale*y).toFixed(2)+')';
 function teamName(teams,i){return teams[i]??(i?'客队':'主队')}
+function setScoreName(el,name){
+ el.title=name;el.classList.add('team-name-scroll');
+ const text=document.createElement('span');text.textContent=name;el.replaceChildren(text);
+}
+function observeReplayNames(root){
+ const boxes=[...root.querySelectorAll('.tracking-score .team-name-scroll')];
+ const measure=()=>{for(const box of boxes){
+  const label=box.firstElementChild,overflow=Math.max(0,label.scrollWidth-box.clientWidth);
+  box.classList.toggle('name-overflow',overflow>1);
+  label.style.setProperty('--name-shift',-overflow+'px');
+  label.style.setProperty('--name-duration',Math.max(4,overflow/20+3)+'s');
+ }};
+ measure();
+ if(window.ResizeObserver){
+  const observer=new ResizeObserver(()=>{
+   if(!root.isConnected){observer.disconnect();return}
+   measure();
+  });
+  for(const box of boxes){observer.observe(box);observer.observe(box.firstElementChild)}
+ }
+}
+
 
 export function createCourt(root,{teams=[],name=id=>id,live=false}={}){
   root.classList.add('tracking');
@@ -191,7 +213,8 @@ export function createCourt(root,{teams=[],name=id=>id,live=false}={}){
     '<div class="tracking-call"></div><div class="tracking-players">'+teamMarks+'</div>';
   const one=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
   const score=all('.tracking-score b'),time=one('.tracking-score > span'),plan=one('.tracking-plan'),timer=one('.tracking-clock');
-  all('.tracking-score strong').forEach((el,i)=>{const n=teamName(teams,i);el.title=n;if(live){el.classList.add('team-name-scroll');const text=document.createElement('span');text.textContent=n;el.replaceChildren(text)}else el.textContent=n});
+  all('.tracking-score strong').forEach((el,i)=>setScoreName(el,teamName(teams,i)));
+  if(!live)observeReplayNames(root);
   const trail=one('.tracking-trail'),heading=one('.tracking-heading');
   const floor=one('svg'),missing=one('.tracking-missing'),ball=one('.tracking-ball'),toggle=one('.tracking-toggle');
   const phase=one('.tracking-phase'),actor=one('.tracking-actor'),call=one('.tracking-call');
@@ -295,7 +318,7 @@ function eventReplay(root,teams,name){
   root.innerHTML='<div class="tracking-score"><strong></strong><b></b><span></span><b></b><strong></strong></div>'+
     '<div class="tracking-info"></div><div class="tracking-call"></div>';
   const [a,home,time,away,b]=root.firstElementChild.children;
-  put(a,teamName(teams,0));put(b,teamName(teams,1));
+  setScoreName(a,teamName(teams,0));setScoreName(b,teamName(teams,1));observeReplayNames(root);
   return row=>{
     put(home,row.score?.[0]??'—');put(away,row.score?.[1]??'—');
     put(time,period(row.q)+' '+clock(row.clock));

@@ -1,4 +1,5 @@
 // Scenario setup and coach decisions only. The shared engine owns all play.
+import {gameMvp} from './mode-awards.mjs';
 import {createEngine} from './engine.mjs';
 import {advanceGame} from './simulate.mjs';
 import {validatePlan} from './coach.mjs';
@@ -230,7 +231,7 @@ export async function storyAction(s,a,deck){
    g.endEnergy=state.energy;
    s.phase='report';
    s.reports.push({id:s.reports.length,title:g.title,teams:g.codes.map(c=>names[c]),
-    score:result.score,kobe,won,events:g.events,seed:g.seed});
+    score:result.score,kobe,won,events:g.events,seed:g.seed,mvp:gameMvp({result,teams:g.teams}),mvpScope:cfg.clock?'segment':'game'});
   }
  }else if(a.type==='continue'){
   valid(s.phase==='report'&&cfg.series,'当前不能进入下一场');

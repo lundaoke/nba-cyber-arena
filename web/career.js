@@ -1,3 +1,4 @@
+import {gameMvpCard} from './mvp-ui.js';
 import {careerRequest} from './career-client.js';
 import {mountReplay} from './spatial-court.js';
 import {illustration,normalizeAppearance,APPEARANCE_OPTIONS} from './avatar-ui.js';
@@ -142,7 +143,7 @@ function lastGame(game){
  if(!game)return '';
  return '<section class="last-game"><small>上一场 · '+esc(game.title)+'</small><div class="score"><span>'+esc(game.teams[0])+'</span>'+
   '<strong>'+esc(game.score.join(' : '))+'</strong><span>'+esc(game.teams[1])+'</span></div>'+
-  '<div class="line">'+stat('我得了',number(game.pts)+' 分')+stat('篮板',number(game.reb))+stat('助攻',number(game.ast))+stat('分钟',number(game.minutes))+'</div>'+filmButton(game)+'</section>';
+  '<div class="line">'+stat('我得了',number(game.pts)+' 分')+stat('篮板',number(game.reb))+stat('助攻',number(game.ast))+stat('分钟',number(game.minutes))+'</div>'+gameMvpCard(game.mvp,{team:game.mvp?game.teams[game.mvp.side]:''})+filmButton(game)+'</section>';
 }
 function filmButton(game){
  return game.filmId?'<button type="button" data-act="film" data-id="'+esc(game.filmId)+'">查看比赛画面</button>':'';

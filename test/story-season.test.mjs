@@ -66,6 +66,8 @@ test('farewell uses the shared engine and the Easter egg requires both a win and
   assert.equal(r.simulation,'spatial');
   assert.equal(report.kobe,r.stats[0].find(p=>p.n==='Kobe').pts);
   assert.equal(report.won,r.winner===0);
+  assert.equal(report.mvp.side,r.winner);assert.equal(report.mvpScope,'game');
+  assert.equal(report.mvp.points,r.stats[r.winner].find(p=>p.n===report.mvp.id).pts);
   assert.equal(s.easter,report.won&&report.kobe>=60);
   assert.deepEqual(storyView(s).game.score,r.score);
   assert.equal(storyView(s).game.options.length,0);
@@ -108,6 +110,8 @@ for(const [chapter,clock,baseline] of [['2011',434,[73,88]],['2013',19.4,[92,95]
         assert.equal(scored.reduce((v,e)=>v+e.points,0),delta[t]);
       }
       assert.deepEqual(s.reports[0].score,result.score);
+      assert.equal(s.reports[0].mvpScope,'segment');
+      assert.ok(s.reports[0].mvp.points<=delta[s.reports[0].mvp.side]);
       assert.deepEqual(result.quarters.at(-1).score,result.score);
       assert.equal(storyView(s).game.clock,0);
       assert.equal(storyView(s,true).game.segment.history.length,result.history.length);

@@ -572,7 +572,7 @@ dialog::backdrop{background:#070c0de0}
 .live-condition.low .condition-meter meter::-webkit-meter-optimum-value{background:#ef926e}
 .live-condition.low .condition-meter b,.live-condition.foul-risk .condition-name{color:#ff9984}
 .live-condition.foul-risk .condition-name::after{content:' !'}
-.compact-live-page #exp-tracking .tracking-score{padding:4px 5px;line-height:1.2;font-size:clamp(20px,7vw,29px)}
+.compact-live-page #exp-tracking .tracking-score{padding:4px 5px;line-height:1.2;font-size:clamp(20px,6vw,28px)}
 .compact-live-page #exp-tracking .tracking-info{min-height:25px;padding:2px 8px}
 .compact-live-page #exp-tracking .tracking-bar{padding:3px 6px 0;gap:4px}
 .compact-live-page #exp-tracking .tracking-toggle{min-height:32px;padding:3px 6px;font-size:11px}
@@ -614,11 +614,11 @@ dialog::backdrop{background:#070c0de0}
 .decision-score>span:first-child{white-space:nowrap}
 .compact-live-page .team-name-scroll,.decision-score .team-name-scroll{display:block;min-width:0;overflow:hidden;text-overflow:clip;white-space:nowrap;text-align:left}
 .compact-live-page .tracking-score .team-name-scroll{padding:0;text-align:left}
-.compact-live-page .tracking-score .team-name-scroll:last-child{text-align:right}
-.team-name-scroll>span{display:inline-block;width:max-content;max-width:none;white-space:nowrap;color:inherit!important;font:inherit!important}
-.team-name-scroll.name-overflow>span{animation:team-name-slide var(--name-duration,5s) ease-in-out infinite alternate}
-@keyframes team-name-slide{0%,24%{transform:translateX(0)}76%,100%{transform:translateX(var(--name-shift,0px))}}
-@media(prefers-reduced-motion:reduce){.team-name-scroll.name-overflow{overflow-x:auto;scrollbar-width:none}.team-name-scroll.name-overflow>span{animation:none}}
+.compact-live-page :is(.tracking-score,.scoreline) .team-name-scroll:last-child{text-align:right}
+/* A right-aligned overflowing inline block starts offscreen. Anchor it at
+   its beginning before applying the negative marquee translation. */
+.compact-live-page :is(.tracking-score,.scoreline) .team-name-scroll.name-overflow,.decision-score .team-name-scroll.name-overflow{text-align:left}
+
 .decision-coach{margin:4px 0;padding:5px 8px}
 .decision-coach summary{font-size:12px;line-height:1.3;cursor:pointer;color:#a8d4ca}
 .compact-live-page .making-decision .gm-event{margin:5px 0;padding:9px}
@@ -649,3 +649,10 @@ dialog::backdrop{background:#070c0de0}
  #exp-dialog .exp-pick .identity .portrait-detail{min-width:42px;min-height:42px}
  #exp-dialog .choices .exp-pick .player-radar-button{grid-column:1/-1;grid-row:auto}
 }
+
+.compact-live-page .scoreline{grid-template-columns:minmax(0,1fr) max-content max-content max-content minmax(0,1fr)}
+.game-mvp-card.match-mvp{display:grid;align-items:stretch;justify-content:stretch;gap:8px;margin:8px 0}
+.game-mvp-card.match-mvp .game-mvp-label{color:#ffc27e}
+
+.game-mvp-card.match-mvp .game-mvp-primary b{color:#ffc27e}
+.game-mvp-card.match-mvp .game-mvp-details b{color:var(--text)}

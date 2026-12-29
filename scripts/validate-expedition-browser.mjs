@@ -49,10 +49,10 @@ try{
   const geometry=await page.evaluate(()=>{
    const caption=document.querySelector('#call'),team=document.querySelector('.scoreline strong:last-child'),controls=document.querySelector('.controls');
    const top=controls.getBoundingClientRect().top;
-   team.querySelector('.long-team').textContent='2013–14 马刺';team.querySelector('.short-team').textContent='13–14 马刺';
+   team.querySelector('span').textContent='2013–14 马刺';
    document.querySelector('#score-a').textContent='109';document.querySelector('#score-b').textContent='116';
    caption.textContent='马努·吉诺比利进攻，蒂姆·邓肯掩护，托尼·帕克突破，蒂姆·邓肯抢到进攻篮板后补篮命中';
-   return [top===controls.getBoundingClientRect().top,caption.clientHeight===caption.scrollHeight,team.scrollWidth<=team.clientWidth];
+   return [top===controls.getBoundingClientRect().top,caption.clientHeight===caption.scrollHeight,[...document.querySelectorAll('.scoreline>b')].every(e=>getComputedStyle(e).whiteSpace==='nowrap'&&e.scrollWidth<=e.clientWidth+1)];
   });
   assert.deepEqual(geometry,[true,true,true]);
   await snap('live');assert.equal(await page.locator('#ball').getAttribute('cx'),frozen);

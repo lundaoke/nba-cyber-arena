@@ -47,6 +47,9 @@ test('birth of an athlete, market, training limits and serialized shared match r
  assert.ok(r.last.minutes>0&&r.last.score[0]!==r.last.score[1]&&r.last.pts<=r.last.score[0]);
  assert.equal(view(s).phase,'match');
  assert.equal(r.phase,'training');assert.equal(r.actionsLeft,1);
+ assert.equal(r.last.mvp.side,r.last.won?0:1);
+ assert.ok(r.last.mvp.points<=r.last.score[r.last.mvp.side]);
+ assert.deepEqual(view(r).last.mvp,r.last.mvp);
  assert.equal(r.regular.played,1);assert.equal(r.last.startEnergy,100);
  const next=await choose(r,'mid');
  assert.equal(next.phase,'match');assert.equal(next.growth.energy,100);

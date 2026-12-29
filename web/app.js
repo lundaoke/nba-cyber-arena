@@ -1,3 +1,4 @@
+import { gameMvpCard } from './mvp-ui.js';
 import {coreSummary,corePicker,readCorePicker} from './core-ui.js';
 import { mountReplay,hasTracking,isSpatial,describeCourtEvent } from './spatial-court.js';
 import {initSound,soundEffect} from './sound-ui.js';
@@ -445,12 +446,10 @@ function renderSeries(){
  $('series-next').hidden=s.phase!=='between';$('series-mvp').innerHTML=s.series?.mvp?matchMvpMarkup(s.series.mvp,'系列赛 MVP'):'';
 }
 initSound();
-function matchMvpMarkup(mvp,label='本场 MVP'){
+function matchMvpMarkup(mvp,label='本场 MVP',team=''){
  if(!mvp)return '';
  const id=mvp.id??mvp.playerId??mvp.n;
- const value=typeof mvp.points==='number'?mvp.points+' 分':'';
- const extra=[typeof mvp.rebounds==='number'?mvp.rebounds+' 篮板':'',typeof mvp.assists==='number'?mvp.assists+' 助攻':'',typeof mvp.steals==='number'?mvp.steals+' 抢断':'',typeof mvp.blocks==='number'?mvp.blocks+' 盖帽':'',typeof mvp.fga==='number'?'投篮 '+mvp.fgm+'/'+mvp.fga:'',typeof mvp.tpa==='number'?'三分 '+mvp.tpm+'/'+mvp.tpa:'',typeof mvp.fta==='number'?'罚球 '+mvp.ftm+'/'+mvp.fta:'',typeof mvp.turnovers==='number'?mvp.turnovers+' 失误':'',typeof mvp.seconds==='number'?'时间 '+clock(mvp.seconds):''].filter(Boolean);
- return '<p class="muted"><b>'+escape(label)+'</b> '+(id?playerLabel(id):escape(mvp.name??'—'))+' · '+escape([value,...extra].filter(Boolean).join(' · '))+'</p>';
+ return gameMvpCard({...mvp,name:mvp.name??name(id)},{label,team,portrait:id?avatarMarkup(players.get(id),id):''});
 }
 function managerOutcome(s,pair,g,isNew,teams){
  const human=pair.filter(i=>s.config.seats[i].type==='human'),winner=pair[g.winner],win=human.length!==1||human[0]===winner;
@@ -471,7 +470,7 @@ function renderGame(){const s=session;$('game-status').textContent=phases[s.phas
  if($('live-plays').innerHTML!==plays)$('live-plays').innerHTML=plays;
  $('standings').innerHTML=table(['球队','场次','胜','负','得分','失分','净胜分'],s.standings.map(v=>[v.name,v.wins+v.losses,v.wins,v.losses,v.for,v.against,v.net>0?'+'+v.net:v.net]));
  renderCoach();renderConquest();renderInterview();
- if(lastMatches!==s.matches.length){if(s.matches.length>lastMatches&&s.matches.length){const m=s.matches.at(-1),human=m.pair.filter(i=>s.config.seats[i].type==='human');soundEffect(human.length===1&&human[0]!==m.pair[m.result.winner]?'loss':'win');}lastMatches=s.matches.length;$('results').innerHTML=s.matches.map(({pair,result:g,teamStats,mvp,teams},i)=>'<article class="panel result-card">'+managerOutcome(s,pair,g,i===s.matches.length-1,teams)+scoreboard(pair,g.score,'终场 · 第 '+(i+1)+' 场',g.stats.map(r=>[...r].sort((a,b)=>b.pts-a.pts)[0]))+matchMvpMarkup(mvp)+
+ if(lastMatches!==s.matches.length){if(s.matches.length>lastMatches&&s.matches.length){const m=s.matches.at(-1),human=m.pair.filter(i=>s.config.seats[i].type==='human');soundEffect(human.length===1&&human[0]!==m.pair[m.result.winner]?'loss':'win');}lastMatches=s.matches.length;$('results').innerHTML=s.matches.map(({pair,result:g,teamStats,mvp,teams},i)=>'<article class="panel result-card">'+managerOutcome(s,pair,g,i===s.matches.length-1,teams)+scoreboard(pair,g.score,'终场 · 第 '+(i+1)+' 场',g.stats.map(r=>[...r].sort((a,b)=>b.pts-a.pts)[0]))+matchMvpMarkup(mvp,'本场 MVP',mvp&&s.config.seats[pair[mvp.side]]?.name)+
  '<details class="replay-details" data-match-index="'+i+'"><summary>'+(isSpatial(g)?'空间回放 · 球员跑位和球路':'回合回放')+'</summary><div></div></details>'+
  '<p class="muted">随机种子 '+g.seed+' · '+escape(g.version)+' · 获胜：'+escape(s.config.seats[pair[g.winner]].name)+'</p><div class="table-scroll">'+table(['节次',...pair.map(x=>s.config.seats[x].name)],g.quarters.map(q=>['Q'+q.quarter,...q.points]))+'</div><details><summary>半场球队统计</summary><div class="table-scroll">'+table(['球队','得分','投篮','三分','罚球','篮板','助攻','失误','抢断','盖帽'],halftime(g).map((t,j)=>[s.config.seats[pair[j]].name,t.pts,t.fgm+'/'+t.fga,t.tpm+'/'+t.tpa,t.ftm+'/'+t.fta,t.rebounds,t.ast,t.to,t.stl,t.blk]))+'</div></details><details open><summary>全场球队统计</summary><div class="table-scroll">'+table(['球队','得分','投篮','三分','罚球','篮板','助攻','失误','抢断','盖帽','犯规'],teamStats.map((t,j)=>[s.config.seats[pair[j]].name,t.pts,t.fgm+'/'+t.fga,t.tpm+'/'+t.tpa,t.ftm+'/'+t.fta,t.rebounds,t.ast,t.to,t.stl,t.blk,t.pf]))+'</div></details><details><summary>球员技术统计</summary>'+g.stats.map((roster,j)=>'<h4>'+escape(s.config.seats[pair[j]].name)+'</h4><div class="table-scroll">'+table(['球员','时间','分','投篮','三分','罚球','篮板','助攻','抢断','盖帽','失误','犯规','±'],roster.map((p,k)=>[p.n,clock(g.seconds[j][k]),p.pts,p.fgm+'/'+p.fga,p.tpm+'/'+p.tpa,p.ftm+'/'+p.fta,p.orb+p.drb,p.ast,p.stl,p.blk,p.to,p.pf,p.pm]),{playerRows:true})+'</div>').join('')+'</details><details><summary>完整逐回合记录（'+g.history.length+' 条）</summary><ol class="history">'+playList(g.history)+'</ol></details><details><summary>教练决策（'+g.decisions.length+' 次）</summary><ol class="history">'+g.decisions.map(d=>'<li>'+escape('Q'+d.quarter+' '+clock(d.clock)+' '+d.reason+' '+d.score.join(' : ')+' · '+d.plans.map((p,i)=>s.config.seats[pair[i]].name+': '+p.lineup.map(name).join('、')+' / '+offenseText(p)+' / '+defenseText(p)+' / '+p.reason).join('；'))+'</li>').join('')+'</ol></details></article>').join('')}
 }

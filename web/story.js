@@ -1,3 +1,4 @@
+import {gameMvpCard} from './mvp-ui.js';
 import {storyRequest} from './story-client.js';
 import {mountReplay,hasTracking} from './spatial-court.js';
 
@@ -89,7 +90,7 @@ function decision(g){
 }
 function reportList(){
  return '<div class="report-list">'+view.reports.map(r=>'<article><div><small>'+esc(r.title)+'</small><b>'+vs(r.teams,r.score)+'</b>'+
-  (r.kobe!=null?'<small>科比 '+esc(r.kobe)+' 分</small>':'')+'</div>'+button('回放','replay','data-id="'+r.id+'"')+'</article>').join('')+'</div>';
+  (r.kobe!=null?'<small>科比 '+esc(r.kobe)+' 分</small>':'')+(r.mvp?'<small>'+esc(r.mvpScope==='segment'?'接手阶段 MVP':'本场 MVP')+' · '+esc(r.mvp.name)+' · '+esc(r.mvp.points)+' 分</small>':'')+'</div>'+button('回放','replay','data-id="'+r.id+'"')+'</article>').join('')+'</div>';
 }
 function champion(){
  const winner=chapter.sides.find(code=>view.wins[code]>=4);
@@ -105,7 +106,7 @@ function finale(g){
  const actions=chapter.series?button(clinched?'查看系列赛结果':'开始下一场　→','continue','class="primary"'):
   button(retirement?'重试告别战':'再战一场','retry','class="primary"')+(retirement?'':button('重选球队','restart','data-chapter="'+chapter.id+'"'))+button('故事选择','home');
  return '<section class="story-report"><div class="story-kicker">终场　/　'+(last.won?'胜利':'失利')+'</div>'+
-  score(g)+quarterScores(g)+kobeGoal(g)+feedback(last.events)+
+  score(g)+gameMvpCard(last.mvp,{label:last.mvpScope==='segment'?'接手阶段 MVP':'本场 MVP',team:last.mvp?last.teams[last.mvp.side]:''})+quarterScores(g)+kobeGoal(g)+feedback(last.events)+
   (egg?'<aside class="keepsake"><b>隐藏结局 · 最后的灯光</b><p>看台慢慢空了。记分牌上还亮着 '+esc(last.kobe)+' 分。场边的孩子把球衣翻到背面，指着那个 24，久久不肯走。</p></aside>':
    retirement?'<p class="scenario">本场未解锁彩蛋。科比得到至少 60 分且湖人获胜即可解锁。</p>':'')+
   '<div class="report-tools">'+button(takeover()?'接手后回放':'全场回放','replay','data-id="'+last.id+'"')+button('技术统计','roster')+'</div>'+

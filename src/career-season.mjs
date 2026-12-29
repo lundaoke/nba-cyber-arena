@@ -1,5 +1,6 @@
 // The player manages a career. Games are owned by the shared engine.
 // Years always mean the year in which the NBA season ends.
+import {gameMvp} from './mode-awards.mjs';
 import {playGame} from './simulate.mjs';
 import {seasonLeague} from './career-league.mjs';
 import {schedule,standings,processResult,roundNames} from './career-competition.mjs';
@@ -277,7 +278,7 @@ async function play(s,style,deck,onFilm){
  const result=await playGame({teams,seed,simulation:'spatial',coaches:[coach,coach],keepHistory:!!onFilm});
  const p=result.stats[0].find(x=>x.n==='LeBron'),won=result.winner===0;
  s.last={title:matchTitle(s),teams:[league.names[s.club],league.names[s.opponent]],seed,style,won,
-  score:result.score,pts:p.pts,reb:p.orb+p.drb,ast:p.ast,minutes:round(result.secondsByPlayer.LeBron/60),
+  score:result.score,mvp:gameMvp({result,teams}),pts:p.pts,reb:p.orb+p.drb,ast:p.ast,minutes:round(result.secondsByPlayer.LeBron/60),
   fga:p.fga,fgm:p.fgm,tpa:p.tpa,tpm:p.tpm,stl:p.stl,blk:p.blk,to:p.to,
   endEnergy:round(result.finalEnergyByPlayer.LeBron),round:s.bracket?.round??null,
   filmId:s.yearEnd+'-'+s.games.length,startEnergy:result.initialEnergyByPlayer.LeBron};

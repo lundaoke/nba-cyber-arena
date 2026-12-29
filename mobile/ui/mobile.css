@@ -116,7 +116,9 @@ body :is(#custom-player-dialog, #scout-dialog, #history-dialog, #exp-dialog) {
 .expedition .actions select { min-width: 0; }
 .expedition .actions .release { flex: 1 1 100%; }
 .expedition .actions .release select { flex: 1; max-width: none; }
-.expedition .scoreline { grid-template-columns: minmax(0,1fr) auto auto auto minmax(0,1fr); }
+.expedition .scoreline { grid-template-columns: minmax(0,1fr) max-content max-content max-content minmax(0,1fr); }
+.expedition .scoreline > b { min-width:3.2ch; white-space:nowrap; overflow-wrap:normal; word-break:normal; }
+.expedition .scoreline > #game-clock { min-width:8ch; }
 #game-clock { white-space: nowrap; }
 #exp-saves { grid-template-columns: minmax(0, 1fr); }
 #exp-saves button { white-space: normal; }
