@@ -1,3 +1,4 @@
+import {coreSummary,corePicker,readCorePicker} from './core-ui.js';
 import { mountReplay,hasTracking,isSpatial,describeCourtEvent } from './spatial-court.js';
 import {initSound,soundEffect} from './sound-ui.js';
 import { initHistoryUI, historyRules as ruleSummary } from './history-ui.js';
@@ -76,13 +77,21 @@ function coachGrades(card){
 function renderManagers(){
  if(!session)return;
  const phase=session.phase,active=['ready','between'].includes(phase);
- const key=JSON.stringify([session.id,phase,session.config.seats.map(s=>[s.name,s.type,s.coachModel,s.coachDifficulty,s.coachId,s.coachFocus,s.style])]);
+ const key=JSON.stringify([session.id,phase,session.config.seats.map(s=>[s.name,s.type,s.coachModel,s.coachDifficulty,s.coachId,s.coachFocus,s.style]),session.teamCores,session.currentTeams??session.draft?.teams]);
  if(key===managerKey)return;managerKey=key;
- const rows=active?session.config.seats.map((s,i)=>({s,i})).filter(({s})=>s.type==='human').map(({s,i})=>'<article class="manager-team"><div><strong>'+escape(s.name)+'</strong><small>主教练：'+escape(coachTitle(s))+'</small></div><label>战略方向<select data-manager-direction="'+i+'" aria-label="'+attrs(s.name)+' 战略方向">'+Object.entries(directionNames).map(([id,label])=>'<option value="'+id+'" '+(id===s.style?'selected':'')+'>'+escape(label)+'</option>').join('')+'</select></label><label>机动强化<select data-manager-focus="'+i+'" aria-label="'+attrs(s.name)+' 机动强化"><option value="">无 · 信任教练</option>'+((catalog?.coachAttributes??[]).map(x=>'<option value="'+attrs(x.id)+'" '+(s.coachFocus===x.id?'selected':'')+'>'+escape(x.name)+'</option>').join(''))+'</select></label>'+coachGrades(session.coachCards?.[i])+'</article>').join(''):'';
+ const coreCards=i=>(session.currentTeams?.[i]??session.draft.teams[i]??[]).map(id=>players.get(id)).filter(Boolean);
+ const rows=active?session.config.seats.map((s,i)=>({s,i})).filter(({s})=>s.type==='human').map(({s,i})=>'<article class="manager-team"><div><strong>'+escape(s.name)+'</strong><small>主教练：'+escape(coachTitle(s))+'</small></div><label>战略方向<select data-manager-direction="'+i+'" aria-label="'+attrs(s.name)+' 战略方向">'+Object.entries(directionNames).map(([id,label])=>'<option value="'+id+'" '+(id===s.style?'selected':'')+'>'+escape(label)+'</option>').join('')+'</select></label><label>机动强化<select data-manager-focus="'+i+'" aria-label="'+attrs(s.name)+' 机动强化"><option value="">无 · 信任教练</option>'+((catalog?.coachAttributes??[]).map(x=>'<option value="'+attrs(x.id)+'" '+(s.coachFocus===x.id?'selected':'')+'>'+escape(x.name)+'</option>').join(''))+'</select></label>'+'<details class="manager-core-details"><summary>'+escape(coreSummary(session.teamCores?.[i],coreCards(i)))+' · 设置核心</summary>'+corePicker(session.teamCores?.[i],coreCards(i),i)+'</details>'+coachGrades(session.coachCards?.[i])+'</article>').join(''):'';
  $('manager-ready').innerHTML=phase==='ready'?rows:'';
  $('manager-between').innerHTML=phase==='between'?rows:'';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-control-mode]');if(!b)return;controlMode=b.dataset.controlMode;updateManagerMode()});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-core-save],[data-core-auto]');if(!b||busy||!session)return;
+ const panel=b.closest('.core-picker');if(panel?.dataset.coreTeam==null)return;
+ let cores;try{cores=readCorePicker(panel,b.hasAttribute('data-core-auto'))}catch{return}
+ const team=Number(panel.dataset.coreTeam);
+ void action(async()=>{session=await api('/api/sessions/'+session.id+'/team-cores',{team,cores});render()});
+});
 document.addEventListener('change',e=>{
  if(e.target.closest('#lobby'))updateManagerMode();
  if(!e.target.matches('[data-manager-direction],[data-manager-focus]'))return;

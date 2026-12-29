@@ -1,3 +1,4 @@
+import {coreRotationBonus} from './team-cores.mjs';
 import {eligibleIndices} from './engine.mjs';
 import { getDraftView } from './draft.mjs';
 import { ruleCoach } from './coach.mjs';
@@ -66,7 +67,7 @@ function bestLineup(view,hard){
   if(eligible.length<5)throw Error('No eligible fifth player');
   const closing=view.quarter>=4&&view.clock<=360;
   const individual=({p,i},slot)=>quality(p)*.5+slotRole(p,slot)*.5+(positions(p).includes(slot)?13:-10)+
-    (view.ownEnergy[i]-85)*(closing?.25:.62)-(!closing&&view.ownStats[i].pf>=view.quarter+2?7:0);
+    (view.ownEnergy[i]-85)*(closing?.25:.62)-(!closing&&view.ownStats[i].pf>=view.quarter+2?7:0)+coreRotationBonus(view,p,slot);
   if(!hard){
     const used=new Set(),out=[];
     for(let slot=0;slot<5;slot++){

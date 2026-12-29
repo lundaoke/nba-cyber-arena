@@ -106,6 +106,12 @@ try{
    assert.ok(await page.locator('#arena-action-dock #start').isVisible());
    assert.match(await page.locator('#rosters').innerText(),/凯尔特人/);
    assert.match(await page.locator('#rosters').innerText(),/历史十杰/);
+   const manager=page.locator('#manager-ready .manager-core-details').first();await manager.locator('summary').click();
+   const select=manager.locator('[data-core-role=first]'),ids=await select.locator('option').evaluateAll(o=>o.map(x=>x.value).filter(Boolean));
+   await select.selectOption(ids[0]);await manager.locator('[data-core-role=second]').selectOption(ids[1]);await manager.locator('[data-core-role=auxiliary]').selectOption(ids[2]);
+   await manager.locator('[data-core-save]').click();
+   await page.waitForFunction(()=>document.querySelector('#manager-ready .manager-core-details summary')?.textContent.includes('双核'));
+
    await fit();
    // View campaign help and walk into a real game.
    await page.goto(base+(mobile?'/expedition.html':'/expedition'));
@@ -191,6 +197,14 @@ try{
    if(await scout.count()){await closed(scout);await scout.locator('summary').click();assert.ok(await scout.locator('.insight').count()>0);await scout.locator('summary').click();}
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('系列内疲劳；对手结束后'));
    await fit();
+   await page.locator('[data-act=teamCoreMenu]').click();
+   const coreBox=page.locator('#exp-dialog .core-picker'),coreIds=await coreBox.locator('[data-core-role=first] option').evaluateAll(o=>o.map(x=>x.value).filter(Boolean));
+   await coreBox.locator('[data-core-role=first]').selectOption(coreIds[0]);await coreBox.locator('[data-core-role=second]').selectOption(coreIds[0]);await coreBox.locator('[data-core-save]').click();
+   assert.match(await coreBox.locator('.core-error').innerText(),/重复/);
+   await coreBox.locator('[data-core-role=second]').selectOption(coreIds[1]);await coreBox.locator('[data-core-role=auxiliary]').selectOption(coreIds[2]);await coreBox.locator('[data-core-save]').click();
+   await page.locator('#exp-dialog').waitFor({state:'hidden'});assert.match(await page.locator('#exp-decision .core-overview').innerText(),/经理指定.*双核/s);
+   await page.locator('[data-act=teamCoreMenu]').click();await page.locator('#exp-dialog [data-core-auto]').click();
+   await page.locator('#exp-dialog').waitFor({state:'hidden'});assert.match(await page.locator('#exp-decision .core-overview').innerText(),/教练推荐/);
    // Ready-mode custom two-tier picker uses existing IDs, not a native dropdown.
    await page.locator('#exp-directive').click();
    assert.equal(await page.locator('[data-act=chooseDirective]').count(),5);

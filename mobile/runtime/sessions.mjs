@@ -1,3 +1,4 @@
+import {resolveTeamCores,validateTeamCores,applyTeamCorePlan} from './src/team-cores.mjs';
 // Worker entry template. buildSessions() fills the shared sections before bundling.
 import {playGame,summarize,normalizeSimulation} from './src/simulate.mjs';
 import {normalizeRules} from './src/officiating.mjs';

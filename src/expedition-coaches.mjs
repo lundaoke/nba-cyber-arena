@@ -1,3 +1,4 @@
+import {coreRotationBonus} from './team-cores.mjs';
 /** Campaign-only historical coaching archetypes. These are game interpretations, not measured abilities. */
 import {coachAbilities,coachAbilityCards,DIRECTIVE_FOCUS} from './coach-attributes.mjs';
 import {coachBondCatalog,bondRotationPreference,applyCoachBonds} from './coach-bonds.mjs';
@@ -87,7 +88,7 @@ function selectFive(view,coach,directive,openingStar,a,focus){
    if(directive==='three')v+=(r(p,2)-75)*.5;
    v+=Math.max(0,quality(p)-78)*Math.max(0,a.stars.effective-70)*.013;
    if(urgency)v+=quality(p)*(.12+(a.clutch.effective-70)*.003);
-   if(!focus)v+=bondRotationPreference(coach.id,p,view,directive);
+   v+=coreRotationBonus(view,p,slot);if(!focus)v+=bondRotationPreference(coach.id,p,view,directive);
    if(coach.id==='grandma'&&p.n==='Shaq')v+=26;
    if(p.n==='favor-lebron-michael-curry')v+=55;
    const value=rec.score+v,m=mask|bit,old=next.get(m);

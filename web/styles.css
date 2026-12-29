@@ -804,3 +804,18 @@ td .avatar-name{vertical-align:middle}
 .fixed-action-dock{position:fixed;left:50%;bottom:var(--inset-bottom,env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(100% - 22px,960px);z-index:40;box-sizing:border-box;background:#172121f7;border:1px solid #405454;border-radius:13px;padding:9px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 -4px 22px #0005;flex-wrap:wrap}
 .fixed-action-dock[hidden]{display:none!important}.fixed-action-dock>button{flex:1;max-width:540px;min-width:0;white-space:normal}.fixed-action-dock>.actions{width:100%;margin:0!important;padding:0!important;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:none;box-shadow:none}.fixed-action-dock>.actions button{flex:1;min-width:0;white-space:normal}.fixed-action-dock>.controls select{max-width:145px}.fixed-action-dock>.controls label{display:flex;align-items:center;gap:6px;min-width:0}.has-arena-dock main,.expedition.has-action-dock{padding-bottom:calc(var(--action-dock-height,72px) + 26px)!important}.has-arena-dock,.has-action-dock{scroll-padding-bottom:calc(var(--action-dock-height,72px) + 16px)}
 @media(max-width:600px){.fixed-action-dock{width:calc(100% - 14px);padding:7px;gap:5px}.fixed-action-dock button{min-height:42px}.fixed-action-dock>.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.fixed-action-dock>.controls select{width:100%;max-width:none}.fixed-action-dock>.controls label{flex-wrap:wrap;display:flex}.fixed-action-dock>.controls label select{flex:1}}
+/* GM core policy: compact summary, explicit one-step save, no visible raw ability scores. */
+.core-overview{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;border:1px solid #52665f;background:#21312e;border-radius:9px;padding:8px;margin:8px 0;color:#b3e1d0}
+.core-overview>strong{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.core-overview button{margin-left:auto;white-space:nowrap;min-height:36px}
+.core-picker{display:grid;gap:10px;min-width:0}
+.core-recommend{display:grid;gap:4px;padding:10px;border:1px solid #627b70;border-radius:9px;background:#24362f;line-height:1.35;overflow-wrap:anywhere}
+.core-recommend>b{font-size:12px;color:#a8d4ca}.core-recommend>strong{color:#e2f0e7;font-size:14px}
+.core-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.core-fields label{min-width:0;display:grid;gap:4px;max-width:none;font-size:12px;align-items:start}
+.core-fields select{width:100%;min-width:0;max-width:none;padding:8px 4px}
+.core-actions{display:flex;gap:8px}.core-actions button{flex:1;min-width:0;white-space:normal}
+.core-error{color:#ffa899;margin:0;font-size:12px}
+.manager-core-details{flex:1 1 100%;min-width:0;padding:6px 8px;border:1px solid #405454;border-radius:8px}
+.manager-core-details summary{cursor:pointer;font-size:13px;white-space:normal;color:#a8d4ca}
+@media(max-width:600px){.core-fields{grid-template-columns:1fr}.core-recommend>strong{font-size:13px}.core-picker{gap:6px}.core-fields label{grid-template-columns:76px minmax(0,1fr);align-items:center}.core-fields select{min-height:40px}}

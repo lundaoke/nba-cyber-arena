@@ -8,7 +8,7 @@ import { validatePlan } from './coach.mjs';
 
 const MAX_RESPONSE = 1_000_000;
 const SECRETS = /^(?:seed|initialSeed|futureSeed|rng|prng|rngState|randomState|randomSeed|futureRandom|apiKey|apiKeyEnv|authorization|credentials?|token|secret|password|headersEnv)$/i;
-const COACH_FIELDS = ['eligibleOwnNames','playmakers','courtBrains','traits','potentialSynergies','synergyCatalog','rules','reason','side','quarter','clock','score','ball','teamFouls','momentum','runs','timeoutsUsed','ownRoster','opponentRoster','ownStats','opponentStats','ownEnergy','opponentEnergy','ownSeconds','opponentSeconds','lineups','recent','seriesHistory'];
+const COACH_FIELDS = ['eligibleOwnNames','playmakers','courtBrains','traits','potentialSynergies','synergyCatalog','rules','reason','side','quarter','clock','score','ball','teamFouls','momentum','runs','timeoutsUsed','ownRoster','opponentRoster','ownStats','opponentStats','ownEnergy','opponentEnergy','ownSeconds','opponentSeconds','lineups','recent','seriesHistory','teamCores'];
 // Preserve public data while rejecting internal randomness and credentials.
 function publicData(value) {
  if (Array.isArray(value)) return value.map(publicData);
@@ -180,7 +180,7 @@ export function createLLMCoach(config){
  const role=readFileSync(new URL('../agents/'+profile+'.md',import.meta.url),'utf8');
  const focusNames={offense:'进攻构建',defense:'防守布置',adaptability:'临场应变',stars:'巨星使用',teamwork:'团队融合',rotation:'轮换管理',morale:'稳定士气与合法暂停',clutch:'关键时刻'};
  const focus=focusNames[config.coachFocus]?'\n总经理本阶段机动要求：优先加强'+focusNames[config.coachFocus]+'，由你根据场上情况通过合法计划执行，不改变球员能力。':'';
- return view=>agent({task:'coach',view:Object.fromEntries(COACH_FIELDS.filter(k=>k in view).map(k=>[k,view[k]])),system:common+'\n'+role+'\n'+coachPreference(config.coachStyle)+focus+'\n'+COACH_CONTRACT,validate:plan=>validatePlan(plan,view)});
+ return view=>agent({task:'coach',view:Object.fromEntries(COACH_FIELDS.filter(k=>k in view).map(k=>[k,view[k]])),system:common+'\n'+role+'\n'+coachPreference(config.coachStyle)+focus+'\n teamCores 是经理指定或自动推荐的并列核心 primary（最多2）及辅助核心 auxiliary。依据可用性、体力、犯规、实际错位与球员特质分配合理轮换、进攻职责和球权；双核地位相同，辅助核心分担职责，核心休息时仍按场面调整。只用已有合法字段，不增加球员能力。\n'+COACH_CONTRACT,validate:plan=>validatePlan(plan,view)});
 }
 export function createLLMDraftAgent(config){
  const agent=createLLMAgent(config);
