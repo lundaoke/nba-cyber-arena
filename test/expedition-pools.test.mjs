@@ -21,7 +21,8 @@ async function draft(s,seed){
    try{
     s=await act(s,'refresh');
     assert.ok(s.offer.every(id=>legal(s.pool[id],view.poolPreset)&&!oldIds.has(identity(s.pool[id]))));
-    assert.equal(s.refreshes,before.refreshes-1);
+    assert.equal(s.refreshes,0);
+    assert.ok(expeditionView(s).draftRefreshUsed.every(Boolean));
    }catch(e){
     // A frozen budget may leave fewer than three new valid identities.
     // The offer is still playable, and failed refresh is fully atomic.

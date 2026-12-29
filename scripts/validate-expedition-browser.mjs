@@ -23,14 +23,21 @@ try{
    const after=await ids();
    assert.equal(after[0],before[0]);assert.equal(after[2],before[2]);assert.ok(!before.includes(after[1]));
   };
-  await click('refresh');await page.getByText('换一批 · 2').waitFor();
-  await swapMiddle();await page.getByText('换一批 · 1').waitFor();
+  await swapMiddle();
+  const swaps=page.locator('.draft-card [data-act=refreshOne]');
+  const middle=await swaps.nth(1).getAttribute('data-id');
+  assert.ok(await swaps.nth(1).isDisabled());
+  await page.locator('.draft-card.redrawn .portrait-detail').click();
   await click('compareSwap');assert.equal(await page.locator('.metric').count(),11);await click('close');
-  for(let n=0;n<5;n++){
-   assert.equal(await page.locator('.skills b').count(),24);
-   if(n===4)await snap('draft');
+  await click('refresh');await page.locator('[data-act=refresh]:disabled').waitFor();
+  assert.equal(await page.locator('.draft-card [data-act=refreshOne]:disabled').count(),3);
+  assert.equal(await swaps.nth(1).getAttribute('data-id'),middle);
+  for(let n=0;n<12;n++){
+   assert.equal(await page.locator('.draft-card .player-radar-button').count(),3);
+   if(n>0)assert.equal(await page.locator('.draft-card [data-act=refreshOne]:enabled').count(),3);
+   if(n===11)await snap('draft');
    await click('draft');
-   await page.waitForFunction(n=>n===4?document.querySelector('#exp-title').textContent==='赛前调整':document.querySelector('#exp-sub').textContent.includes('第 '+(n+2)+' 轮'),n);
+   await page.waitForFunction(n=>n===11?document.querySelector('[data-act=play]')!==null:document.querySelector('#exp-sub').textContent.includes('第 '+(n+2)+' 轮'),n);
   }
   await click('team');assert.match(await page.locator('#exp-dialog-title').textContent(),/12\/12/);await click('close');
   await snap('ready');
@@ -88,7 +95,7 @@ try{
   await page.locator('#core-info').waitFor();await snap('core');
   assert.equal(await page.locator('#core-template option').count(),16);
   await page.locator('#exp-new').click();await page.locator('[data-act=hireCoach]:not([data-id=grandma])').first().click();
-  for(let n=2;n<=5;n++){
+  for(let n=2;n<=12;n++){
    await page.locator('#exp-sub').getByText('第 '+n+' 轮').waitFor();
    await click('draft');
   }

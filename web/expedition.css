@@ -36,6 +36,16 @@ body{--max:1060px;--line:#354242;--muted:#a9b9b6;--accent:#ffb35b;--pad:clamp(14
 .choices button{margin-top:auto}
 .pick-buttons{display:flex;gap:8px;margin-top:auto}
 .pick-buttons .primary{flex:1}
+.coach-choice-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.coach-choice-actions button{padding-inline:5px;min-height:42px}
+.coach-choice.redrawn{box-shadow:0 0 0 2px var(--blue)}
+.coach-choice-hint{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;color:var(--muted);font-size:14px}
+.coach-choice-hint b{white-space:nowrap;color:var(--accent2)}
+.coach-choice{min-width:0}
+@media(min-width:761px) and (max-width:890px){
+ .choices>.coach-choice{padding:16px}
+ .coach-choice-actions{grid-template-columns:1fr}
+}
 .exp-pick.redrawn{box-shadow:0 0 0 2px var(--blue)}
 .identity{position:relative;align-items:flex-start;flex-direction:column;gap:10px}
 .identity strong{font-size:20px;line-height:1.35}

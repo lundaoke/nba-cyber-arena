@@ -82,12 +82,15 @@ test('fixed seed deterministic and refresh actions preserve budget or reject ato
  let a=createExpedition({seed:81,difficulty:'hard'}),b=createExpedition({seed:81,difficulty:'hard'});
  assert.deepEqual(a,b);const coach=a.coachOffer.find(x=>x!=='grandma')??a.coachOffer[0];
  a=await act(a,'hireCoach',{id:coach});b=await act(b,'hireCoach',{id:coach});assert.deepEqual(a.offer,b.offer);
- const original=[...a.offer];a=await act(a,'refresh');assert.ok(a.offer.every(id=>!original.includes(id)));
+ const original=[...a.offer];
  const first=a.offer[0],others=a.offer.slice(1);a=await act(a,'refreshOne',{id:first});assert.deepEqual(a.offer.slice(1),others);
+ const locked=a.offer[0];a=await act(a,'refresh');assert.ok(a.offer.every(id=>!original.includes(id)));
+ assert.equal(a.offer[0],locked);assert.equal(a.refreshes,0);
  const budgetBefore=structuredClone(a.draftBudget);assert.equal(budgetBefore.selectedUnits,0);
  for(let i=0;i<5;i++){const before=structuredClone(a);
   if(a.refreshes>0){try{a=await act(a,'refresh')}catch(e){assert.match(e.message,/身价规划|候选/);assert.deepEqual(a,before);}}
   a=await act(a,'draft',{id:a.offer[0]});
+  assert.equal(a.refreshes,a.offer.length);
  }
  const d=expeditionView(a).draftBudget;assert.ok(d.selectedValue>=d.min&&d.selectedValue<=d.max);
 });

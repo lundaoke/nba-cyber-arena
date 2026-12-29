@@ -1,0 +1,153 @@
+/* Chapter selection, sideline and post-game report. */
+.story-page{
+  --gold:#ffbc6b;--mint:#97e4d4;--edge:#3a494a;--paper:#1a2426;
+  background:radial-gradient(ellipse at 14% 0%,#203735 0,transparent 52rem),#111718;
+  min-height:100vh;line-height:1.5;
+}
+.story-head,#story-main{width:100%;max-width:1160px;margin:auto;padding-inline:clamp(14px,3.6vw,40px)}
+.story-head,.save-line,.story-route,.dugout-head,.game-head,.dialog-bar,.report-list article{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.story-head{padding-block:10px;border-bottom:1px solid var(--edge);display:grid;grid-template-columns:1fr auto 1fr}
+.story-head h1{font-size:19px;letter-spacing:.06em}
+.story-head .return,.story-head button,.save-line button{display:flex;align-items:center;gap:6px;color:var(--mint);background:none;border:0;text-decoration:none;min-height:44px;font-size:14px;font-weight:650}
+.story-head button,.save-line button{justify-self:end;padding:4px 0}
+.story-page :is(a,button,label,summary){touch-action:manipulation}
+.story-page button{overflow-wrap:anywhere}
+#story-main{padding-block:18px 36px}
+.intro-heading{margin:8px 0 24px}
+.intro-heading h2,.story-choose h2{font-size:clamp(28px,4vw,42px);line-height:1.25}
+.intro-heading p,.story-choose>p,.save-line,#story-watching p,.story-report p{color:var(--muted);margin-top:6px}
+.story-section>h3{display:flex;align-items:center;gap:12px;color:var(--accent2);font-size:16px;letter-spacing:.08em;margin-bottom:12px}
+.story-section>h3::after{content:"";flex:auto;border-bottom:1px solid var(--edge)}
+.story-section+.story-section{margin-top:28px}
+.story-covers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.story-section+.story-section .story-covers{grid-template-columns:repeat(2,minmax(0,1fr))}
+.story-cover,.story-decision,.story-report,.opening-score,#story-watching{
+  background:var(--paper);border-radius:14px;border:1px solid var(--edge);overflow:hidden;
+}
+.story-cover{--paper:#1c2627;--paint:#47362a;--accent-ink:#ffc478;display:flex;flex-direction:column;min-width:0}
+.story-cover:nth-child(2){--paint:#204247;--accent-ink:#98e4dd}
+.story-cover:nth-child(3){--paint:#4b302c;--accent-ink:#ffac8a}
+.story-section+.story-section .story-cover:first-child{--paint:#4b3532;--accent-ink:#ffbf9e}
+.cover-art{position:relative;overflow:hidden;background:linear-gradient(118deg,var(--paint),transparent 116%);height:clamp(100px,12vw,142px)}
+.cover-art::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-32deg,transparent 0 8px,#ffffff04 9px 10px)}
+.cover-art svg{position:absolute;width:100%;height:152%;top:-26%;left:0;color:#ffffff2e}
+.cover-art svg text{font:italic 800 210px system-ui;fill:var(--accent-ink);letter-spacing:-13px}
+.cover-info{display:flex;flex:1;flex-direction:column;padding:18px;min-width:0}
+.story-kicker{font:700 13px/1.6 ui-monospace,monospace;color:var(--accent-ink,var(--gold));letter-spacing:.065em}
+.cover-info h3{font-size:clamp(21px,2vw,26px);margin:4px 0 6px}
+.cover-info p,.scenario,.match-plan{font-size:14px;color:var(--muted)}
+.cover-info p{margin-bottom:18px}
+.cover-status{margin-top:auto;font:600 13px/1.5 system-ui;color:var(--mint)}
+.report-tools,.story-submit{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.report-tools button,.story-submit button{flex:1 1 80px;padding-inline:7px;min-height:44px}
+.cover-info .primary,.side-picks button:hover:not(:disabled){background:var(--accent-ink);color:#172122;border-color:transparent}
+.seed-option{margin-top:18px;border:0;background:none;padding:0;color:var(--muted);font-size:14px}
+.seed-option input{max-width:320px}
+.story-route{margin:0 0 15px;flex-wrap:wrap;color:var(--gold);font-size:14px;font-weight:650}
+.story-route b{color:var(--mint);letter-spacing:.02em}
+.story-choose{max-width:760px;margin:clamp(22px,7vh,78px) auto}
+.story-choose h2{margin-top:10px}
+.side-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:26px 0 16px}
+.side-picks button{--accent-ink:var(--gold);display:grid;justify-items:start;gap:12px;padding:clamp(14px,3vw,32px);text-align:left;background:linear-gradient(125deg,#413326,#222a2a);color:var(--accent-ink);border-color:#826541}
+.side-picks button+button{--accent-ink:var(--mint);background:linear-gradient(125deg,#1c413f,#20292b);border-color:#4a807b}
+.side-picks strong{font-size:clamp(24px,4vw,40px)}
+.side-picks small{font:700 14px ui-monospace,monospace;letter-spacing:.12em}
+.side-picks span{font-size:14px}
+.scenario{padding:12px;border-left:2px solid var(--edge);background:#ffffff04}
+.game-head{margin-bottom:14px}
+.game-head h2{font-size:clamp(21px,2.4vw,28px);line-height:1.4}
+.game-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(312px,1fr);gap:18px;align-items:start}
+.story-stage,#story-turn{min-width:0}
+.story-stage{position:sticky;top:8px}
+.story-stage .court-replay{margin-bottom:0}
+.story-decision,.story-report,#story-watching,.opening-score{padding:clamp(12px,2vw,20px)}
+#story-watching p{font-size:14px}
+#story-watching button,.story-choose>.primary{margin-top:12px;width:100%}
+.dugout-head h3{font-size:20px}
+.dugout-head button{padding:6px 12px;color:var(--mint);font-size:14px}
+.match-context{margin-top:10px;font-size:15px}
+.checkpoint{color:var(--mint);font-size:14px;margin-block:8px}
+#story-content[aria-busy=true]{opacity:.75;cursor:progress;pointer-events:none}
+.match-plan{margin-top:8px}
+.kobe-goal{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin-top:10px;font-size:14px;color:var(--gold)}
+.kobe-goal progress{width:100%;height:9px;accent-color:var(--gold)}
+.story-events{list-style:none;margin:12px 0 0;padding:0}
+.story-events li{padding:8px 12px;background:#193b36;color:#b6ebe2;border-left:2px solid #82ccbd;font-size:14px}
+.story-events li+li{margin-top:4px}
+#order-form fieldset{min-width:0;border:0;padding:0;margin:12px 0}
+#order-form legend{margin-bottom:8px;font-size:14px;color:var(--accent2)}
+.plan-choice,.story-timeout{display:flex;align-items:center;gap:10px;cursor:pointer;padding:9px;margin:0;border-radius:8px;border:1px solid var(--edge);font-size:14px}
+.plan-choice+.plan-choice{margin-top:6px}
+.plan-choice span{min-width:0}
+.plan-choice small{display:block;color:var(--muted);font-size:13px;line-height:1.4;margin-top:2px;font-weight:400;overflow-wrap:anywhere}
+.plan-choice:has(input:checked){border-color:#bc884a;background:#362e24}
+.plan-choice:has(input:checked) b{color:var(--gold)}
+.story-timeout{min-height:44px;padding-inline:0;border:0}
+.story-timeout:has(input:disabled){color:var(--muted)}
+.story-timeout span{margin-left:auto;color:var(--mint)}
+.report-score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;text-align:center;background:#11191a;padding:14px 8px;border-radius:9px;margin-block:12px}
+.report-score strong{font-size:14px;color:var(--gold);overflow-wrap:anywhere}
+.report-score strong:last-child{color:var(--mint)}
+.report-score b{font-size:clamp(20px,3vw,30px)}
+.story-periods{display:flex;gap:7px;flex-wrap:wrap;margin-block:12px}
+.story-periods div{flex:1 1 64px;display:grid;gap:4px;text-align:center;font-size:14px}
+.story-periods small,.report-list small{color:var(--muted)}
+.opening-score p{text-align:center;color:var(--muted)}
+.story-report .scenario,.keepsake{margin-top:12px}
+.keepsake{padding:13px;border:1px solid #94673c;border-radius:9px;background:#372b1f;color:var(--gold)}
+.keepsake p{color:#f7dcb9;font-size:14px}
+.report-list article{padding:14px 0;border-bottom:1px solid var(--edge)}
+.report-list b,.report-list small{display:block;overflow-wrap:anywhere}
+.report-list button{flex:none}
+.save-line{margin-top:15px;color:var(--muted);font-size:13px}
+.save-line button{flex:none}
+#story-error{margin:0 0 12px;color:#ffb5a0}
+#story-dialog{width:min(94vw,900px);max-height:88vh;max-height:88dvh;border:1px solid var(--edge);border-radius:14px;padding:0 16px 18px;background:var(--paper);color:var(--text)}
+#story-dialog::backdrop{background:#050e0edb}
+.dialog-bar{position:sticky;top:0;padding:12px 0;background:var(--paper);z-index:2}
+.dialog-bar h2{font-size:19px}
+.dialog-bar button{flex:none;padding:5px 12px}
+.roster-teams h3,.stats-title{font-size:16px;margin:16px 0 8px}
+.stats-title{color:var(--mint)}
+.story-scroll{overflow:auto;overscroll-behavior-inline:contain}
+.story-scroll table{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.story-scroll :is(td,th){padding:7px 8px;text-align:center}
+.story-scroll tr>:first-child{position:sticky;left:0;background:#202d2e;z-index:1;text-align:left;white-space:normal;min-width:90px;max-width:160px;overflow-wrap:anywhere}
+.story-scroll tr.star-row{color:var(--gold)}
+.story-scroll meter{width:48px;height:12px}
+@media(max-width:860px){
+ .game-layout,.story-covers,.story-section+.story-section .story-covers{grid-template-columns:minmax(0,1fr);gap:12px}
+ .story-stage{position:static}
+ #story-watching{display:flex;align-items:center;gap:12px}
+ #story-watching p{display:none}
+ #story-watching button{flex:1;width:auto;margin-top:0}
+ .story-cover{display:grid;grid-template-columns:minmax(88px,28%) 1fr}
+ .cover-art{height:100%}
+ .cover-art svg{width:140%;left:-15%}
+ .cover-info{padding:13px;gap:2px}
+ .cover-info p{margin-bottom:6px;font-size:13px}
+ .cover-info .report-tools{margin-top:7px}
+ .cover-info button{font-size:14px}
+ .intro-heading{margin:0 0 16px}
+ .story-head{padding-block:4px}
+ #story-main{padding-top:12px}
+ .story-route{font-size:13px;margin-bottom:6px}
+ .game-head{margin-bottom:4px}
+ .story-submit{position:sticky;bottom:0;background:var(--paper);padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}
+ #story-dialog{padding-inline:10px}
+}
+@media(max-width:375px){
+ .story-cover{grid-template-columns:69px minmax(0,1fr)}
+ .cover-info{padding:11px}
+ .cover-info h3{font-size:20px}
+ .story-head .return,.story-head button{font-size:13px}
+ .side-picks button{padding:12px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .story-stage .tracking-players{display:none}
+ .story-stage .tracking-floor{max-height:54vh}
+ .story-stage .tracking-call{height:1.6em}
+ .story-stage .tracking-bar{padding-block:0}
+}

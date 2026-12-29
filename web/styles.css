@@ -622,6 +622,8 @@ td .avatar-name{vertical-align:middle}
 .mode-entry:disabled{cursor:wait;background:#20292a;color:var(--muted)}
 .mode-expedition{background:#312b22;border-color:#94794e}
 .mode-expedition:hover{background:#433528;border-color:var(--accent)}
+.mode-story{background:#1b3433;border-color:#4d8580}
+.mode-story .mode-entry-index{color:#b9eee5;border-color:#579b91;background:#1f4743}
 .mode-entry-index{
  display:grid;place-items:center;width:52px;height:52px;border:1px solid #62756d;
  border-radius:5px;background:#263633;color:var(--accent2);font:800 22px/1 ui-monospace,Consolas,monospace;
@@ -649,7 +651,7 @@ td .avatar-name{vertical-align:middle}
 #model-view{max-width:1120px;margin-inline:auto}
 @media(min-width:850px){
  #home{margin-top:42px}
- .home-modes{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ .home-modes{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
  .mode-entry{grid-template-columns:minmax(0,1fr) 34px;grid-template-rows:54px auto;gap:15px 12px;align-items:start;min-height:234px;padding:22px}
  .mode-entry-index{grid-row:1;grid-column:1}
  .mode-copy{grid-row:2;grid-column:1/-1;align-self:start}

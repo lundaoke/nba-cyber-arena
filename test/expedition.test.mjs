@@ -36,16 +36,18 @@ async function swapCandidate(s,key,index){
  await assert.rejects(expeditionAction(next,{type:'refreshOne',id:next[key][index],revision:s.revision}));
  return next;
 }
-test('single draft redraw preserves slot and TOP 15 eligibility, sharing the batch budget',async()=>{
+test('each TOP 15 slot can be redrawn once and the batch preserves the individually replaced slot',async()=>{
  let s=createExpedition({seed:42});
  await assert.rejects(act(s,'refreshOne',{id:s.coachOffer[0]}));
  s=await act(s,'hireCoach',{id:s.coachOffer.find(id=>id!=='grandma')});
- s=await swapCandidate(s,'offer',0);
- assert.ok(s.offer.every(id=>s.top15.includes(id)));assert.equal(s.refreshes,2);
- s=await act(s,'refresh');
- assert.equal(expeditionView(s).starRound,true);
  for(const index of [0,1,2]){
-  const next=await swapCandidate(s,'offer',index);
+  const swapped=await swapCandidate(s,'offer',index);
+  assert.equal(swapped.refreshes,2);
+  await assert.rejects(act(swapped,'refreshOne',{id:swapped.offer[index]}));
+  const next=await act(swapped,'refresh');
+  assert.equal(expeditionView(next).starRound,true);
+  assert.equal(next.offer[index],swapped.offer[index]);
+  assert.ok(next.offer.every(id=>!s.offer.includes(id)));
   assert.ok(next.offer.every(id=>next.top15.includes(id)));
   assert.equal(expeditionView(next).draftSlot,null);
   assert.equal(next.refreshes,0);
@@ -71,9 +73,10 @@ test('single redraw is saved once per postgame or recruit offer, including five-
  s=await swapCandidate(s,'recruitOffer',0);
  assert.equal(s.recruitOffer.length,3);
 });
-test('five positional offers, shared refresh limit, bench low value support; fixed seed and no hidden raw ratings',async()=>{
+test('five positional offers, per-round redraws, bench low value support; fixed seed and no hidden raw ratings',async()=>{
  let s=createExpedition({seed:22});assert.deepEqual(s.coachOffer,createExpedition({seed:22}).coachOffer);s=await act(s,'hireCoach',{id:s.coachOffer.find(id=>id!=='grandma')});
- for(let i=0;i<3;i++){const old=s.offer;s=await act(s,'refresh');assert.ok(s.offer.every(x=>!old.includes(x)));}await assert.rejects(act(s,'refresh'));
+ const old=s.offer;s=await act(s,'refresh');assert.ok(s.offer.every(x=>!old.includes(x)));
+ assert.equal(s.refreshes,0);await assert.rejects(act(s,'refresh'));
  for(let i=0;i<5;i++){assert.equal(s.offer.length,3);assert.equal(new Set(s.offer).size,3);if(!expeditionView(s).starRound)assert.ok(s.offer.slice(0,2).every(id=>s.pool[id].pos.includes(expeditionView(s).draftSlot)));if(expeditionView(s).starRound)assert.ok(s.offer.every(id=>s.top15.includes(id)));else assert.ok(s.offer.every(id=>!s.locked.includes(identity(s.pool[id]))));s=await act(s,'draft',{id:s.offer[2]})}
  assert.equal(s.phase,'ready');assert.equal(s.roster.length,12);assert.equal(s.autoBench.length,0);assert.ok(s.roster.slice(5).every(id=>s.pool[id].valueScore<=2.5));assert.equal(new Set(s.roster.map(id=>identity(s.pool[id]))).size,12);
  assert.ok(s.opponent.players.every(p=>!s.roster.map(id=>identity(s.pool[id])).includes(identity(p))));
@@ -260,12 +263,18 @@ test('first-round legendary core survives refresh and gift, remaining positions 
   s=await act(s,'hireCoach',{id:s.coachOffer.includes('grandma')?'grandma':s.coachOffer[0]});
   assert.equal(s.top15.length,15);assert.ok(s.top15.every(id=>s.pool[id].valueScore>=7.5&&!id.includes('@')));
   assert.equal(expeditionView(s).starRound,true);
+  const old=s.offer;
   for(let i=0;i<3;i++){
-   const old=s.offer;s=await act(s,'refresh');
-   assert.ok(s.offer.every(id=>!old.includes(id)&&!s.roster.includes(id)));
+   s=await act(s,'refreshOne',{id:s.offer[i]});
+   assert.ok(!old.includes(s.offer[i])&&!s.roster.includes(s.offer[i]));
    if(!s.draftedStar)assert.ok(s.offer.every(id=>s.top15.includes(id)));
   }
-  const card=expeditionView(s).offer[0];assert.equal(card.skills.three,s.pool[card.id].r[2]);
+  assert.equal(s.refreshes,0);
+  const card=expeditionView(s).offer[0],base=s.pool[card.id],raw=structuredClone(base);
+  const {projectedShooter}=await import('../src/shot-profile.mjs');
+  assert.equal(card.skills.three,projectedShooter(base).r[2]);
+  if(card.skills.three!==base.r[2])assert.match(card.ratingNotice,/远投/);
+  assert.deepEqual(s.pool[card.id],raw);
   assert.equal(Object.keys(card.skills).length,8);
   const chosen=s.offer[seed%3];s=await act(s,'draft',{id:chosen});
   const slots=[];assert.equal(s.draftedStar,chosen);

@@ -11,7 +11,7 @@ const positions=['控卫','分卫','小前锋','大前锋','中锋'];
 const valueBadge=p=>'<span class="exp-value" data-value="'+esc(p.coreDraftValue??p.valueScore)+'">'+(p.coreDraftValue!=null?'核心占用':'身价')+' <b>'+esc(p.coreDraftValue??p.valueScore??'未知')+'</b></span>';
 const labels={recruit:'招募卡',refresh:'招募刷新卡',summon:'传奇征召',legendAlly:'顶级搭档',oldAlly:'故友重逢',seat:'席位恢复',revive:'复活卡',shield:'球员保护卡',scout:'球探扩展卡',real:'真身印记',rest:'全队休整卡'};
 const cardLabel=k=>(state?.heartMode&&k==='revive'?'S · 心之复苏':(state?.cardGrades?.[k]?state.cardGrades[k]+' · ':'')+(labels[k]??state?.trainingCards?.find(c=>c.id===k)?.label??k));
-const descriptions={recruit:'额外招募一人',refresh:'重抽招募候选',summon:'常规 Boss 战前，随机征召对方一人',legendAlly:'S：从当前TOP15中随机抽一名与核心不同主位置的合法球星；确认签约才消耗。',oldAlly:'A：从核心真实昔日队友中随机召回一人；确认签约才消耗。',seat:'永久恢复1个阵容席位（最多12席），之后可招募补齐',revive:'复活一名淘汰球员',shield:'本场保护一人免于淘汰',scout:'招募候选增至五人',real:'镜像战中锁定真身',rest:'本场开局体力 +15'};
+const descriptions={recruit:'针对位置和能力短板推荐三人，任选一人签约',refresh:'重抽招募候选',summon:'常规 Boss 战前，随机征召对方一人',legendAlly:'S：从当前TOP15中随机抽一名与核心不同主位置的合法球星；确认签约才消耗。',oldAlly:'A：从核心真实昔日队友中随机召回一人；确认签约才消耗。',seat:'永久恢复1个阵容席位（最多12席），之后可招募补齐',revive:'复活一名淘汰球员',shield:'本场保护一人免于淘汰',scout:'招募候选增至五人',real:'镜像战中锁定真身',rest:'本场开局体力 +15'};
 const cardDescription=k=>state?.heartMode&&k==='revive'?'恢复一颗心（最多3颗）；非最终对手后生命耗尽时自动消耗一张救命':state?.trainingCards?.find(c=>c.id===k)?.description??descriptions[k]??'';
 const skills={rim:'篮下',mid:'中投',three:'三分',post:'低位',pass:'传球',reb:'篮板',perimeter:'外防',rimDefense:'护筐'};
 const phaseName=p=>({coach:'签约教练',draft:'开局选秀',ready:'赛前调整',live:'比赛中',review:'终场技术统计',postgame:'赛后奖励',conquest:'胜者夺将',reward:'领取奖励',won:'征途通关',lost:'征途结束'}[p]??p);
@@ -216,6 +216,9 @@ function playerSkills(p){
  }).join('');
 }
 function player(p,mode='',hint='',source=({draft:'offer',postPick:'postOffer',recruit:'recruitOffer',restore:'eliminated',conquestClaim:'conquestOffer'})[mode]??'roster'){
+ const fit=mode==='recruit'?p.recruitFit:null;
+ const replacement=fit&&state.roster.find(row=>row.id===fit.replaceId);
+ const recommendation=fit?'<small class="recruit-fit">'+esc(fit.reason)+(replacement?' 可考虑换下'+esc(replacement.name)+'。':'')+'</small>':'';
  const star=(state.top15??[]).includes(p.id),core=source==='roster'?(state.teamCores?.primary?.includes(p.id)?'核心':state.teamCores?.auxiliary===p.id?'辅助核心':''):'',tag=[p.mirrorRole==='clone'?'🕶 分身':p.mirrorRole==='real'?'真身':star?'本池高身价':hint,core].filter(Boolean).join(' · ');
 
  const name=esc(p.name);
@@ -224,16 +227,18 @@ function player(p,mode='',hint='',source=({draft:'offer',postPick:'postOffer',re
  const pick=mode?button(({draft:'选择',postPick:'对比签约',recruit:'对比招募',restore:'对比复活',shield:'保护',conquestClaim:'对比招募'})[mode],mode,'data-id="'+esc(p.id)+'" class="primary"'):'';
  const swap=swappable(mode)?button('换此人','refreshOne','data-id="'+esc(p.id)+'" aria-label="换此人，随机替换'+name+'" '+(state.singleRefreshes?'':'disabled')):'';
  return '<article class="exp-pick'+(star?' legend'+(revealCards&&swappable(mode)?' reveal':''):'')+'"><div class="identity"><button type="button" class="portrait-detail" data-act="playerChart" data-source="'+esc(source)+'" data-id="'+esc(p.id)+'" aria-label="查看 '+name+' 详情">'+avatar(p)+'</button><div class="identity-meta"><strong title="'+name+'">'+name+'</strong><small class="player-meta">'+esc(meta.join(' · '))+'</small><div class="identity-facts">'+valueBadge(p)+energy+'</div></div></div>'+
-  playerRadar(p,source)+'<div class="traits">'+(tag?'<em>'+esc(tag)+'</em>':'')+badges(p)+'<span>控球 '+esc(matchAbility(p.handle).label)+'</span></div>'+
+  playerRadar(p,source)+'<div class="traits">'+(tag?'<em>'+esc(tag)+'</em>':'')+badges(p)+'<span>控球 '+esc(matchAbility(p.handle).label)+'</span>'+recommendation+'</div>'+
   (['draft','postPick','recruit','conquestClaim'].includes(mode)?pairHint(p):'')+(swap?'<div class="pick-buttons">'+pick+swap+'</div>':pick)+'</article>';
 }
 function compactDraftCard(p,index){
+ const used=state.draftRefreshUsed?.[index];
+ const redraw=button(used?'已更换':'换此人','refreshOne','data-id="'+esc(p.id)+'" aria-label="'+(used?'该位置已换为':'换此人，随机替换')+esc(p.name)+'" '+(used||!state.singleRefreshes?'disabled':''));
  const name=esc(p.name),star=(state.top15??[]).includes(p.id);
  const combos=candidatePairings(p,state.roster,state.synergyCatalog??[]);
  const links=combos.length?'<span class="candidate-synergies compact-pair" title="'+esc(combos.map(x=>x.label+'：'+x.partners.map(y=>y.name).join('、')).join('；'))+'"><span class="pair-row">羁绊 '+combos.length+' · '+esc(combos[0].partners.map(x=>x.name.split('·').at(-1)).join('、'))+'</span></span>':'<small class="compact-pair">暂无羁绊</small>';
  const pos=p.positions.map(i=>['控','分','小','大','中'][i]).join('/');
  const value=p.coreDraftValue??p.valueScore??'—';
- return '<article class="exp-pick draft-card'+(star?' legend':'')+'"><button type="button" class="portrait-detail" data-act="playerChart" data-source="offer" data-id="'+esc(p.id)+'" aria-label="查看 '+name+' 详情">'+avatar(p)+'</button><strong class="draft-name" title="'+name+'">'+name+'</strong><span class="draft-player-meta">'+esc(pos)+' · '+esc(p.season??'')+'</span><span class="draft-card-value" data-value="'+esc(value)+'">'+(p.coreDraftValue!=null?'核心':'身价')+' <b>'+esc(value)+'</b>'+(index===2?'<small>自由位</small>':'')+'</span>'+playerRadar(p,'offer')+links+'<div class="pick-buttons">'+button('选择','draft','data-id="'+esc(p.id)+'" class="primary" aria-label="选择 '+name+'"')+button('换此人','refreshOne','data-id="'+esc(p.id)+'" aria-label="换此人，随机替换'+name+'" '+(state.singleRefreshes?'':'disabled'))+'</div></article>';
+ return '<article class="exp-pick draft-card'+(star?' legend':'')+'"><button type="button" class="portrait-detail" data-act="playerChart" data-source="offer" data-id="'+esc(p.id)+'" aria-label="查看 '+name+' 详情">'+avatar(p)+'</button><strong class="draft-name" title="'+name+'">'+name+'</strong><span class="draft-player-meta">'+esc(pos)+' · '+esc(p.season??'')+'</span><span class="draft-card-value" data-value="'+esc(value)+'">'+(p.coreDraftValue!=null?'核心':'身价')+' <b>'+esc(value)+'</b>'+(index===2?'<small>自由位</small>':'')+'</span>'+playerRadar(p,'offer')+links+'<div class="pick-buttons">'+button('选择','draft','data-id="'+esc(p.id)+'" class="primary" aria-label="选择 '+name+'"')+redraw+'</div></article>';
 }
 function compactDraftBudget(b){
  if(!b)return '';
@@ -257,6 +262,16 @@ function pairingMarkup(cards){
 const pairingText=(rows,display)=> (rows??[]).map(x=>'羁绊 '+(x.label??x.id)+'：'+display(x.actor)+' + '+display(x.partner)).join('；');
 function coachBondMarkup(rows,caption='师徒羁绊 · 战术倾向'){
  return rows?.length?'<div class="coach-bond-list"><small>'+esc(caption)+'</small>'+rows.map(b=>'<details class="coach-bond"><summary>'+esc(b.label)+(b.playerNames?.length?' · '+esc(b.playerNames.join('、')):'')+(Number.isInteger(b.decisions)?' · 实际采用 '+b.decisions+' 次':'')+'</summary><p>'+esc(b.description)+'</p></details>').join('')+'</div>':'';
+}
+function coachChoices(){
+ const remaining=state.coachRefreshes;
+ const cards=state.coachOffer.map((c,i)=>{
+  const used=state.coachRefreshUsed[i];
+  const swap=button(used?'已更换':'换此教练','refreshCoach','data-id="'+esc(c.id)+'" aria-label="'+(used?'该位置已换为':'更换教练 ')+esc(c.name)+'" '+(used?'disabled':''));
+  return '<article class="pick coach-choice" tabindex="-1"><div class="kicker">'+esc(c.tag)+'</div><h3>'+esc(c.name)+'</h3><small>'+esc(c.rotation)+'</small>'+
+   coachSkills(c)+'<div class="coach-choice-actions">'+button('签约','hireCoach','data-id="'+esc(c.id)+'" class="primary"')+swap+'</div></article>';
+ });
+ return '<p class="coach-choice-hint" role="status">签约前每个位置可换一次，不占选秀次数。<b>剩余 '+remaining+' 次</b></p><div class="choices">'+cards.join('')+'</div>';
 }
 function coachSkills(coach){
  if(!coach?.abilities?.length)return '';
@@ -300,7 +315,7 @@ function compareSigning(mode,id,release){
  const incoming=({postPick:state.postOffer,recruit:state.recruitOffer,restore:state.eliminated,conquestClaim:Array.isArray(state.conquestOffer)?state.conquestOffer:state.conquestOffer?[state.conquestOffer]:[]})[mode]?.find(p=>p.id===id);
  const rank=p=>p.positions[0]===incoming.positions[0]?0:p.positions.some(k=>incoming.positions.includes(k))?1:2;
  const players=state.roster.filter(p=>p.id!==state.shielded&&p.id!==state.boundGift).sort((a,b)=>rank(a)-rank(b)||Number(b.temporary)-Number(a.temporary)||a.valueScore-b.valueScore);
- const outgoing=players.find(p=>p.id===release)??players[0];
+ const outgoing=players.find(p=>p.id===(release??incoming.recruitFit?.replaceId))??players[0];
  transfer={mode,id,release:outgoing.id};
  const list=players.map(p=>button(['同位 · ','兼任 · ',''][rank(p)]+positions[p.positions[0]]+' '+p.name+(p.temporary?' · 临时':'')+' · '+p.valueScore,'compareOut','data-id="'+esc(p.id)+'" aria-pressed="'+(outgoing.id===p.id)+'"')).join('');
  const direct=state.roster.length<(state.rosterLimit??12)?button(mode==='restore'?'直接复活':'直接加入','signDirect','class="primary"'):'';
@@ -351,7 +366,9 @@ function conquestMarkup(){
 }
 function preparation(){
  const c=state.cards,op=state.opponent,offer=state.recruitOffer;
- if(offer&&!deferred)return (state.recruitSource?'<h3>'+esc(cardLabel(state.recruitSource))+' · 随机候选</h3>':'')+choices(offer,'recruit')+'<div class="actions">'+(c.refresh&&!state.recruitSource?button('刷新 × '+c.refresh,'recruitRefresh'):'')+button('暂不招募','defer')+'</div>';
+ if(offer&&!deferred)return (state.recruitSource?'<h3>'+esc(cardLabel(state.recruitSource))+' · 随机候选</h3>':
+  '<h3>针对性补强 · '+(offer.length===5?'五选一':'三选一')+'</h3><p>按位置和专项轮换推荐。可先对比，确认签约才消耗招募卡。</p>')+
+  choices(offer,'recruit')+'<div class="actions">'+(c.refresh&&!state.recruitSource?button('刷新 × '+c.refresh,'recruitRefresh'):'')+button('暂不招募','defer')+'</div>';
  const events=state.activeEvents.map(e=>'<span title="'+esc(e.description)+'">'+esc(e.name)+'</span>');
  const walton=state.roster.filter(p=>p.coachPerk==='walton-role-boost');if(walton.length)events.push('全民皆兵 · '+esc(walton.map(p=>p.name).join('、'))+' 本场+10%');
  if(state.aiBoost)events.push('对手能力 +'+state.aiBoost+'%');
@@ -359,7 +376,7 @@ function preparation(){
  if(state.restBoost)events.push('体力 +15');
  if(!state.heartMode&&state.shielded)events.push('已保护 · '+esc(state.roster.find(p=>p.id===state.shielded)?.name));
  const extras=[
-  (!state.heartMode||!state.series?.played)&&c.recruit&&button('招募 × '+c.recruit,'recruitOpen'),
+  (!state.heartMode||!state.series?.played)&&c.recruit&&button((offer?'继续招募':'针对性招募')+' × '+c.recruit,'recruitOpen'),
   (!state.heartMode||!state.series?.played)&&!offer&&c.scout&&c.recruit&&button('球探招募 · 五选一','recruitOpen','data-scout="1"'),
   c.rest&&!state.restBoost&&button('全队休整','rest'),
   !state.heartMode&&c.shield&&!state.shielded&&button('保护球员','protect'),
@@ -452,8 +469,8 @@ function render(){
  $('exp-notice').textContent=notice??'';
  $('exp-live-status').hidden=!watching;$('exp-live-status').innerHTML=watching?'<button type="button" class="live-status-strip" data-act="status" aria-label="查看双方球员体力与犯规详情">'+[0,1].map(t=>'<span class="live-status-side side-'+t+'"><b>'+(t?'对方':'我方')+'</b>'+Array.from({length:5},(_,i)=>'<span class="live-condition" data-slot="'+(t*5+i)+'"><span class="condition-name">'+(i+1)+'号</span><span class="condition-meter"><meter min="0" max="100" value="0"></meter><b>—</b></span></span>').join('')+'</span>').join('')+'</button>':'';
  let html='';
- if(p==='coach')html='<div class="choices">'+state.coachOffer.map(c=>'<article class="pick"><div class="kicker">'+esc(c.tag)+'</div><h3>'+esc(c.name)+'</h3><small>'+esc(c.rotation)+'</small>'+coachSkills(c)+button('签约','hireCoach','data-id="'+esc(c.id)+'" class="primary"')+'</article>').join('')+'</div>';
- else if(draft)html=rosterCharts(rosterChartData(state.roster))+(state.fullDraft&&state.draftRound>=5?'':compactDraftBudget(state.draftBudget))+choices(state.offer,'draft')+'<div class="actions">'+button('换一批 · '+state.refreshes,'refresh',state.refreshes?'':'disabled')+'</div>';
+ if(p==='coach')html=coachChoices();
+ else if(draft)html=rosterCharts(rosterChartData(state.roster))+(state.fullDraft&&state.draftRound>=5?'':compactDraftBudget(state.draftBudget))+choices(state.offer,'draft')+'<div class="actions">'+button(state.refreshes?'更换剩余 '+state.refreshes+' 人 · 每位限一次':'本轮已全部更换','refresh',state.refreshes?'':'disabled')+'</div>';
  else if(p==='ready')html=(state.recruitOffer&&!deferred?rosterCharts(rosterChartData(state.roster)):'')+(state.round===1?draftBudgetMarkup(state.draftBudget):'')+pairingMarkup(state.roster)+preparation();
  else if(decision)html=decisionChart(state.live.brief,decision,state.opponent?.name)+decisionTactics(state.live.coachPlans)+gmEventMarkup(decision);
  else if(interval)html=intermission(interval);
@@ -784,16 +801,24 @@ async function advance(fast){
 async function action(type,extra={},segment=false){
  if(busy)return;
  error(null);busy=true;
+ const coachSlot=type==='refreshCoach'?state.coachOffer.findIndex(c=>c.id===extra.id):-1;
+ const openDetails=coachSlot>=0?[...document.querySelectorAll('.coach-choice .coach-abilities')].map(d=>d.open):[];
  const swapping=type==='refreshOne',oldMatchCount=state.matches.length,wasStar=state.starRound;
  const previous=swapping?(state.postOffer??state.recruitOffer??state.offer).find(p=>p.id===extra.id):null;
  const slot=swapping?[...document.querySelectorAll('[data-act=refreshOne]')].findIndex(b=>b.dataset.id===extra.id):-1;
  try{
   state=await api('/api/expeditions/'+state.id+'/action',{type,revision:state.revision,...extra});
-  if(state.matches.length>oldMatchCount)soundEffect(state.matches.at(-1).winner===0?'win':'loss');else if(type==='draft')soundEffect(wasStar?'legend':'pick');else if(['hireCoach','refreshOne','refresh','postPick','postCard','conquestClaim','train'].includes(type))soundEffect('pick');
+  if(state.matches.length>oldMatchCount)soundEffect(state.matches.at(-1).winner===0?'win':'loss');else if(type==='draft')soundEffect(wasStar?'legend':'pick');else if(['hireCoach','refreshCoach','refreshOne','refresh','postPick','postCard','conquestClaim','train'].includes(type))soundEffect('pick');
   if(!state.recruitOffer)deferred=false;
   if(!segment||state.phase!=='live'||state.live.intermission||state.live.decision){
    render();
-   if(swapping){
+   if(coachSlot>=0){
+    const cards=document.querySelectorAll('.coach-choice');
+    cards.forEach((card,i)=>{if(i!==coachSlot&&openDetails[i])card.querySelector('.coach-abilities').open=true});
+    cards[coachSlot].classList.add('redrawn');
+    cards[coachSlot].focus({preventScroll:true});
+    cards[coachSlot].scrollIntoView({block:'nearest'});
+   }else if(swapping){
     const card=document.querySelectorAll('#exp-decision .exp-pick')[slot];
     if(card){
      lastSwap=[previous,(state.postOffer??state.recruitOffer??state.offer)[slot]];lastSwapRevision=state.revision;

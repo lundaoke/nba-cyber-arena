@@ -132,11 +132,23 @@ try{
    const spatial=mobile;
    await page.locator('#exp-simulation').selectOption(spatial?'spatial':'classic');
    await page.locator('#exp-new').click();
+   const coaches=page.locator('[data-act=refreshCoach]');
+   await coaches.first().waitFor();
+   const beforeCoaches=await coaches.evaluateAll(list=>list.map(b=>b.dataset.id));
+   assert.equal(beforeCoaches.length,3);
+   await coaches.nth(2).click();
+   await page.locator('[data-act=refreshCoach]:disabled').waitFor();
+   const afterCoaches=await coaches.evaluateAll(list=>list.map(b=>b.dataset.id));
+   assert.deepEqual(afterCoaches.slice(0,2),beforeCoaches.slice(0,2));
+   assert.ok(!beforeCoaches.includes(afterCoaches[2]));
+   assert.ok(await coaches.nth(2).isDisabled());
+   await fit();
    await page.locator('[data-act=hireCoach]:not([data-id=grandma])').first().click();
    assert.equal(await page.locator('#exp-error').isVisible(),false);
    let pairsSeen=0;
    for(let i=0;i<12;i++){
     await page.locator('[data-act=draft]').first().waitFor();
+    assert.equal(await page.locator('.draft-card [data-act=refreshOne]:enabled').count(),3);
     if(mobile){
      // Verify the actual tappable choices, not merely that their DOM nodes exist.
      await page.evaluate(()=>{scrollTo(0,0);document.documentElement.style.setProperty('--inset-top','22px');document.documentElement.style.setProperty('--inset-bottom','20px');});
@@ -166,7 +178,9 @@ try{
       await page.locator('#exp-dialog [data-act=close]').click();
       if(mobile){
        const first=page.locator('.draft-card [data-act=refreshOne]').first(),id=await first.getAttribute('data-id');
-       await first.click();await page.locator('.draft-card [data-act=refreshOne]').first().filter({hasText:'换此人'}).waitFor();
+       await first.click();await page.locator('.draft-card [data-act=refreshOne]').first().filter({hasText:'已更换'}).waitFor();
+       assert.ok(await first.isDisabled());
+       assert.equal(await page.locator('.draft-card [data-act=refreshOne]:enabled').count(),2);
        await page.locator('.draft-card.redrawn').waitFor();
        assert.notEqual(await page.locator('.draft-card [data-act=refreshOne]').first().getAttribute('data-id'),id);
        assert.equal(await page.locator('.draft-card .swap-details').count(),0);

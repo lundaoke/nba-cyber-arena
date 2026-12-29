@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>故事模式 · NBA赛博斗蛐蛐</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/story.css">
+</head>
+<body class="story-page">
+  <header class="story-head">
+    <a class="return" id="story-back" href="/" aria-label="返回竞技场"><span aria-hidden="true">←</span> 竞技场</a>
+    <h1>故事模式</h1>
+    <button type="button" data-act="home" id="story-restart" hidden>故事选择</button>
+  </header>
+  <main id="story-main">
+    <div class="story-route" hidden></div>
+    <p role="alert" id="story-error" hidden></p>
+    <div id="story-content"><p class="muted" role="status">正在读取本机进度…</p></div>
+    <div class="save-line"><span id="story-save" role="status"></span><button type="button" data-act="records" id="story-records" hidden>查看战报</button></div>
+  </main>
+  <dialog id="story-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-bar"><h2 id="dialog-title"></h2><button type="button" data-act="close">关闭</button></div>
+    <div id="dialog-content"></div>
+  </dialog>
+  <template id="court-art"><svg viewBox="0 0 460 380" fill="none">
+          <g stroke="currentColor" stroke-width="2">
+            <path d="M0 13H460M0 367H460M440 0V380M427 76H294V304H427"/>
+            <circle cx="294" cy="190" r="70"/><path d="M433 36H316a181 181 0 0 0 0 308H433"/>
+            <path d="M410 141V239M411 190H398"/><circle cx="387" cy="190" r="11"/>
+          </g>
+          <text x="234" y="271" text-anchor="middle" transform="skewX(-7)">XX</text>
+          <path d="M34 308H328M18 316H296" stroke="#ffcf8f" stroke-width="2"/>
+        </svg></template>
+  <script type="module" src="/story.js"></script>
+</body>
+</html>

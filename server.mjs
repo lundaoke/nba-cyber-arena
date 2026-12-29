@@ -1,5 +1,7 @@
 import {resolveTeamCores,validateTeamCores,applyTeamCorePlan} from './src/team-cores.mjs';
 import {combinedHistoryList,expeditionHistoryId} from './src/expedition-history.mjs';
+import {storyDeck} from './src/story-deck.mjs';
+import {projectedShooter} from './src/shot-profile.mjs';
 import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { randomUUID, randomBytes } from 'node:crypto';
@@ -26,7 +28,13 @@ import {COACH_ATTRIBUTES,waltonBoostRoster} from './src/coach-attributes.mjs';
 import {createAuction,getAuctionView,auctionAction,npcAuctionAction} from './src/auction.mjs';
 import {resolveTrade} from './src/trade.mjs';
 const assets = new Map([['/core-ui.js','core-ui.js'],['/spatial-court.js','spatial-court.js'],['/expedition-charts.js','expedition-charts.js'],['/','index.html'],['/index.html','index.html'],['/styles.css','styles.css'],['/app.js','app.js'],['/avatar-ui.js','avatar-ui.js'],['/scouting.js','scouting.js'],['/sound-ui.js','sound-ui.js'],['/custom-player-ui.js','custom-player-ui.js'],['/history-ui.js','history-ui.js'],['/history.css','history.css'],['/expedition','expedition.html'],['/expedition.html','expedition.html'],['/expedition.js','expedition.js'],['/expedition.css','expedition.css']]);
-const mime = {'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8'};
+for(const file of ['story.html','story.js','story.css','story-client.js'])assets.set('/'+file,file);
+// Only the public simulation modules needed by the offline story worker.
+for(const name of ['story-season','coach','simulate','energy','engine','traits','playbook','execution','passing',
+ 'officiating','shot-profile','floor-balance','spatial','spatial-motion','spatial-post','spatial-reads','spatial-geometry','spatial-scenario'])
+ assets.set('/story-engine/'+name+'.mjs','../src/'+name+'.mjs');
+assets.set('/story-engine/story-worker.js','../src/story-worker.mjs');
+const mime = {'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8','mjs':'text/javascript; charset=utf-8'};
 const difficulties = new Set(['easy','normal','hard']);
 const MAX_SESSIONS=32, MAX_BODY=128*1024;
 const err=(message,status=400)=>Object.assign(new Error(message),{status});
@@ -52,6 +60,7 @@ function modelConfig() {
  return Array.isArray(parsed.seats)?Object.fromEntries(parsed.seats.map((x,i)=>[x.profile??'model-'+(i+1),x])):parsed.models??parsed;
 }
 function catalogItem(p) {
+ p=projectedShooter(p);
  const abilityGrades=Object.fromEntries(SKILLS.map(x=>[x.id,abilityDisplay(x.get(p)).label]));
  if(p.custom)return {...publicCustomPlayer(p,{includeValueScore:true}),abilityGrades,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),countryEligible:countryEligibility(p)};
  return {id:p.n,n:p.n,canonicalId:p.canonicalId??p.n,portraitId:p.portraitId??null,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),cn:p.cn,fullName:p.fullName??p.n,season:p.season,ageAtEvent:p.ageAtEvent??null,ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,decade:p.decade??Math.floor(Number(p.yearEnd??p.season?.slice(0,4))/10)*10,basketballCountry:p.basketballCountry??null,nationalities:p.nationalities??[],birthCountry:p.birthCountry??null,countryBasis:p.countryBasis??null,countryEligible:countryEligibility(p),role:p.role??[...p.pos].map(i=>['控卫','分卫','小前锋','大前锋','中锋'][i]).join(' / '),nickname:p.nickname??p.nicknames??'',valueScore:p.valueScore??null,profile:p.profile??null,appearance:p.appearance??null,categories:p.categories??[],yearStart:p.yearStart,yearEnd:p.yearEnd,pos:p.pos,abilityGrades,abilityLevels:Object.fromEntries(SKILLS.map(x=>[x.id,abilityLevel(x.get(p)).id]))};
@@ -395,6 +404,7 @@ export function createArenaServer({pool=database.players,models=modelConfig(),pl
       const content=readFileSync(new URL('./LICENSE',import.meta.url));
       res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','X-Content-Type-Options':'nosniff'});res.end(content);return;
     }
+    if(req.method==='GET'&&path==='/story-cards.json')return json(res,storyDeck(database.players));
     if(req.method==='GET'&&assets.has(path)){
       const name=assets.get(path);
       const content=readFileSync(new URL('./web/'+name,import.meta.url));

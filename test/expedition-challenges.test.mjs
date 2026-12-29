@@ -81,8 +81,11 @@ test('no-superstar compatible opening/refresh in each era pool, prevents forced 
   assert.ok(!s.coachOffer.includes('grandma'));
   s=await act(s,'hireCoach',{id:s.coachOffer[0]});
   assert.ok(s.offer.every(id=>s.pool[id].valueScore<6));
-  s=await act(s,'refresh');assert.ok(s.offer.every(id=>s.pool[id].valueScore<6));
   s=await act(s,'refreshOne',{id:s.offer[0]});assert.ok(s.offer.every(id=>s.pool[id].valueScore<6));
+  const kept=s.offer[0];
+  s=await act(s,'refresh');assert.ok(s.offer.every(id=>s.pool[id].valueScore<6));
+  assert.equal(s.offer[0],kept);
+  await assert.rejects(act(s,'refreshOne',{id:kept}));
   for(let i=0;i<5;i++){
    const pick=s.offer.find(id=>s.pool[id].valueScore<6);assert.ok(pick,'offer must include non-superstar');
    s=await act(s,'draft',{id:pick});

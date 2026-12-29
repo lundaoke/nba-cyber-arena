@@ -4,6 +4,7 @@ import {dirname,resolve,join,basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildCatalog,buildSessions} from './build-sessions.mjs';
 import {database} from '../src/data.mjs';
+import {storyDeck} from '../src/story-deck.mjs';
 import {createLocalAvatars} from '../src/avatars.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url));
@@ -23,6 +24,10 @@ function before(source,anchor){
 rmSync(out,{recursive:true,force:true});
 mkdirSync(join(out,'avatars'),{recursive:true});
 copyFileSync(join(root,'LICENSE'),join(out,'license.txt'));
+for(const file of ['story.html','story.js','story.css','story-client.js'])copyFileSync(join(root,'web',file),join(out,file));
+write('story-cards.json',JSON.stringify(storyDeck(database.players)));
+await build({entryPoints:[join(root,'src/story-worker.mjs')],bundle:true,platform:'browser',format:'esm',
+ target:'chrome98',outfile:join(out,'story-engine/story-worker.js'),charset:'utf8'});
 const avatars=createLocalAvatars(join(out,'avatars'),database.players,null,join(root,'data/portraits'));
 const portraits=Object.create(null);
 for(const id of Object.keys(database.players)){

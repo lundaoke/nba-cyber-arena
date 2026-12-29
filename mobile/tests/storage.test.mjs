@@ -98,6 +98,21 @@ async function draftRoster(store,run){
   return run;
 }
 
+test('offline coach replacement locks its slot after reopen and does not consume player swaps',async()=>{
+  const db=memory(),store=createStores(db).expedition;
+  const start=await store.create({seed:42});
+  const id=start.coachOffer[1].id;
+  const next=await act(store,start,'refreshCoach',{id});
+  const reopened=createStores(db).expedition,run=await reopened.get(next.id);
+  assert.deepEqual(run.coachRefreshUsed,[false,true,false]);
+  assert.deepEqual(run.coachOffer,next.coachOffer);
+  assert.notEqual(run.coachOffer[1].id,id);
+  await assert.rejects(act(reopened,run,'refreshCoach',{id:run.coachOffer[1].id}),{status:409});
+  const draft=await act(reopened,run,'hireCoach',{id:run.coachOffer[1].id});
+  assert.equal(draft.refreshes,3);
+  assert.equal(draft.coachRefreshes,0);
+});
+
 test('offline draft keeps the other two candidates and the single redraw budget across reload',async()=>{
   const db=memory(),store=createStores(db).expedition;
   const start=await startDraft(store);
@@ -109,10 +124,19 @@ test('offline draft keeps the other two candidates and the single redraw budget 
   await assert.rejects(act(reopened,start,'refreshOne',{id:start.offer[0].id}),{status:409});
   assert.deepEqual(await reopened.get(run.id),run);
   assert.ok(run.starRound);
+  assert.deepEqual(run.draftRefreshUsed,[false,true,false]);
+  await assert.rejects(act(reopened,run,'refreshOne',{id:run.offer[1].id}),{status:409});
   run=await act(reopened,run,'refreshOne',{id:run.offer[0].id});
   assert.ok(run.offer.every(p=>run.top15.includes(p.id)));
   assert.equal(run.singleRefreshes,start.refreshes-2);
-  const core=run.offer[0].id;const finished=await draftRoster(store,run);
+  const core=run.offer[0].id;
+  run=await act(reopened,run,'refresh');
+  assert.equal(run.refreshes,0);
+  assert.equal(run.offer[0].id,core);
+  run=await act(reopened,run,'draft',{id:core});
+  assert.equal(run.refreshes,3);
+  assert.deepEqual(run.draftRefreshUsed,[false,false,false]);
+  const finished=await draftRoster(store,run);
   assert.equal(finished.draftedStar,core);
 });
 
