@@ -1,11 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialPositions,movePlayers} from '../src/spatial-motion.mjs';
+import {initialPositions,movePlayers,avoidanceSide} from '../src/spatial-motion.mjs';
 import {distance,DT,LENGTH,WIDTH,MID} from '../src/spatial-geometry.mjs';
 import {mechanismRosters} from '../test-support/mechanism-rosters.mjs';
 
 const cards=mechanismRosters().flatMap(t=>t.slice(0,5));
 const ids=[0,1,2,3,4];
+test('players sprinting to one spot keep the same passing shoulder across rounding noise',()=>{
+  const a=avoidanceSide(3,4,.6,.8);
+  for(const delta of [-1e-12,0,1e-12])assert.equal(avoidanceSide(3+delta,4,.6,.8),a);
+  assert.notEqual(avoidanceSide(3.1,4,.6,.8),avoidanceSide(2.9,4,.6,.8));
+});
 function create(action='roll',defense='stay',team=0,dir=1){
   const players=initialPositions(team,dir).map((p,i)=>({...p,team:Math.floor(i/5),slot:i%5,
     id:cards[i].n,vx:0,vy:0,energy:100,angle:0}));

@@ -361,6 +361,13 @@ function freeThrows(p,attack,defense,shooter){
 
 // Steer around approaching bodies before contact. The tangential component
 // breaks head-on symmetry without a random kick or a change of possession.
+// For converging paths the cross product can be a signed rounding error.
+// Pick the same shoulder in this tie on V8 and Android WebView. The pair is
+// visited in stable slot order; the second player receives the opposite push.
+export function avoidanceSide(vx,vy,nx,ny){
+  const cross=vx*ny-vy*nx;
+  return cross>1e-8?-1:1;
+}
 function avoid(p){
   for(let i=0;i<9;i++)for(let j=i+1;j<10;j++){
     const a=p[i],b=p[j],dx=b.x-a.x,dy=b.y-a.y;
@@ -369,7 +376,7 @@ function avoid(p){
     const vx=a.ux-b.ux,vy=a.uy-b.uy,closing=vx*nx+vy*ny;
     const pressure=DIAMETER+.10-gap+Math.max(0,closing)*.21;
     if(pressure<=0)continue;
-    const push=pressure*2.4,slip=closing>0?(vx*ny-vy*nx>0?-1:1)*Math.min(1.5,push):0;
+    const push=pressure*2.4,slip=closing>1e-8?avoidanceSide(vx,vy,nx,ny)*Math.min(1.5,push):0;
     const sx=nx*push+ny*slip,sy=ny*push-nx*slip;
     if(!a.planted){a.ux-=sx;a.uy-=sy;}
     if(!b.planted){b.ux+=sx;b.uy+=sy;}

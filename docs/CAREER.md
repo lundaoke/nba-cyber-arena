@@ -20,6 +20,7 @@
 ## 验证
 
 - `node scripts/validate-career-season.mjs 42` 按固定选择跑 23 季，检查所有赛季的十场战绩、四轮系列赛与冠军、开场体力、逐年保存恢复和终止。
-- `node scripts/validate-career.mjs --training season --start 101 --n 64` 只诊断已进入 2007 总决赛、对阵马刺的条件概率。固定长期合同、年度合练与按预算可用的专项安排，比赛选组织带队，系列赛中不继续提升能力。64 组、338 场，骑士赢下 13 组（20.3%）。这不代表从新秀开局的总夺冠概率，也不保证任意培养路线都有同样胜率。
+- `node scripts/validate-career.mjs --training season --start 101 --n 64` 只诊断已进入 2007 总决赛、对阵马刺的条件概率。固定长期合同、年度合练与按预算可用的专项安排，比赛选组织带队，系列赛中不继续提升能力。提交 `1901faa` 的 64 组、338 场中骑士赢下 13 组（20.3%）。这不代表从新秀开局的总夺冠概率，也不保证任意培养路线都有同样胜率。
 - `python scripts/check-career-browser.py --screens outputs/review` 用临时浏览器和独立本地档检查界面。需要 Python Playwright，可设 CHROMIUM_PATH。默认跑完一个赛季，完整生涯可加 `--full-run`。
+- 避让方向修订后，沿用相同训练、组织打法和起始序号，首批 64 组骑士赢 10 组。另以 `--start 165` 复核 64 组，赢 9 组。合计 128 组、701 场，赢 19 组（14.8%）。实测低于约两成的设计参考，未为追求比例指定球队胜负或修改球员评级。
 - 本地预览用 `node scripts/career-preview.mjs`，需先准备 mobile 锁定的构建依赖。生成的 HTML 及测试存档均不提交。
