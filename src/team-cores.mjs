@@ -5,6 +5,7 @@
  * shooter. Historical value is a modest focal-point prior, preventing elite role-player defense from outranking an offensive superstar. Raw composites stay internal. */
 import {canCallPlays,authorizedBook} from './playbook.mjs';
 import {validatePlan} from './coach.mjs';
+import {interiorPlan,postOption} from './core-tactics.mjs';
 const id=p=>p.n??p.id;
 const mean=xs=>xs.length?xs.reduce((s,x)=>s+x,0)/xs.length:0;
 const valid=xs=>xs.filter(Number.isFinite);
@@ -54,7 +55,7 @@ export function coreRotationBonus(view,p,slot){
 function profile(p,defender){
  const pos=p.pos??[],big=pos.some(x=>x>=3),passing=.55*p.pass+.45*p.handle;
  const shooting=p.r[2],post=p.r[3],rim=p.r[0];
- if(big&&post>=88&&post>=shooting+7)return {role:'post',emphasis:'post',focus:'post',edge:post-(defender?.d[1]??85)};
+ if(postOption(p)&&post>=shooting+7)return {role:'post',emphasis:'post',focus:'post',edge:post-(defender?.d[1]??85)};
  if(passing>=87&&canCallPlays(p))return {role:'organize',emphasis:'balanced',focus:'roll',edge:passing-(defender?.d[3]??80)};
  if(shooting>=85&&shooting>=rim-6)return {role:'spacer',emphasis:'perimeter',focus:'offball',edge:shooting-(defender?.d[0]??85)};
  if(rim>=84)return {role:big?'roller':'cutter',emphasis:'rim',focus:'roll',edge:rim-(defender?.d[2]??85)};
@@ -74,13 +75,40 @@ export function applyTeamCorePlan(plan,view,{preferTactics=true}={}){
   const slot=plan.lineup.indexOf(id(p)),def=opponent.find(x=>id(x)===(view.lineups?.[1-view.side]??[])[slot])??opponent[slot];
   return {p,...profile(p,def),energy:view.ownEnergy[own.indexOf(p)]??100};
  };
- const candidates=(primary.length?primary:aux?[aux]:[]).map(assess);
- const t={...(plan.playerTactics??{})},out={...plan,playerTactics:t};
+ const leaders=primary.length?primary:aux?[aux]:[],candidates=leaders.map(assess);
+ const t=Object.assign(Object.create(null),plan.playerTactics),out={...plan,playerTactics:t};
+ const suffix=' · 专属羁绊：',at=String(plan.reason??'').indexOf(suffix);
+ const chasing=view.quarter>=4&&view.clock<=360&&view.score[1-view.side]-view.score[view.side]>=8&&plan.emphasis==='perimeter';
+ const autonomous=preferTactics&&candidates.length&&at<0&&!chasing;
  for(const x of [...primary.map(assess),...(aux?[assess(aux)]:[])]){
-  const n=id(x.p),old=t[n]??{},role=old.role==='organize'&&old.playbook||String(plan.reason??'').includes(' · 专属羁绊：')&&old.role?old.role:x.role;
+  const n=id(x.p),old=t[n]??{};
+  const role=old.role&&(!autonomous||old.role==='organize'&&old.playbook)?old.role:x.role;
   t[n]={...old,role,usage:primary.includes(x.p)||!primary.length?'high':'normal'};
  }
- if(preferTactics&&candidates.length&&!String(plan.reason??'').includes(' · 专属羁绊：')){
+ const inside=autonomous&&interiorPlan(plan,view,active.filter(usable),leaders);
+ if(inside){
+  const n=id(inside.target);
+  out.emphasis=inside.emphasis;out.playFocus=inside.focus;
+  t[n]={usage:'normal',...t[n],role:inside.role};
+  // A post receiver cannot simultaneously be the player delivering the pass.
+  const current=active.find(p=>id(p)===plan.handler);
+  const handler=current!==inside.target&&usable(current)&&current.pass>=76?current:inside.feeder;
+  if(plan.handler!==id(handler)){
+   out.handler=id(handler);
+   if(plan.handler)out.secondary=plan.handler;
+   else if(out.secondary===out.handler)delete out.secondary;
+  }
+  if(canCallPlays(handler)){
+   const prior=t[out.handler]??{role:'organize',usage:'normal'};
+   const second=inside.shooters.length>=2&&inside.focus!=='offball'?'offball':'roll';
+   const options=[inside.focus,second,...(prior.playbook??[]),'handoff','offball','roll'];
+   t[out.handler]={...prior,playbook:authorizedBook(handler,options)};
+  }
+  for(const shooter of inside.shooters.filter(p=>p!==handler).slice(0,2)){
+   const key=id(shooter);
+   if(!t[key])t[key]={role:'spacer',usage:'normal'};
+  }
+ }else if(autonomous){
   const lead=[...candidates].sort((a,b)=>b.edge-a.edge+(b.energy-a.energy)*.12||String(id(a.p)).localeCompare(String(id(b.p))))[0];
   if(lead.edge>=-7){
    out.emphasis=lead.emphasis;out.playFocus=lead.focus;
@@ -94,8 +122,8 @@ export function applyTeamCorePlan(plan,view,{preferTactics=true}={}){
   }
  }
  const label=primary.map(p=>p.cn??p.fullName??id(p)).join('、'),extra=aux?(aux.cn??aux.fullName??id(aux)):'';
- const note='核心安排：'+(label||'主要核心休息')+(extra?' · 辅助 '+extra:'')+(candidates.length?' · 根据对位与体力安排球权':' · 由可用阵容执行');
- const suffix=' · 专属羁绊：',at=String(plan.reason??'').indexOf(suffix);
+ const note='核心安排：'+(label||'主要核心休息')+(extra?' · 辅助 '+extra:'')+
+  (inside?' · '+inside.why:candidates.length?' · 根据对位与体力安排球权':' · 由可用阵容执行');
  out.reason=at<0?(plan.reason??'自动执教')+' · '+note:plan.reason.slice(0,at)+' · '+note+plan.reason.slice(at);
  return validatePlan(out,view);
 }

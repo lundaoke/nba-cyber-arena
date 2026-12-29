@@ -2,8 +2,11 @@
 // The renderer reads the simulation. It never chooses a route, outcome or position.
 const plays={auto:'自动',balanced:'均衡',roll:'挡拆顺下',pop:'挡拆外弹',handoff:'手递手',offball:'无球掩护',post:'低位',isolation:'单打',transition:'快攻'};
 const defenses={stay:'盯防',help:'协防',drop:'沉退',switch:'挡拆换防',switchAll:'无限换防',double:'包夹',hedge:'延误回位',under:'绕下',zone23:'2–3 联防',press:'全场紧逼'};
-const phases={advance:'推进',set:'落位',initiate:'发起',screen:'掩护',read:'观察',drive:'突破',pass:'传球',shoot:'投篮',rebound:'篮板',freeThrow:'罚球',dead:'死球'};
+const phases={advance:'推进',set:'落位',initiate:'发起',screen:'掩护',read:'观察',postUp:'背身处理',gather:'收球迈步',drive:'突破',pass:'传球',shoot:'投篮',rebound:'篮板',freeThrow:'罚球',dead:'死球'};
+const insideChoices={post:'背打',finish:'直接终结',pass:'分球',drive:'突破'};
+const coverages={single:'单防',help:'协防',double:'包夹',open:'空位'};
 const calls={...phases,...plays,...defenses,clear:'离开禁区',sprint:'冲刺',space:'拉开',isolate:'单打',receive:'接应',
+  seal:'卡位要球',deny:'绕前防守',backdown:'背身推进',hub:'内线策应',protect:'护球观察',power:'迈步终结',
   zone:'联防',close:'扑防',trail:'追防',guard:'盯人',rotate:'轮转',trap:'夹击',crash:'冲抢',pursue:'追球',retreat:'回防',boxOut:'卡位',idle:'待命',
   call:'发起战术',cut:'空切',catch:'接球',release:'出手',rim:'触筐',whistle:'响哨',
   to:'失误',orb:'前场篮板',drb:'后场篮板',buzzer:'节末',timeout:'暂停',foul:'犯规',offfoul:'进攻犯规',technical:'技术犯规',violation:'违例',sub:'换人'};
@@ -92,16 +95,37 @@ export function isSpatial(result){
 }
 
 export function describeCourtEvent(e,name=id=>id){
+  const who=e.p?name(e.p):'';
+  const line=(...parts)=>parts.filter(Boolean).join(' · ');
+  const marker=e.def?'对位 '+name(e.def):'';
+  switch(e.event){
+    case 'postRequest':return line(who,e.text||'卡位要球',marker);
+    case 'front':return line(who,e.text||'绕前封传',e.target&&'限制 '+name(e.target));
+    case 'sealRead':return line(who,e.text||'观察内线',e.receiver&&'要球 '+name(e.receiver),marker);
+    case 'postMove':return line(who,e.text||'背身推进',marker);
+    case 'postOutlet':return line(who,e.text||'内线分球',e.receiver&&'目标 '+name(e.receiver));
+    case 'insideRead':{
+      const choice=insideChoices[e.insideChoice],cover=coverages[e.coverage],text=e.text||'内线观察';
+      return line(who,text,cover&&!text.includes(cover)&&cover,choice&&!text.includes(choice)&&choice,marker);
+    }
+    case 'double':if(e.helper&&e.p)return line(e.def?name(e.def)+'、'+name(e.helper):name(e.helper),'包夹 '+who,e.leftOpen&&'放空 '+name(e.leftOpen));
+      break;
+    case 'catch':if(e.rollCatch&&!e.text?.includes('顺下'))return line(who,'顺下接球');
+      break;
+  }
+  // Never name a finish at the request, read or back-down stage.
+  const finish=(e.event==='release'||e.event==='shot')&&typeof e.postAction==='string'&&e.postAction;
   if(e.text){
-    const actor=e.block?e.blocker??e.def:e.event==='screen'?e.screener??e.p:e.helper??e.p;
+    const actor=e.block?e.blocker??e.def:e.event==='screen'?e.screener??e.p:e.event==='shot'?e.p:e.helper??e.p;
+    if(finish&&e.block&&actor)return line(who,finish,'被'+name(actor)+'封盖');
     if(e.event==='pass'&&e.receiver)return name(e.from??e.p)+' → '+name(e.receiver)+' · '+e.text;
+    const text=finish&&!e.text.includes(finish)?line(finish,e.text):e.text;
     if(e.event==='release'&&Number.isFinite(e.distance)){
       const gap=Number.isFinite(e.defenderDistance)?' · 最近防守 '+e.defenderDistance.toFixed(1)+' m':'';
-      return name(e.p)+' '+e.text+' '+e.distance.toFixed(1)+' m'+gap;
+      return who+' '+text+' '+e.distance.toFixed(1)+' m'+gap;
     }
-    return actor?name(actor)+' · '+e.text:e.text;
+    return actor?name(actor)+' · '+text:text;
   }
-  const who=e.p?name(e.p):'';
   let detail=e.reason??label(calls,e.event);
   if(e.event==='shot')detail=(e.subtype??e.type??'投篮')+' '+(e.block?'被封盖':e.made?'命中 +'+e.points:'未中')+(e.foul?' · 犯规':'');
   if(e.event==='ft')detail='罚球 +'+e.points;

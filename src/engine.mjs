@@ -2,19 +2,37 @@
 import { passRoute, passLoss, doubleTeam, directReturn } from './passing.mjs';
 import { normalizeRules, whistleScale, handPressure, shotContact, finishThroughContact } from './officiating.mjs';
 import { validPlaybook, callPlay } from './playbook.mjs';
-import { threePointWeight } from './shot-profile.mjs';
-import { reboundChance, transitionChance, transitionEdge } from './floor-balance.mjs';
+import { threePointWeight,projectedShooter,plannedWeights } from './shot-profile.mjs';
+import { reboundChance, transitionChance, transitionEdge,reboundOpportunity } from './floor-balance.mjs';
 import { readProfile, lookWeight, deliveryWindow, windowRisk, gatherChance,
   primaryBlock, rotationChance, blockOutcomes, recoverOutlet, closeoutContest } from './execution.mjs';
 import { synergyLedger, hasTrait } from './traits.mjs';
 import { ENERGY_RATES, energyPercent, exert, liveEffort, openingEnergy, recover, recoveryOf, readiness } from './energy.mjs';
 import { spatialMode } from './spatial.mjs';
+import { scenarioRules } from './spatial-scenario.mjs';
 export const MODEL_VERSION='0.3.11';
+const profiles={
+ Curry:{size:0.6,styles:{8:1.55,9:2.1}}, "Chris Paul":{size:0.5,styles:{4:1.4,2:1.3}}, West:{size:1.0,styles:{4:1.35}},
+ Magic:{size:2.8,styles:{1:1.3,10:1.35}}, Oscar:{size:2.0,styles:{4:1.2,10:1.15}}, Payton:{size:1.1,styles:{1:1.1,4:1.2}},
+ Jordan:{size:1.8,styles:{4:1.25,5:1.55,12:1.2}}, Kobe:{size:1.8,styles:{4:1.25,5:1.55,12:1.2}}, Kawhi:{size:2.5,styles:{4:1.3,12:1.2}},
+ LeBron:{size:3.0,styles:{0:1.35,1:1.3,10:1.2}}, Durant:{size:3.0,styles:{4:1.35,5:1.25,7:1.1}}, Bird:{size:2.8,styles:{3:1.3,7:1.2}}, Dirk:{size:3.5,styles:{5:1.6,12:1.6,7:1.2}},
+ Klay:{size:1.9,styles:{6:1.5,7:1.5}}, Reggie:{size:1.7,styles:{6:1.5,7:1.55}}, "Ray Allen":{size:1.8,styles:{6:1.4,7:1.4,8:1.1}},
+ Shaq:{size:4.5,styles:{0:1.7,10:2.0,11:.7,12:.45}}, Wilt:{size:4.5,styles:{0:1.6,10:1.7}}, Kareem:{size:4.3,styles:{11:2.8,10:.8}},
+ Hakeem:{size:4.0,styles:{11:1.55,12:1.65}}, Duncan:{size:4.0,styles:{10:1.25,11:1.15,12:1.2}}, Garnett:{size:3.8,styles:{4:1.25,12:1.1}},
+ Jokic:{size:4.0,styles:{2:1.25,11:1.25,12:1.15,7:1.2}}, Russell:{size:4.0,styles:{0:1.25,10:1.1}}, Robinson:{size:4.15,styles:{0:1.4,4:1.15}},
+ Giannis:{size:3.8,styles:{0:1.6,1:1.35,8:.65}}, AD:{size:3.9,styles:{0:1.5,2:1.15}}, "Dwyane Wade":{size:1.7,styles:{1:1.45,2:1.15}}, "Dr J":{size:2.7,styles:{0:1.5,1:1.3}},
+ Malone:{size:3.9,styles:{3:1.25,10:1.4}}, Love:{size:3.5,styles:{6:1.3,7:1.4}}, Harden:{size:1.8,styles:{8:1.4,2:1.2}}, Tatum:{size:2.6,styles:{7:1.2,8:1.1}}, Butler:{size:2.1,styles:{1:1.3,4:1.2}}, PG13:{size:2.6,styles:{7:1.2,8:1.1}}, Pippen:{size:2.7,styles:{1:1.2,3:1.1}}
+};
+export function playerSize(a){return profiles[a.signatureId??a.n]?.size??Math.min(4,Math.max(...a.pos)*.9+.4)}
 export function eligibleIndices(stats){const normal=stats.map((x,i)=>({x,i})).filter(({x})=>x.pf<6&&!x.ejected).map(({i})=>i);if(normal.length>=5)return normal;const restored=stats.map((x,i)=>({x,i})).filter(({x})=>x.pf>=6&&!x.ejected).sort((a,b)=>(b.x.disqOrder??0)-(a.x.disqOrder??0)).slice(0,5-normal.length).map(({i})=>i);return normal.concat(restored)}
-export function createEngine(players,settings,{synergies=true,simulation='classic',halfCourt=false}={}){
+export function createEngine(players,settings,{synergies=true,simulation='classic',halfCourt=false,scenario=null}={}){
+if(scenario&&simulation!=='spatial')throw Error('Scenario requires spatial mode');
+const challenge=scenarioRules(scenario);
 if(!['classic','spatial'].includes(simulation))throw Error('Unknown simulation mode');
 const rules=normalizeRules(settings);
 if(!Array.isArray(players)||players.length!==2||players.some(t=>!Array.isArray(t)||t.length<5))throw Error('Require two rosters with at least 5 players each');
+const sourceCards=players;
+players=players.map(team=>team.map(projectedShooter));
 const recovery=players.map(team=>team.map(recoveryOf));
 function restAll(s,seconds){
  for(let t=0;t<2;t++)for(let i=0;i<players[t].length;i++){
@@ -55,19 +73,7 @@ const subNames=["篮下扣篮","篮下上篮","抛投","接球中投","急停中
 const subTypes=[0,0,0,1,1,1,2,2,2,2,3,3,3];
 const baseSub=[.59,.53,.435,.37,.343,.318,.312,.292,.265,.226,.43,.446,.393];
 const slope=[.0057,.0057,.0052,.0055,.0056,.0058,.0058,.0059,.0060,.0061,.0062,.0064,.0061];
-const profiles={
- Curry:{size:0.6,styles:{8:1.55,9:2.1}}, "Chris Paul":{size:0.5,styles:{4:1.4,2:1.3}}, West:{size:1.0,styles:{4:1.35}},
- Magic:{size:2.8,styles:{1:1.3,10:1.35}}, Oscar:{size:2.0,styles:{4:1.2,10:1.15}}, Payton:{size:1.1,styles:{1:1.1,4:1.2}},
- Jordan:{size:1.8,styles:{4:1.25,5:1.55,12:1.2}}, Kobe:{size:1.8,styles:{4:1.25,5:1.55,12:1.2}}, Kawhi:{size:2.5,styles:{4:1.3,12:1.2}},
- LeBron:{size:3.0,styles:{0:1.35,1:1.3,10:1.2}}, Durant:{size:3.0,styles:{4:1.35,5:1.25,7:1.1}}, Bird:{size:2.8,styles:{3:1.3,7:1.2}}, Dirk:{size:3.5,styles:{5:1.6,12:1.6,7:1.2}},
- Klay:{size:1.9,styles:{6:1.5,7:1.5}}, Reggie:{size:1.7,styles:{6:1.5,7:1.55}}, "Ray Allen":{size:1.8,styles:{6:1.4,7:1.4,8:1.1}},
- Shaq:{size:4.5,styles:{0:1.7,10:2.0,11:.7,12:.45}}, Wilt:{size:4.5,styles:{0:1.6,10:1.7}}, Kareem:{size:4.3,styles:{11:2.8,10:.8}},
- Hakeem:{size:4.0,styles:{11:1.55,12:1.65}}, Duncan:{size:4.0,styles:{10:1.25,11:1.15,12:1.2}}, Garnett:{size:3.8,styles:{4:1.25,12:1.1}},
- Jokic:{size:4.0,styles:{2:1.25,11:1.25,12:1.15,7:1.2}}, Russell:{size:4.0,styles:{0:1.25,10:1.1}}, Robinson:{size:4.15,styles:{0:1.4,4:1.15}},
- Giannis:{size:3.8,styles:{0:1.6,1:1.35,8:.65}}, AD:{size:3.9,styles:{0:1.5,2:1.15}}, "Dwyane Wade":{size:1.7,styles:{1:1.45,2:1.15}}, "Dr J":{size:2.7,styles:{0:1.5,1:1.3}},
- Malone:{size:3.9,styles:{3:1.25,10:1.4}}, Love:{size:3.5,styles:{6:1.3,7:1.4}}, Harden:{size:1.8,styles:{8:1.4,2:1.2}}, Tatum:{size:2.6,styles:{7:1.2,8:1.1}}, Butler:{size:2.1,styles:{1:1.3,4:1.2}}, PG13:{size:2.6,styles:{7:1.2,8:1.1}}, Pippen:{size:2.7,styles:{1:1.2,3:1.1}}
-};
-function size(a){return profiles[a.signatureId??a.n]?.size??Math.min(4,Math.max(...a.pos)*.9+.4)}
+const size=playerSize;
 function style(a,sub){return profiles[a.signatureId??a.n]?.styles?.[sub]??1}
 function conversion(a,sub,contest,energy,mo,forced=false){
  const k=subTypes[sub];let learned=a.r[k];
@@ -103,10 +109,11 @@ function opportunities(act,t,hi,map,plans,context,action,partner,screenSuccess,r
  let rows=[];
  for(let slot=0;slot<5;slot++){
   let i=act[t][slot],a=roster[i],j=act[o][localMap[slot]],b=opp[j],mismatch=size(a)-size(b);
-  const three=threePointWeight(a),sumW=a.w.reduce((x,y)=>x+y,0)+a.w[2]*(three-1);
+  const weights=plannedWeights(a,p,action);
+  const three=threePointWeight(weights===a.w?a:{...a,w:weights}),sumW=weights.reduce((x,y)=>x+y,0)+weights[2]*(three-1);
   for(let k=0;k<4;k++){
-   if(!a.w[k])continue;
-   const natural=a.w[k]*(k===2?three:1)/sumW;
+   if(!weights[k])continue;
+   const natural=weights[k]*(k===2?three:1)/sumW;
    const pl=p.emphasis==="perimeter"?(k===2?1.5:k===1?1.08:.91):p.emphasis==="post"?(k===3?1.75:1):p.emphasis==="rim"?(k===0?1.5:1):1;
    let actionMul=1;
    const individual=p.playerTactics?.[a.n]||{},role=individual.role;
@@ -208,12 +215,15 @@ function chooseSet(s,act,t,hi,map,plans,forced,trans,reb,entry,form,trap){
  const runBreak=!entry&&trans;
  const scheme=d.defense==='double'&&!trap?'stay':d.defense;
  const call=entry?entry.call:!runBreak&&called?callPlay({book,attack:roster,defense:opp,
-   active:act[t],opposing:act[o],energy:form[t],map,hi,scheme,emphasis:p.emphasis,focus:p.playFocus,forced}):null;
+   active:act[t],opposing:act[o],energy:form[t],map,hi,scheme,emphasis:p.emphasis,focus:p.playFocus,
+   playerTactics:p.playerTactics,forced}):null;
  const action=entry?entry.action:runBreak?'transition':call?.action??(fixed?p.playFocus:actions[pick(s,w)]);
  const partners=available.map(i=>{const a=roster[i];return action==="post"?Math.pow((a.r[3]+size(a)*6)/100,5)*(a.w[3]+2):action==="pop"?Math.pow(a.r[2]/80,4)*(a.w[2]+4)*(1+size(a)*.20):action==="offball"||action==="handoff"?Math.pow(a.r[2]/80,4)*(a.w[2]+6):Math.pow((a.r[0]+size(a)*7)/100,3)*(1+size(a)*.45)});
  if(p.playerTactics?.[h.n]?.attackTarget&&['switch','switchAll'].includes(d.defense)){for(let i=0;i<available.length;i++){const slot=act[t].indexOf(available[i]);if(opp[act[o][map[slot]]].n===p.playerTactics[h.n].attackTarget)partners[i]*=1.65}}
  for(const [index,i] of available.entries()){
   const role=p.playerTactics?.[roster[i].n]?.role;
+  const usage=p.playerTactics?.[roster[i].n]?.usage;
+  if(action!=='isolation')partners[index]*=usage==='high'?1.35:usage==='low'?.65:1;
   if(action==='roll'&&role==='roller'||action==='post'&&role==='post'||
      action==='pop'&&role==='spacer'||action==='offball'&&role==='cutter')partners[index]*=1.6;
  }
@@ -422,7 +432,12 @@ function finishRead(s,act,t,q,forced,edge,charge,form,links=null){
 
 function pickHandler(s,act,t,p,form){
  const roster=players[t];
- const weights=act[t].map((i,slot)=>{const a=roster[i];return Math.pow((a.pass*.48+a.handle*.52)/80,6)*(slot===0?2.2:slot===1?1.1:.72)*(p.handler===a.n?1.6:p.secondary===a.n?1.24:1)*(p.playerTactics?.[a.n]?.role==="organize"?1.35:1)*(.5+form[t][i]/200)});
+ const weights=act[t].map((i,slot)=>{
+  const a=roster[i],order=p.playerTactics?.[a.n];
+  const priority=order?.usage==='high'&&p.handler===a.n?1.6:order?.usage==='low'?.6:1;
+  return Math.pow((a.pass*.48+a.handle*.52)/80,6)*(slot===0?2.2:slot===1?1.1:.72)*
+    (p.handler===a.n?1.6:p.secondary===a.n?1.24:1)*(order?.role==="organize"?1.35:1)*(.5+form[t][i]/200)*priority;
+ });
  return pick(s,weights);
 }
 function play(s,plans,keep=true){
@@ -448,7 +463,8 @@ function play(s,plans,keep=true){
  const technicalForShortRoster=(offender,idx)=>{if(s.stats[offender][idx].pf<6||!eligibleIndices(s.stats[offender]).includes(idx))return;const recipient=1-offender;let shooter=act[recipient].reduce((i,j)=>players[recipient][j].ft>players[recipient][i].ft?j:i,act[recipient][0]);const a=players[recipient][shooter],z=s.stats[recipient][shooter],u=rand(s),made=u<a.ft;z.fta++;if(made){z.ftm++;ascore(s,recipient,shooter,1,act)}events.push({event:"technical",team:offender,p:players[offender][idx].n,reason:"阵容不足五人：六犯留场技术犯规"});events.push({event:"ft",team:recipient,p:a.n,prob:a.ft,rolls:[{roll:u,made}],points:made?1:0,reason:"六犯留场技术罚球",retain:true});};
  const rebound=(lastFT,shot)=>{
   if(s.clock<=0)return false;
-  const strength=(side,i)=>players[side][i].reb*(.86+.14*form[side][i]/100);
+  const strength=(side,i)=>players[side][i].reb*(.86+.14*form[side][i]/100)*
+    Math.pow(reboundOpportunity(players[side][i]),.25);
   const avg=side=>act[side].reduce((v,i)=>v+strength(side,i),0)/5;
   const miss={crash:p.crash??'balanced',lastFT,three:!lastFT&&shot===2};
   const prob=reboundChance({...miss,own:avg(t),other:avg(o),zone:d.defense==='zone23'});
@@ -603,10 +619,14 @@ function play(s,plans,keep=true){
  const rec={q:s.q,start:firstClock,clock:s.clock,team:t,before,score:[...s.score],lineup:names,events,...(links.entries().length?{synergies:links.entries()}:{}),momentum:[...s.momentum],qf:[...s.qf]};if(keep)s.history.push(rec);return rec;
 }
 function advance(s){if(s.clock!==0)throw Error("quarter not over");if(s.q>=4&&s.score[0]!==s.score[1])return false;s.q++;s.clock=s.q<=4?720:300;s.qf=[0,0];s.lateF=[0,0];s.otTimeouts=[0,0];s.lastMiss=null;s.prev="dead";s.dead=true;s.ball=s.q===2||s.q===3?1-s.first:s.q===4?s.first:rand(s)<.5?0:1;s.momentum=s.momentum.map(x=>x*.55);s.run=[0,0];restAll(s,s.q===3?ENERGY_RATES.half:ENERGY_RATES.period);return true}
-function validate(s){for(let t=0;t<2;t++){if(s.energy[t].some(x=>!Number.isFinite(x)||x!==energyPercent(x)))throw Error("invalid player energy");
+function validate(s){
+ const start=challenge?.start;
+ const scored=start?s.score.map((v,i)=>v-start.score[i]):s.score;
+ const elapsed=Math.min(s.q-1,4)*720+Math.max(0,s.q-5)*300+(s.q<=4?720:300)-s.clock-(start?2880-start.clock:0);
+ for(let t=0;t<2;t++){if(s.energy[t].some(x=>!Number.isFinite(x)||x!==energyPercent(x)))throw Error("invalid player energy");
  if(s.stats[t].reduce((a,p)=>a+p.blk,0)!==s.stats[1-t].reduce((a,p)=>a+p.blocked,0))throw Error("block attribution mismatch");
- if(s.stats[t].reduce((a,p)=>a+p.pts,0)!==s.score[t])throw Error("score mismatch");for(const p of s.stats[t])if(p.fgm>p.fga||p.tpm>p.tpa||p.ftm>p.fta||p.pts!==2*p.fgm+p.tpm+p.ftm||p.tpm>p.fgm||p.open+p.light+p.heavy!==p.fga||p.blocked>p.fga-p.fgm)throw Error("invalid box "+p.n);if(Math.abs(s.seconds[t].reduce((a,b)=>a+b,0)-5*((Math.min(s.q-1,4)*720+Math.max(0,s.q-5)*300)+(s.q<=4?720:300)-s.clock))>1e-7)throw Error("playing time mismatch");if(s.stats[t].reduce((v,p)=>v+p.pm,0)!==5*(s.score[t]-s.score[1-t]))throw Error("plus minus mismatch")}return true}
-if(simulation==='spatial')return spatialMode({players,rules,synergies,halfCourt,make,start,rand,pick,
+ if(s.stats[t].reduce((a,p)=>a+p.pts,0)!==scored[t])throw Error("score mismatch");for(const p of s.stats[t])if(p.fgm>p.fga||p.tpm>p.tpa||p.ftm>p.fta||p.pts!==2*p.fgm+p.tpm+p.ftm||p.tpm>p.fgm||p.open+p.light+p.heavy!==p.fga||p.blocked>p.fga-p.fgm)throw Error("invalid box "+p.n);if(Math.abs(s.seconds[t].reduce((a,b)=>a+b,0)-5*elapsed)>1e-7)throw Error("playing time mismatch");if(s.stats[t].reduce((v,p)=>v+p.pm,0)!==5*(scored[t]-scored[1-t]))throw Error("plus minus mismatch")}return true}
+if(simulation==='spatial')return spatialMode({players,sourceCards,rules,synergies,halfCourt,challenge,make,start,rand,pick,
  lineup,matchups,tick,ascore,personal,bonus,defenseFoul,eligibleIndices,timeout,advance,validate,
  possessionForm,chooseSet,pickHandler,size,formWeights,conversion,blockChance,subNames,subTypes,shotNames});
 // Public probability probes accept percentages. Replay diagnostics may pass a recorded form.

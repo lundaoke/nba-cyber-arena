@@ -2,6 +2,18 @@
 // draws for a rebound first, then for a break only if possession changes.
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 
+// Misses per team-game. Interpolate missing seasons only inside the
+// pre-line era. See docs/PEAK_REFERENCE.md for sources and limitations.
+const misses=[[1951,53.8],[1957,58.7],[1962,61.8],[1967,57.6],[1972,52.1],[1979,47.2]];
+export function reboundOpportunity(card){
+  const end=card.yearEnd;
+  if(card.custom||card.eraFixed||!Number.isInteger(end)||end<1947||end>=1980)return 1;
+  const j=misses.findIndex(([year])=>year>=end);
+  if(j===0)return 46.7/misses[0][1];
+  const [x,a]=misses[j-1],[y,b]=misses[j];
+  return 46.7/(a+(b-a)*(end-x)/(y-x));
+}
+
 export function reboundChance({own,other,crash,lastFT=false,three=false,zone=false}){
   const gap=(own-other)*.0055;
   const commitment=crash==='crash' ? 1 : crash==='retreat' ? -1 : 0;

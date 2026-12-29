@@ -1,4 +1,5 @@
 import {coreRotationBonus} from './team-cores.mjs';
+import {postOption} from './core-tactics.mjs';
 /** Campaign-only historical coaching archetypes. These are game interpretations, not measured abilities. */
 import {coachAbilities,coachAbilityCards,DIRECTIVE_FOCUS} from './coach-attributes.mjs';
 import {coachBondCatalog,bondRotationPreference,applyCoachBonds} from './coach-bonds.mjs';
@@ -141,7 +142,23 @@ export function createExpeditionCoach(id,directive='trust',openingStar=null,focu
   const defense=defenseFor(view,c,directive,line,a);
   const tactics={};
   const organizer=ball[0];
-  if(canCallPlays(organizer))tactics[organizer.n]={role:'organize',usage:'normal',playbook:authorizedBook(organizer,fallbackBook[playFocus])};
+  let book=fallbackBook[playFocus];
+  // Older campaigns and standalone coaches may have no manager core list.
+  // Do not let the five-player average hide an individual target. The
+  // playmaker still chooses between the base set and the available counter.
+  if(!view.teamCores&&directive==='trust'&&!c.easter&&emphasis!=='perimeter'){
+   const big=line.filter(p=>p!==organizer&&postOption(p)&&view.ownEnergy[view.ownRoster.indexOf(p)]>=35)
+     .sort((x,y)=>y.r[3]-x.r[3]||(y.w[3]-x.w[3]))[0];
+   if(big){
+    const recent=(view.recent??[]).filter(h=>h.team===view.side&&h.lineup?.[view.side]?.includes(big.n));
+    const underused=recent.length>=3&&!recent.some(h=>h.events?.some(e=>
+      e.p===big.n&&['catch','shot','postMove'].includes(e.event)||e.fronted&&e.receiver===big.n));
+    tactics[big.n]={role:'post',usage:underused?'high':'normal'};
+    if(underused){playFocus='post';emphasis='post'}
+    book=[playFocus,'post',...book,'roll'];
+   }
+  }
+  if(canCallPlays(organizer))tactics[organizer.n]={role:'organize',usage:'normal',playbook:authorizedBook(organizer,book)};
   if(directive==='three'){
    const shooters=line.filter(p=>!tactics[p.n]).sort((a,b)=>r(b,2)-r(a,2));
    for(const p of shooters.slice(0,2))tactics[p.n]={role:'spacer',usage:'normal'};
@@ -171,6 +188,13 @@ export function createExpeditionCoach(id,directive='trust',openingStar=null,focu
   const plan={lineup,pace,emphasis,playFocus,defense,crash,handler:ball[0].n,secondary:ball[1].n,matchups,playerTactics:tactics,
    timeoutRun:Math.max(4,Math.round((c.rotation==='adaptive'?6:c.rotation==='short'?10:8)-(a.morale.effective-80)*.09)),timeoutDeficit:Math.max(6,Math.round((c.rotation==='adaptive'?9:13)-(a.adaptability.effective-80)*.10)),timeoutCooldown:Math.max(80,Math.round(120-(a.morale.effective-80)*1.2)),
    lateFoul:late&&lead<0&&lead>=-(a.clutch.effective>=94?8:6),reason:c.name+' · '+GM_DIRECTIVES.find(x=>x.id===directive).name+' · '+c.tag+(focus?' · 机动强化 '+coachAbilityCards(id,focus).find(x=>x.focused).name:'')};
-  return validatePlan(focus?plan:applyCoachBonds(c.id,plan,view,directive),view);
+  const final=focus?plan:applyCoachBonds(c.id,plan,view,directive);
+  // A bond may change the focus after the default book was composed.
+  // Keep the final coach call available without exceeding this handler's tier.
+  const leader=line.find(p=>p.n===final.handler),order=final.playerTactics?.[final.handler];
+  if(final!==plan&&order?.playbook&&!order.playbook.includes(final.playFocus)){
+   final.playerTactics[leader.n]={...order,playbook:authorizedBook(leader,[final.playFocus,...order.playbook])};
+  }
+  return validatePlan(final,view);
  }
 }

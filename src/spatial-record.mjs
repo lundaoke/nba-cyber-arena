@@ -7,9 +7,11 @@ const whole=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 export const validPlayingTime=(v,simulation)=>typeof v==='number'&&v>=0&&
   Number.isSafeInteger(simulation==='spatial'?v*10:v);
 
+// Only public observations. The archive's projectEvent separately retains passRisk.
 const eventFields=['tick','text','distance','defenderDistance','clearance','spacing','mismatch','shotClock',
   'from','to','actor','receiver','action','phase','shooter','helper','x','y','z','def','blocked',
-  'assist','blocker','screener','foul'];
+  'assist','blocker','screener','foul','target','sizeGap','postEdge','bigMismatch','coverage',
+  'insideChoice','postAction','fronted','receivedAs','rollCatch','passWindow','leftOpen','passRoute','doubleLoad'];
 export function spatialEvent(event){
   const out={};
   for(const k of eventFields){

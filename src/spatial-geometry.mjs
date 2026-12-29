@@ -34,7 +34,8 @@ export function measure(w,i,cards,size){
  const mismatch=size(cards[i])-size(cards[j]);
  const contest=gap<.97?2:gap<1.91?1:0;
  const three=range>=7.24||Math.abs(p.y-MID)>=6.71&&Math.abs(p.x-hoop.x)<2.82;
- const k=three?2:range<2.35?0:w.action==='post'&&range<4.8?3:1;
+ // Classify the executed move, independently of the initial play call.
+ const k=three?2:w.postUp===i&&range>=1.25&&range<4.8?3:range<2.35?0:1;
  return {range,gap,spacing,mismatch,contest,k,j};
 }
 

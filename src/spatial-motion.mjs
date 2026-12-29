@@ -1,4 +1,5 @@
 import { hasTrait } from './traits.mjs';
+import {chooseSeal} from './spatial-post.mjs';
 import { DT, LENGTH as L, MID as C, clamp, distance, rim as basket } from './spatial-geometry.mjs';
 
 // Work in metres facing the attacking basket. Reflect only at the API boundary.
@@ -51,8 +52,8 @@ function setup(w,players,attack,cards){
 function offense(w,m,p,attack,cards,owner,target,events){
   const {h,partner,screener,runner,side}=m;
   const play=w.action,stage=w.phase,screen=pickPlays.includes(play);
-  const live=['initiate','screen','read','drive','pass'].includes(stage);
-  const release=['read','drive','pass'].includes(stage)||(w.screened&&m.contactAge>=.4);
+  const live=['initiate','screen','read','drive','pass','postUp'].includes(stage);
+  const release=['read','drive','pass','postUp'].includes(stage)||(w.screened&&m.contactAge>=.4);
   const set=screen&&live&&!release;
   // Keep the original wings on opposite sides. If a forward initiates the
   // play the point guard fills the slot he vacated.
@@ -61,7 +62,9 @@ function offense(w,m,p,attack,cards,owner,target,events){
     const a=p[i],role=w.plans?.[w.team]?.playerTactics?.[a.id]?.role;
     const slot=a.slot||p[h].slot;
     const wing=slot%2?-1:1;
-    const outside=role==='spacer'||hasTrait(cards[i],'spacer');
+    const stretch=cards[i].projectedRange&&cards[i].w[2]>=4&&
+      (w.plans?.[w.team]?.emphasis==='perimeter'||play==='pop'||play==='isolation');
+    const outside=role==='spacer'||stretch||hasTrait(cards[i],'spacer');
     if(play==='transition'){
       const rimRun=i===partner||role==='roller'||hasTrait(cards[i],'runner')&&!outside;
       aim(a,rimRun?26.2:slot<3?23.2:20.3,C+wing*(rimRun?1.3:slot<3?5.9:3.3),'sprint',1.12);
@@ -69,7 +72,9 @@ function offense(w,m,p,attack,cards,owner,target,events){
       aim(a,25.55,C+wing*2.7,'space',.8);
     }else{
       const adjust=live?clamp(((p[owner]?.y??w.ball.y)-C)*-.21,-1,1):0;
-      aim(a,slot>=3?24.6:20.9,C+wing*(slot>=3?6.85:5.15)+adjust*.38,'space',.82);
+      const corner=slot>=3&&outside;
+      const lateral=corner?wing*6.92:wing*(slot>=3?6.85:5.15)+adjust*.38;
+      aim(a,slot>=3?24.6:20.9,C+lateral,'space',.82);
     }
   }
   const bringUp=clamp(.65/(w.patience??1),.50,.92);
@@ -110,6 +115,17 @@ function offense(w,m,p,attack,cards,owner,target,events){
       if(m.cut<0){m.cut=m.cutter;events.push({event:'cut',runner:m.cut});}
     }
   }
+  if(m.seal&&live&&stage!=='drive'){
+    const {i,x,y,hub}=m.seal;
+    const a=p[i];
+    if(i!==owner&&i!==w.ball.target&&!w.touch){
+      aim(a,x,y,hub?'hub':'seal');
+      if(!hub&&!m.seal.asked&&distance(a,{x,y})<.55&&attack.includes(owner)){
+        m.seal.asked=true;
+        events.push({event:'postRequest',runner:i,defender:5-attack[0]+w.map[i%5]});
+      }
+    }
+  }
   // A receiver meets the actual pass; off-ball instructions cannot drag
   // a driver away from an assigned driving lane or a shooter off the spot.
   if(stage==='pass'&&attack.includes(w.ball.target)){
@@ -117,6 +133,23 @@ function offense(w,m,p,attack,cards,owner,target,events){
     aim(receiver,target?.x??receiver.x,target?.y??receiver.y,'receive');
   }
   if(stage==='drive'&&attack.includes(owner))aim(p[owner],target?.x??R-.55,target?.y??C,'drive',1.07);
+  if(stage==='read'&&w.lastPass?.to===owner&&w.lastPass?.role==='pop')
+    aim(p[owner],p[owner].x,p[owner].y,'protect',0);
+  if(w.touch?.i===owner&&stage==='read')aim(p[owner],p[owner].x,p[owner].y,'protect',0);
+  if(w.touch?.i===owner&&stage==='gather')aim(p[owner],target.x,target.y,'power',.7);
+  if(w.touch?.i===owner&&['postUp','read','gather'].includes(stage)){
+    // Do not keep running the old screen through the new ball handler.
+    // Clear the strong side and present two outlets. A non-shooter can
+    // still clog the weak block and bring his defender into help range.
+    const weak=p[owner].y<C?1:-1;
+    const mates=attack.filter(i=>i!==owner).sort((a,b)=>p[a].y-p[b].y);
+    for(const [k,i] of mates.entries()){
+      const side=k<2?-1:1,corner=k===0||k===3;
+      const low=corner&&side===weak&&cards[i].w[2]<13;
+      aim(p[i],low?25.2:corner?24.7:20.15,C+side*(low?2.65:corner?6.85:4.1),'space',.88);
+    }
+  }
+  if(stage==='postUp'&&attack.includes(owner))aim(p[owner],target.x,target.y,'backdown',.34);
   if(stage==='shoot'){
     const a=p[attack.includes(owner)?owner:w.handler];
     aim(a,a.x,a.y,'shoot',0);
@@ -191,6 +224,20 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
         press?'press':guarding?'guard':'trail',press?1.07:1);
     }
   }
+  // A front takes the defender away from the rim. Require help behind him.
+  const seal=m.seal;
+  if(seal?.asked&&focus!==seal.i&&owner>=0&&!w.touch&&w.phase!=='drive'){
+    const i=seal.i,j=def+w.map[i-off],d=cards[j],a=p[i];
+    const cover=defense.some(k=>k!==j&&distance(p[k],rim)<4.1);
+    const deny=d.d[1]+(d.d[3]-82)*.45+(scheme==='help'?10:scheme==='press'?6:0)-(100-p[j].energy)*.14;
+    if(cover&&deny>97&&scheme!=='drop'&&scheme!=='double'){
+      const mark=between(a,ball,.89);
+      aim(p[j],mark.x,mark.y,'deny');
+      if(!seal.fronted&&distance(p[j],mark)<.43){
+        seal.fronted=true;events.push({event:'front',runner:j,target:i,defender:j});
+      }
+    }
+  }
   const {runner,screener,side}=m;
   if(w.screened&&m.contactAge<2.1&&pickPlays.includes(w.action)){
     const a=def+w.map[runner-off],b=def+w.map[screener-off];
@@ -207,7 +254,12 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
     }
   }
   const trap=scheme==='double'&&focus>=0&&w.plans?.[1-w.team]?.doubleTarget===p[focus].id;
-  const drive=focus>=0&&(w.phase==='drive'||distance(ball,rim)<3.2);
+  // A man defender with the post contained does not automatically
+  // abandon a perimeter assignment on every catch.
+  const deep=distance(ball,rim)<2.25;
+  const beaten=primary>=0&&distance(p[primary],ball)>1.55;
+  const shadePost=scheme==='help'||scheme==='drop'||beaten||deep;
+  const drive=focus>=0&&(w.phase==='drive'||(w.touch?shadePost&&(w.phase==='postUp'||distance(ball,rim)<3.6):distance(ball,rim)<3.2));
   const shouldHelp=focus>=0&&owner===focus&&!recovering&&(trap||
     drive&&distance(ball,rim)<(scheme==='help'?6.2:3.8)&&(!w.switched||m.contactAge>.6));
   if(m.help&&(!shouldHelp||m.help.target!==focus||m.help.trap!==trap)){
@@ -364,7 +416,7 @@ function nudge(a,nx,ny,push){
 
 /** One synchronous 100 ms step. Indices in returned events always refer to
  * world.players; world.map alone uses five local defender slots. */
-export function movePlayers(world,cards){
+export function movePlayers(world,cards,size){
   const w=world,events=[],off=w.team*5,def=5-off;
   const reverse=w.phase==='freeThrow'&&w.ft?.team===1-w.team;
   const dir=reverse?-w.dir:w.dir;
@@ -392,8 +444,19 @@ export function movePlayers(world,cards){
   }else if(w.phase==='rebound'){
     reboundTargets(w,p,attack,defense,cards,target);
   }else{
+    if(w.phase==='initiate'&&m.seal===undefined){
+      m.seal=chooseSeal(w,m,p,attack,cards,size);
+      if(m.seal?.i===m.cutter)m.cutter=-1;
+    }
     offense(w,m,p,attack,cards,owner,target,events);
     checkScreen(w,m,p,off,def,events);
+    if(size&&w.switched&&w.action==='roll'&&!m.rollCall&&owner===m.h&&p[m.partner].action==='roll'){
+      const i=m.partner,j=def+w.map[i-off];
+      if(p[i].x>=22.86&&size(cards[i])-size(cards[j])>=1.3&&distance(p[i],p[j])<2){
+        events.push({event:'postRequest',runner:i,defender:j});
+        m.rollCall=true;
+      }
+    }
     defenseTargets(w,m,p,attack,defense,cards,owner,events);
     // Players must actually step clear of the lane. Traffic can delay them.
     for(const [i,n] of (w.paint??[]).entries())if(n>=19&&i!==owner){
@@ -408,7 +471,8 @@ export function movePlayers(world,cards){
     b.tx=toX(a.tx,dir);b.ty=a.ty;b.action=a.action;
     b.x=toX(a.nx,dir);b.y=a.ny;
     b.vx=(a.nx-a.x)*dir/DT;b.vy=(a.ny-a.y)/DT;
-    const facing=length(b.vx,b.vy)>.42?Math.atan2(b.vy,b.vx):
+    const facing=a.action==='backdown'?Math.atan2(b.y-rim.y,b.x-toX(R,dir)):
+      a.action==='seal'?Math.atan2(w.ball.y-b.y,w.ball.x-b.x):length(b.vx,b.vy)>.42?Math.atan2(b.vy,b.vx):
       Math.atan2(w.ball.y-b.y,w.ball.x-b.x);
     const delta=facing-(b.angle??0);
     const angle=(b.angle??0)+clamp(Math.atan2(Math.sin(delta),Math.cos(delta)),-.75,.75);

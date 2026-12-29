@@ -1,4 +1,5 @@
 import {eligibleIndices} from './engine.mjs';
+import {projectedShooter} from './shot-profile.mjs';
 import {playerTraits,synergyCatalog,potentialSynergies} from './traits.mjs';
 import {canCallPlays,courtBrain,validPlaybook,authorizedBook} from './playbook.mjs';
 /** Coach interface. A coach sees public game facts, never the RNG state. */
@@ -9,6 +10,7 @@ const tactics = {
   crash:['balanced','crash','retreat']
 };
 export function publicView(state, teams, side, reason) {
+  teams=teams.map(team=>team.map(projectedShooter));
   return structuredClone({reason, side, rules:state.rules,quarter:state.q, clock:state.clock,
     score:state.score, ball:state.ball, teamFouls:state.qf,
     momentum:state.momentum, runs:state.run, timeoutsUsed:state.timeouts,

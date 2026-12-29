@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sampleCourt,caption,durationMs,isSpatial,hasTracking,rosterAtFrame} from '../web/spatial-court.js';
-import {spatialProjection} from '../src/spatial-record.mjs';
+import {spatialEvent,spatialProjection} from '../src/spatial-record.mjs';
 
 const ids=Array.from({length:10},(_,i)=>'player'+i);
 const changed=['reserve',...ids.slice(1)];
@@ -113,4 +113,64 @@ test('free throws and offensive rebounds inside a possession advance on ticks ev
   assert.equal(at(600).score[0],3);
   assert.match(caption(row,at(600)),/补篮命中$/);
   assert.equal(caption({event:'timeout'},null),'球队暂停');
+});
+
+test('public post events keep observed matchup and delivery details without probabilities or private state',()=>{
+  const observed={target:ids[4],receiver:ids[4],def:ids[9],tick:10,text:'卡位要球',sizeGap:1.2,
+    postEdge:0.35,bigMismatch:true,mismatch:1.1,coverage:'double',insideChoice:'pass',
+    postAction:'勾手',fronted:true,receivedAs:'seal',rollCatch:false,passWindow:'clear',
+    leftOpen:ids[1],passRoute:'低位喂球'};
+  assert.deepEqual(spatialEvent({...observed,passRisk:.42,prob:.83,roll:.7,blockP:.1,
+    expectedReturn:1.5,seed:23,nextAction:'finish',nextScore:[2,0]}),observed);
+  assert.deepEqual(spatialEvent({target:{n:ids[4]},insideChoice:['pass'],postEdge:Infinity}),{});
+});
+
+test('seal, entry, double and outlet captions respect event ticks on forward and reverse seek',()=>{
+  const row=possession();
+  const [guard,wing,,,big,helper,,,,def]=ids;
+  const labels={[guard]:'后卫',[big]:'中锋',[wing]:'侧翼',[def]:'防守人',[helper]:'协防人'};
+  const show=(event,p,tick,text,extra)=>({event,p,...spatialEvent({tick,text,...extra})});
+  row.events=[
+    show('postRequest',big,10,'卡位要球',{def}),
+    show('front',def,11,'绕前封传',{target:big}),
+    show('sealRead',guard,12,'观察传球线路',{receiver:big,def}),
+    show('pass',guard,13,'低位喂球',{receiver:big}),
+    show('insideRead',big,14,'内线观察',{def,insideChoice:'post',coverage:'single'}),
+    show('postMove',big,15,'背身推进',{def}),
+    show('double',big,16,'包夹落位',{helper,def,leftOpen:wing}),
+    show('postOutlet',big,17,'内线分球',{receiver:wing})
+  ];
+  const at=tick=>caption(row,{tick,ended:false},id=>labels[id]);
+  const first=at(10);
+  assert.match(first,/中锋.*要球.*防守人/);
+  assert.match(at(11),/防守人.*绕前.*中锋/);
+  assert.match(at(12),/后卫.*观察.*中锋/);
+  assert.doesNotMatch(at(12.9),/喂球|背打|包夹|分球/);
+  assert.match(at(13),/后卫 → 中锋.*喂球/);
+  assert.match(at(14),/单防.*背打/);
+  assert.match(at(15),/背身推进/);
+  assert.match(at(16),/协防人.*包夹.*中锋.*放空.*侧翼/);
+  assert.doesNotMatch(at(16.9),/分球/);
+  assert.match(at(17),/中锋.*分球.*侧翼/);
+  assert.equal(at(10),first);
+});
+
+test('post finishes are named at release, outcome only at resolution, and new motion codes have Chinese labels',()=>{
+  for(const postAction of ['低位强攻','勾手','低位翻身']){
+    const row={events:[
+      {tick:10,event:'postMove',p:'甲',text:'背打',postAction},
+      {tick:12,event:'release',p:'甲',text:'出手',distance:3,postAction},
+      {tick:15,event:'shot',p:'甲',text:'命中 +2',postAction}
+    ]};
+    assert.ok(!caption(row,{tick:11}).includes(postAction));
+    assert.ok(caption(row,{tick:12}).includes(postAction));
+    assert.doesNotMatch(caption(row,{tick:14.99}),/命中/);
+    assert.match(caption(row,{tick:15}),/命中/);
+  }
+  const frame=sampleCourt(possession().spatial,0);
+  frame.phase='postUp';
+  assert.equal(caption({events:[]},frame),'背身处理');
+  ['seal','deny','backdown','hub'].forEach((action,i)=>{frame.players[i].action=action});
+  const [rows]=rosterAtFrame([ids.slice(0,4).map(id=>({id}))],frame);
+  assert.deepEqual(rows.map(p=>p.movement),['卡位要球','绕前防守','背身推进','内线策应']);
 });

@@ -167,7 +167,8 @@ test('frame rate, pausing, observer mutation, checkpoint resumes and fast period
  const coaches=[ruleCoach('space'),ruleCoach('post')].map(coach=>view=>{
   assert.ok(!('seed' in view)&&view.recent.every(r=>!r.spatial));
   if(view.side===0)views.push([view.reason,view.ownEnergy[0]]);
-  return coach(view);
+  // Exercise a timeout independently of whether the seed produces a long run.
+  return Promise.resolve(coach(view)).then(p=>({...p,timeoutRun:4,timeoutDeficit:4}));
  });
  const opts={teams,seed:356,simulation,coaches,initialEnergyByPlayer:{[id]:17}};
  let ticks=0;

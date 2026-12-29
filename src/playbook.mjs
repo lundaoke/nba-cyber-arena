@@ -24,7 +24,7 @@ export function authorizedBook(player,book){
 
 // Rank permitted actions using the live five and current assignments. No rolls,
 // exact shot probabilities, future events or scores enter the ranking.
-export function callPlay({book,attack,defense,active,opposing,energy,map,hi,scheme,emphasis,focus,forced}){
+export function callPlay({book,attack,defense,active,opposing,energy,map,hi,scheme,emphasis,focus,playerTactics,forced}){
   const h=attack[hi],defender=slot=>defense[opposing[map[slot]]];
   if(!validPlaybook(h,book))return undefined;
   const brain=courtBrain(h),tier=brain.maxPlays;
@@ -62,7 +62,12 @@ export function callPlay({book,attack,defense,active,opposing,energy,map,hi,sche
       const priority=emphasis==='rim'&&action==='roll'||emphasis==='post'&&action==='post'||
         emphasis==='perimeter'&&['pop','handoff','offball'].includes(action);
       const cueWeight=tier===4?1:tier===3?.85:.60;
-      const score=strength+(adjustments[action]??0)*cueWeight+(priority?4:0)+(focus===action?3:0)
+      // Respect the roles the coach actually assigned, even when a
+      // playmaker selects a partner instead of the weighted default.
+      const order=playerTactics?.[a.n];
+      const fits=order&&order.role===({post:'post',roll:'roller',pop:'spacer',offball:'cutter'})[action];
+      const preference=(fits?4:0)+(order?.usage==='high'?2:order?.usage==='low'?-3:0);
+      const score=strength+preference+(adjustments[action]??0)*cueWeight+(priority?4:0)+(focus===action?3:0)
         -(100-readEnergy(energy[i]))*.20+(forced&&['handoff','isolation'].includes(action)?6*cueWeight:0);
       const candidate={action,score,partner:i===hi?null:i,level:brain.id,
         reason:(adjustments[action]>0?cue[scheme]+'，':'结合场上对位，')+reasons[action]};

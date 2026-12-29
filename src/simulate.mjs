@@ -12,18 +12,19 @@ export async function playGame(options){
 /** Resume only from a server-owned snapshot. A playback boundary by itself never
  * calls a coach, takes a timeout, or consumes a random number. */
 export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCoach('balanced')],keepHistory=true,rules,initialEnergyByPlayer,simulation,onSpatialFrame,homeReview=null},
- snapshot=null,{interactive=false,changed=false,finishPeriod=false,onFrame}={}){
+ snapshot=null,{interactive=false,changed=false,finishPeriod=false,onFrame,scenario=null,segmentLength=4}={}){
  if(teams.length!==2||teams.some(t=>t.length<5)||new Set(teams.flat().map(p=>p.n)).size!==teams.flat().length)throw Error('Invalid game rosters');
  if(!Number.isInteger(seed)||seed<1||seed>0xffffffff)throw Error('Seed must be uint32 nonzero');
  if(!Array.isArray(coaches)||coaches.length!==2||coaches.some(c=>typeof c!=='function'))throw Error('Two independent coach functions required');
  const mode=normalizeSimulation(simulation===undefined&&snapshot?.s?.spatial?'spatial':simulation);
  if(snapshot&&!!snapshot.s.spatial!==(mode==='spatial'))throw Error('Simulation and snapshot differ');
- const G=createEngine(teams,rules,{simulation:mode}),s=snapshot?.s??G.start(G.make(seed,initialEnergyByPlayer));
+ const G=createEngine(teams,rules,{simulation:mode,scenario}),s=snapshot?.s??G.start(G.make(seed,initialEnergyByPlayer));
  if(snapshot&&mode==='spatial'){
    if(s.initialSeed!==seed)throw Error('Spatial snapshot seed mismatch');
    G.validate(s);
  }
  let {plans,actions=[],quarters=[],steps=0,lastTimeout=[null,null],before=[0,0],midDone=false,pending='opening',periodEnd=null,homeReviewState=null}=snapshot??{};
+ if(!snapshot&&scenario?.start)before=[...s.score];
  const offset=s.history.length,startStep=steps;
  async function choose(reason,reset=false){
    const req=teams.map((_,t)=>publicView(s,teams,t,reason));
@@ -59,7 +60,7 @@ export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCo
    }
    if(!midDone&&s.clock<=mid&&s.clock>0&&s.dead){midDone=true;pending??='rotation-checkpoint'}
    if(homeReview&&s.clock>0&&s.dead&&homeReview.due(s.poss,homeReviewState))pending??='coach-review';
-   if(interactive&&!finishPeriod&&s.clock>0&&s.dead&&(pending||steps-startStep>=(s.q>=4&&s.clock<=120?1:4)))return checkpoint();
+   if(interactive&&!finishPeriod&&s.clock>0&&s.dead&&(pending||steps-startStep>=(s.q>=4&&s.clock<=120?1:segmentLength)))return checkpoint();
    if(pending){await choose(pending);pending=null}
   }
   G.validate(s);
