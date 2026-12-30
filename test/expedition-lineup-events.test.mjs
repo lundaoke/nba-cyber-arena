@@ -7,8 +7,8 @@ import {createEngine} from '../src/engine.mjs';
 import {publicView} from '../src/coach.mjs';
 import {database} from '../src/data.mjs';
 const act=(s,type,extra={})=>expeditionAction(s,{type,revision:s.revision,...extra});
-async function draft(seed=42,simulation='spatial'){
- let s=createExpedition({seed,simulation,heartMode:true,fullDraft:true,gmDecisionMode:'interactive'});
+async function draft(seed=42,simulation='spatial',gmDecisionMode='interactive'){
+ let s=createExpedition({seed,simulation,heartMode:true,fullDraft:true,gmDecisionMode});
  s=await act(s,'hireCoach',{id:s.coachOffer.find(x=>x!=='grandma')});
  while(s.phase==='draft')s=await act(s,'draft',{id:s.offer[0]});
  return s;
@@ -33,6 +33,7 @@ test('all presets show a real five and selected opening matches actual first coa
   }
  }
 });
+const findFive=(players,slot=0,ids=[])=>slot===5?ids:players.filter(p=>p.positions.includes(slot)&&!ids.includes(p.id)).map(p=>findFive(players,slot+1,[...ids,p.id])).find(Boolean);
 test('GM decision lineup is one-shot, uses actual eligible players and survives save restore',async()=>{
  let s=await act(await draft(42),'liveStart');
  for(let i=0;i<60&&!s.gmDecision;i++)s=await act(s,'liveNext');
@@ -45,7 +46,6 @@ test('GM decision lineup is one-shot, uses actual eligible players and survives 
  assert.ok(chosen.live.snapshot.actions.length>prev);
  assert.deepEqual(chosen.live.snapshot.actions[prev].plans[0].lineup,v.lineup);
  assert.equal(chosen.live.pendingLineup,undefined);
- const findFive=(players,slot=0,ids=[])=>slot===5?ids:players.filter(p=>p.positions.includes(slot)&&!ids.includes(p.id)).map(p=>findFive(players,slot+1,[...ids,p.id])).find(Boolean);
  const manual=findFive(v.players);
  assert.ok(manual);
  const selected=await act(saved,'decisionLineup',{strategy:'manual',lineup:manual});
@@ -54,6 +54,85 @@ test('GM decision lineup is one-shot, uses actual eligible players and survives 
  assert.deepEqual(applied.live.snapshot.actions[prev].plans[0].lineup,manual);
  assert.equal(applied.live.pendingLineup,undefined);
  await assert.rejects(act(chosen,'decisionLineup',{strategy:'manual',lineup:['bad']}));
+});
+const resume=s=>JSON.parse(JSON.stringify(s));
+const proceed=s=>s.gmDecision?act(s,'gmEventChoice',{key:s.gmDecision.key,choice:'skip'}):act(s,'liveNext');
+const select=(s,strategy,lineup)=>act(s,'decisionLineup',{strategy,lineup});
+for(const mode of ['classic','spatial'])test(mode+' lineup changes preserve autonomous reviews at mid-quarter and period breaks',async t=>{
+ let s=await act(await draft(1,mode),'directive',{directive:'depth'});
+ s=await act(s,'liveStart');
+ const checkpoints=new Set();
+ for(let i=0;i<60&&checkpoints.size<2;i++){
+  const before=s;
+  s=await proceed(before);
+  if(!s.gmDecision)continue;
+  const stage=s.gmDecision.stage,{actions,homeReviewState:prior}=s.live.snapshot;
+  if(prior.effective===s.directive||checkpoints.has(stage))continue;
+  checkpoints.add(stage);
+  await t.test(stage,async()=>{
+   const control=await proceed(s),expected=control.live.snapshot.homeReviewState;
+   assert.ok(expected.reviewCount>=prior.reviewCount&&prior.reviewCount>0);
+   const energy=await select(s,'energy'),cancel=await select(energy,'coach');
+   assert.equal(energy.live.pendingCoachReset,undefined);
+   assert.equal(cancel.live.pendingLineup,undefined);
+   assert.deepEqual(expeditionView(cancel).decisionLineup.lineup,control.live.snapshot.actions[actions.length].plans[0].lineup);
+   const preview=expeditionView(energy).decisionLineup;
+   const manual=findFive(preview.players);
+   assert.ok(manual);
+   const reselected=await select(await select(cancel,'defense'),'manual',manual);
+   for(const restore of [x=>x,resume]){
+    const untouched=await proceed(restore(s)),withdrawn=await proceed(restore(cancel));
+    assert.equal(withdrawn.live.snapshot.homeReviewState.reviewCount,expected.reviewCount);
+    // Includes RNG, history, box score, both teams' plans and review memory.
+    assert.deepEqual(withdrawn.live.snapshot,untouched.live.snapshot);
+    for(const [choice,five] of [[energy,preview.lineup],[reselected,manual]]){
+     const played=await proceed(restore(choice)),snap=played.live.snapshot;
+     assert.deepEqual(snap.homeReviewState,expected);
+     assert.deepEqual(snap.actions[actions.length].plans[0].lineup,five);
+     assert.equal(new Set(five).size,5);
+     assert.equal(played.live.pendingLineup,undefined);
+     assert.deepEqual(played.live.orders,s.live.orders);
+    }
+   }
+   // An explicit order can be queued just before the event interrupts liveNext.
+   for(const directive of ['depth','three']){
+    const queued=await act(before,'liveNext',{directive,reissueDirective:true});
+    assert.equal(queued.gmDecision.key,s.gmDecision.key);
+    const picked=await select(queued,'energy');
+    const reverted=await proceed(resume(await select(picked,'coach')));
+    assert.deepEqual(reverted.live.snapshot,(await proceed(resume(queued))).live.snapshot);
+    assert.equal(reverted.live.snapshot.homeReviewState.reviewCount,0);
+    const combined=await proceed(resume(picked)),snap=combined.live.snapshot;
+    assert.equal(snap.homeReviewState.reviewCount,0);
+    assert.equal(snap.homeReviewState.effective,directive);
+    assert.deepEqual(snap.homeReviewState.baseline.poss,s.live.snapshot.s.poss);
+    assert.deepEqual(snap.actions[actions.length].plans[0].lineup,expeditionView(picked).decisionLineup.lineup);
+    assert.equal(combined.live.pendingLineup,undefined);
+    assert.equal(combined.live.orders.length,s.live.orders.length+1);
+   }
+  });
+ }
+ assert.deepEqual([...checkpoints].sort(),['end','mid']);
+});
+for(const mode of ['classic','spatial'])test(mode+' period break without events ignores stale 0.4.7 lineup reset flags',async()=>{
+ const ready=await act(await draft(1,mode,'off'),'directive',{directive:'depth'});
+ const start=await act(ready,'liveStart'),pause=await act(start,'liveNext',{fast:true});
+ assert.ok(pause.live.intermission&&!pause.gmDecision);
+ const control=await proceed(resume(pause));
+ assert.ok(control.live.snapshot.homeReviewState.reviewCount>0);
+ const energy=await select(pause,'energy');
+ for(const choice of [energy,await select(energy,'coach')]){
+  const legacy=resume(choice);
+  legacy.live.pendingCoachReset=true; // saved by 0.4.7 for both actions
+  const played=await proceed(legacy),snap=played.live.snapshot;
+  assert.deepEqual(snap.homeReviewState,control.live.snapshot.homeReviewState);
+  if(!choice.live.pendingLineup)assert.deepEqual(snap,control.live.snapshot);
+  else{
+   const plan=snap.actions[pause.live.snapshot.actions.length].plans[0];
+   assert.deepEqual(plan.lineup,expeditionView(choice).decisionLineup.lineup);
+   assert.equal(played.live.pendingLineup,undefined);
+  }
+ }
 });
 test('fatigued starters are replaced by available compatible reserves under rest/depth',async()=>{
  const pool=database.players;

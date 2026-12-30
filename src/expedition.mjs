@@ -843,7 +843,7 @@ function matchOptions(s,match){
  const id=s.coachId??defaultCoachId;
  const coach=match.adaptiveCoach?async(view,review)=>{
   const directive=review?.effective??s.directive,cv=match.coreRoles?{...view,teamCores:match.coreRoles[0]}:view;
-   const request=s.live?.pendingLineup;
+  const request=s.live?.pendingLineup;
   let plan=await createExpeditionCoach(id,directive,star,undefined,request?{...request,force:true}:match.opening)(cv);
   if(request){delete s.live.pendingLineup;plan.reason+=' · 经理本次轮换：'+(OPENING_STRATEGIES.find(x=>x.id===request.strategy)?.name??'指定阵容');}
   if(match.coreRoles)plan=applyTeamCorePlan(plan,cv,{preferTactics:['trust','star','offensive'].includes(directive)});
@@ -897,13 +897,24 @@ function openingPreview(s,teams){
  const ids=recommendOpeningFive(view,s.coachId??defaultCoachId,s.directive??'trust',star,opening).map(rosterId);
  return {strategy:opening.strategy,choices:OPENING_STRATEGIES,lineup:ids,manual:opening.strategy==='manual',options:rosterPlayerIds(s)};
 }
+function pendingDirective(live){
+ // 0.4.7 also set the reset flag for lineup edits (even after cancellation).
+ // Only a real order leaves a matching entry at this paused game clock.
+ if(!live?.pendingCoachReset)return false;
+ const order=live.orders?.at(-1),game=live.snapshot.s;
+ return order?.q===game.q&&order.clock===game.clock;
+}
 function decisionLineupView(s){
  const live=s.live;
  if(s.phase!=='live'||!live?.snapshot||!(s.gmDecision||live.intermission))return null;
  const v={...publicView(live.snapshot.s,live.match.teams,0,'gm-directive'),teamCores:live.match.coreRoles?.[0]};
  const request=live.pendingLineup??{strategy:'coach'},eligible=v.ownRoster.filter(p=>v.eligibleOwnNames.includes(p.n));
  if(eligible.length<5)return null;
- const lineup=recommendOpeningFive(v,s.coachId??defaultCoachId,s.directive??'trust',null,{...request,force:true});
+ // Preview the same review that will run on resume, without committing it.
+ const id=s.coachId??defaultCoachId,directive=s.directive??'trust';
+ const review=live.match.adaptiveCoach&&createJourneyReview(id,directive).resolve(
+  v,live.snapshot.s.poss,live.snapshot.homeReviewState,pendingDirective(live));
+ const lineup=recommendOpeningFive(v,id,review?.effective??directive,null,{...request,force:true});
  return {strategy:request.strategy,choices:OPENING_STRATEGIES,lineup,manual:!!live.pendingLineup,
   players:eligible.map(p=>({...publicCard(p),openingEnergy:Math.round(v.ownEnergy[v.ownRoster.indexOf(p)])}))};
 }
@@ -1034,9 +1045,6 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
    s.live.pendingLineup={strategy:'manual',lineup:[...ids]};
   }else if(action.strategy==='coach'){delete s.live.pendingLineup;}
   else{s.live.pendingLineup={strategy:action.strategy};}
-  // The next legal coaching decision applies the requested lineup once; do
-  // not interrupt the current possession or override subsequent rotation.
-  if(s.live.pendingLineup)s.live.pendingCoachReset=true;
  }else if(k==='directive'){
   insist(s.phase==='ready'&&GM_DIRECTIVES.some(d=>d.id===action.directive),'未知总经理战略指令');s.directive=action.directive;
  }else if(k==='reviewContinue'){
@@ -1134,7 +1142,6 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
     s.directive=action.directive;s.live.pendingCoachReset=true;
     orders.push({q:snapshot.s.q,clock:snapshot.s.clock,directive:s.directive});
    }
-   const changed=!!s.live?.pendingCoachReset;
    // A manager request can be queued when a GM event/horn interrupts playback.
    // Retain it until an actual coach decision, unless the manager changes it.
    if(k==='liveNext'&&snapshot&&pendingGMCheckpoint(s,snapshot)){
@@ -1148,6 +1155,10 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
    if(snapshot?.pending==='period-break'&&!s.live.intermission){
     s.live.intermission=true;s.revision++;return s;
    }
+   const changed=pendingDirective(s.live);
+   // A lineup alone needs one legal coach decision, never a new trial.
+   // Keep any scheduled rotation, timeout or period break at this checkpoint.
+   if(s.live?.pendingLineup&&!changed)snapshot.pending??='coach-review';
    const timeline=[];
    const onFrame=game=>{
     if(!finishPeriod||game.clock===0)timeline.push(playerStatus(game));
@@ -1169,7 +1180,7 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
    }else step=await advanceGame(matchOptions(s,match),snapshot,{interactive:true,finishPeriod,changed,onFrame});
    if(!finishPeriod||step.snapshot){
     const intermission=finishPeriod&&step.snapshot?.pending==='period-break';
-    s.phase='live';s.live={match,orders,...step,timeline,intermission,...(s.live?.pendingLineup?{pendingLineup:s.live.pendingLineup,pendingCoachReset:true}:{})};
+    s.phase='live';s.live={match,orders,...step,timeline,intermission,...(s.live?.pendingLineup?{pendingLineup:s.live.pendingLineup}:{})};
     if(finishPeriod&&step.snapshot)offerGMDecision(s,step.snapshot,match);
     s.revision++;return s;
    }
