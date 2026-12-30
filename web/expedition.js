@@ -587,10 +587,13 @@ function scorePanel(opponent,quarters,final=false){
   (final?(score[0]>score[1]?'胜利':'失利'):periodName(last.quarter)+'结束')+'</small><b class="exp-score">'+score.join(' : ')+'</b></div>'+teamName(opponent)+'</div>'+
   '<div class="exp-table"><table aria-label="各节比分"><thead><tr><th>分节</th>'+header+'<th>总分</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>';
 }
+function coachAutoControl(){
+ return state.gmDecisionAuto&&!state.live?.finished?button('教练托管中 · 取消托管','gmCancelAuto','class="coach-auto-cancel" aria-label="取消本场教练托管，恢复临场决策"'):'';
+}
 function intermission(quarters){
  const next=periodName(quarters.at(-1).quarter+1);
  return '<div id="interval">'+scorePanel(state.opponent.name,quarters)+coachPlanMarkup(state.live.coachPlans,state.live.names,'节末执行战术')+
-  '<div class="actions">'+button('双方状态','status')+directives()+button('开始'+next+' →','nextPeriod','class="primary"')+'</div></div>';
+  '<div class="actions">'+button('双方状态','status')+directives()+button('开始'+next+' →','nextPeriod','class="primary"')+coachAutoControl()+'</div></div>';
 }
 function statTabs(items){
  return '<div class="box-score"><div class="stat-tabs">'+items.map(([label],i)=>button(label,'statTab','data-tab="'+i+'" aria-pressed="'+(i===0)+'"')).join('')+
@@ -692,7 +695,7 @@ function usesTracking(){
 function playbackControls(){
  return '<div class="actions controls">'+button('暂停','pause')+
  '<select id="speed" aria-label="播放速度">'+[.5,1,2,4,8,16].map(v=>'<option value="'+v+'">'+v+'×</option>').join('')+'</select>'+
- directives()+button('快进完成本节','finish')+'</div><small class="note" id="order"></small>';
+ directives()+button('快进完成本节','finish')+coachAutoControl()+'</div><small class="note" id="order"></small>';
 }
 function liveBoard(){
  if(usesTracking())return '<section class="live spatial-live"><div id="exp-tracking"></div><div class="spatial-plan" id="coach-current"><p class="muted">等待主教练赛前布置…</p></div></section>'+playbackControls();
@@ -842,6 +845,7 @@ function orderStatus(){
  const b=playback;
  if(!b)return;
  const d=state.gmDirectives.find(d=>d.id===b.directive);
+ const cancel=document.querySelector('[data-act=gmCancelAuto]');if(cancel)cancel.disabled=state.live.finished;
  const trigger=$('exp-directive');trigger.disabled=state.live.finished;trigger.value=b.directive;trigger.textContent=(b.directive===state.directive&&!b.reissue?'':'待执行 · ')+(d?.name??'信任主教练')+' ▾';trigger.setAttribute('aria-label','教练指令：'+(d?.name??'信任主教练'));
  $('order').textContent=state.live.finished?'最后一段 · 指令已截止':b.directive===state.directive&&!b.reissue?'已建议 · '+d.name:'待执行 · '+d.name+'（下一段开始）';
 }
@@ -892,6 +896,11 @@ async function action(type,extra={},segment=false){
   state=await api('/api/expeditions/'+state.id+'/action',{type,revision:state.revision,...extra});
   if(state.matches.length>oldMatchCount)soundEffect(state.matches.at(-1).winner===0?'win':'loss');else if(type==='draft')soundEffect(wasStar?'legend':'pick');else if(['hireCoach','refreshCoach','refreshOne','refresh','postPick','postCard','conquestClaim','train'].includes(type))soundEffect('pick');
   if(!state.recruitOffer)deferred=false;
+  if(type==='gmCancelAuto'){
+   if(playback)playback.revision=state.revision;
+   document.querySelector('[data-act=gmCancelAuto]')?.remove();
+   dockMeasure();return;
+  }
   if(!segment||state.phase!=='live'||state.live.intermission||state.live.decision){
    render();
    if(coachSlot>=0){
@@ -984,6 +993,14 @@ document.addEventListener('click',async e=>{
   if(playback){playback.directive=d.directive;playback.reissue=true;orderStatus();return}
   if(state.phase==='ready')return action('directive',{directive:d.directive});
   if(state.phase==='live'&&state.live.intermission){periodDirective=d.directive;periodReissue=true;const el=$('exp-directive');el.value=d.directive;el.textContent=state.gmDirectives.find(x=>x.id===d.directive).name+' ▾';el.setAttribute('aria-label','教练指令：'+el.textContent);return}
+  return;
+ }
+ if(a==='gmCancelAuto'){
+  // Freeze only the visual playback while the revision is committed. Keep
+  // the same frame, paused state, speed and locally queued directive.
+  const b=playback;if(b)cancelAnimationFrame(b.raf);
+  await action('gmCancelAuto');
+  if(b&&playback===b){b.last=null;orderStatus();rememberCursor();b.raf=requestAnimationFrame(tick);}
   return;
  }
  if(a==='nextPeriod')return action('liveNext',{directive:currentDirective(),reissueDirective:periodReissue});

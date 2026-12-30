@@ -22,17 +22,17 @@ const ctx=(game,teams,stage,quarter,clock)=>{
 const CATALOG=[
  row('chase','追分时刻',c=>c.lead<=-8,c=>'目前落后 '+Math.abs(c.lead)+' 分，球队需要选择追分方式。',[option('打快一点','tempo','增加转换机会，也提高回防压力'),option('交给核心','star','强化巨星使用，其他人机会可能减少'),keep],3),
  row('protect','守住优势',c=>c.lead>=8,c=>'领先 '+c.lead+' 分，但对手还有时间反击。',[option('稳住节奏','control','控制风险，可能减慢进攻'),option('乘胜追击','tempo','增加进攻机会，体力消耗也可能增加'),option('趁机轮休','rest','保护体力，当前火力可能下降')],3),
- row('tired','体力告急',c=>c.tired&&c.tired.energy<=65,c=>c.tired.name+' 当前体力约 '+Math.round(c.tired.energy)+'%，连续负荷正在增加。',[option('给主力喘口气','rest','扩大轮换，暂时降低主力时间'),option('让角色球员扛起进攻','depth','分担负荷，也可能失去核心火力'),keep],3),
+ row('tired','体力告急',c=>c.tired&&c.tired.energy<=65,c=>c.tired.name+' 当前体力约 '+Math.round(c.tired.energy)+'%，连续负荷正在增加。',[option('换上体力充足的球员','rest','扩大轮换并放缓节奏，短期火力可能下降'),option('优先当前即战力','win','继续争取眼前得分，疲劳风险仍在'),keep],3),
  row('foul','犯规危机',c=>c.foul,c=>c.foul.name+' 已有 '+num(c.foul.p.pf)+' 次犯规，接下来需要控制风险。',[option('扩大轮换','rest','降低核心犯满风险，可能损失战力'),option('强化防守安排','defensive','让教练调整防守人员和策略'),keep],3),
  row('cold','篮筐加盖',c=>c.cold,c=>c.cold.name+' 投篮 '+num(c.cold.p.fgm)+'/'+num(c.cold.p.fga)+'，暂时没有找到节奏。',[option('给核心继续创造机会','star','更多核心球权，可能延续低效率'),option('重新组织战术','teamwork','增加传切和队友参与'),option('攻击禁区','paint','减少依赖外线，可能遇到护筐')],3),
- row('bench','板凳席的惊喜',c=>c.bench,c=>c.bench.name+' 已拿到 '+num(c.bench.p.pts)+' 分，替补火力值得关注。',[option('给替补更多时间','depth','提升轮换深度，核心时间可能减少'),option('保护主力体力','rest','让替补承担更多负荷'),keep],3),
+ row('bench','板凳席的惊喜',c=>c.bench,c=>c.bench.name+' 已拿到 '+num(c.bench.p.pts)+' 分，替补火力值得关注。',[option('给替补更多时间','depth','扩大轮换，让替补延续贡献'),option('由核心主导进攻','star','把责任交还核心，替补的进攻机会可能减少'),keep],3),
  row('arc','三分雨警报',c=>c.opp3>=4&&c.opp3>=c.own3+2,c=>'对方已投进 '+c.opp3+' 记三分，本队 '+c.own3+' 记。',[option('限制外线','arc','外线优先，内线协防可能减少'),option('用三分回应','three','进攻更依赖外线波动'),keep],3),
- row('rebound','禁区与篮板',c=>c.oppReb>=c.ownReb+4,c=>'篮板落后 '+(c.oppReb-c.ownReb)+' 个，二次机会正在流失。',[option('加强内线','paint','内线阵容更突出，空间可能变窄'),option('强化防守布置','defensive','优先整体保护禁区及轮转'),keep],2.6),
+ row('rebound','禁区与篮板',c=>c.oppReb>=c.ownReb+4,c=>'篮板落后 '+(c.oppReb-c.ownReb)+' 个，二次机会正在流失。',[option('主攻内线','paint','进攻侧加强低位与顺下，外线空间可能变窄'),option('加强防守布置','defensive','防守侧提升识别和调整，优先限制对方得分'),keep],2.6),
  row('turnovers','球权有点烫手',c=>c.ownTo>=c.oppTo+3,c=>'失误 '+c.ownTo+' 次，对方 '+c.oppTo+' 次。',[option('减少冒险传球','control','节奏趋稳，快攻机会可能减少'),option('更重视组织','teamwork','改善队友参与与传切'),keep],3),
  row('rally','对方打出一波流',c=>num(c.run[1])>=6,c=>'对方连续得到 '+num(c.run[1])+' 分，球队需要调整气势。',[option('鼓舞球队','morale','教练更注重合法暂停与稳定士气'),option('临场变阵','adaptive','尝试调整对位，也有磨合成本'),keep],3),
  row('surge','气势正盛',c=>num(c.run[0])>=6,c=>'己方连续得到 '+num(c.run[0])+' 分。',[option('趁热提速','tempo','扩大机会，注意失误和体力'),option('稳住当前打法','control','控制风险'),option('换上新鲜力量','depth','维持活力，可能打断手感')],2),
  row('assist','团队篮球',c=>c.ownAst>=c.oppAst+3,c=>'本队助攻领先 '+(c.ownAst-c.oppAst)+' 次，团队配合初见成效。',[option('延续团队配合','teamwork','让更多球员参与'),option('关键球适度交给核心','star','提高核心使用，但减少平均分配'),keep],2),
- row('clutch','最后下半节',c=>c.quarter===4&&c.stage==='mid',c=>'第四节已过半，当前'+(c.lead===0?'战平':c.lead>0?'领先 '+c.lead+' 分':'落后 '+Math.abs(c.lead)+' 分')+'。',[option('全力争胜','win','优先当前最强可用阵容'),option('稳住执行','control','尽量减少低质量进攻'),option('相信领袖','star','让核心担任更重要角色')],4),
+ row('clutch','最后下半节',c=>c.quarter===4&&c.stage==='mid',c=>'第四节已过半，当前'+(c.lead===0?'战平':c.lead>0?'领先 '+c.lead+' 分':'落后 '+Math.abs(c.lead)+' 分')+'。',[option('全力争胜','win','优先当前最强可用阵容'),option('稳住执行','control','放慢节奏，减少冒险进攻'),option('提速争取更多回合','tempo','增加转换和球权机会，失误与疲劳风险上升')],4),
  row('brain','球场大脑请示',c=>c.has('magic_johnson')||c.has('john_stockton')||c.has('Chris Paul')||c.has('chris_paul')||c.has('lebron_james')||c.has('nikola_jokic'),c=>'队内组织者希望在接下来多参与临场战术选择。',[option('鼓励组织与传切','teamwork','让教练更重视团队发起'),option('临场灵活调整','adaptive','让教练更重视即时局势'),keep],1.7,true),
  row('mamba','曼巴时刻',c=>c.has('kobe_bryant')&&c.lead<=3,c=>'科比主动承担责任，球队来到一个关键选择。',[option('加强核心攻坚','star','由教练选择可用核心，可能使球权集中'),option('维持整体进攻','teamwork','坚持团队配合'),keep],1.5,true),
  row('stone','石佛的定力',c=>c.has('tim_duncan')&&Math.abs(c.lead)<=12,c=>'邓肯在暂停时提醒全队保持耐心。',[option('重视秩序与节奏','control','降低冒险进攻'),option('让内线成为支点','paint','强化低位与篮下配合'),keep],1.5,true),
@@ -44,7 +44,7 @@ const CATALOG=[
  row('pressure','防守取舍',()=>true,()=> '继续施压还是保护防守阵型？总经理需要给教练一个方向。',[option('加强防守布置','defensive','增加防守侧重，进攻可能变保守'),option('加强队伍配合','teamwork','兼顾角色互补和传切'),keep]),
  row('leadership','更衣室声音',()=>true,()=> '队员希望明确接下来球队的侧重点。',[option('鼓舞士气','morale','教练更加关注势头和暂停'),option('核心承担责任','star','核心使用优先'),keep]),
  row('insideout','内外平衡',()=>true,()=> '教练组提出内线与外线两条进攻方向。',[option('先冲击禁区','paint','强化篮下与低位机会'),option('争取外线空间','three','加强射手和掩护'),keep]),
- row('freshlegs','保留后劲',()=>true,()=> '比赛还没有结束，轮换和体力同样重要。',[option('增加替补参与','depth','分担上场负荷'),option('保护体力','rest','更注重轮换和恢复'),keep]),
+ row('freshlegs','保留后劲',()=>true,()=> '比赛还没有结束，轮换和体力同样重要。',[option('保护体力','rest','扩大轮换并控制节奏，留住后劲'),option('保持当前火力','win','优先最佳可用阵容，可能加重体力负担'),keep]),
 ];
 export const GM_EVENT_CATALOG=CATALOG.map(({id,title,rare,options})=>({id,title,rare,options}));
 export function decisionCheckpoint(snapshot){

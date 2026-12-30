@@ -141,3 +141,49 @@ test('opening modal replies and begins match atomically; cancel/no action or inv
  }
  assert.equal(JSON.stringify(s),original);
 });
+
+test('each GM event offers distinct tactical intents; rest and depth never compete in the same event',()=>{
+ for(const {id,options} of GM_EVENT_CATALOG){
+  const intents=options.map(o=>['rest','depth'].includes(o.directive)?'rotation-load':o.directive);
+  assert.equal(new Set(intents).size,3,id);
+  assert.equal(new Set(options.map(o=>o.label)).size,3,id);
+ }
+ const catalog=Object.fromEntries(GM_EVENT_CATALOG.map(e=>[e.id,e.options.map(o=>o.directive)]));
+ assert.deepEqual(catalog.tired,['rest','win','trust']);
+ assert.deepEqual(catalog.bench,['depth','star','trust']);
+ assert.deepEqual(catalog.freshlegs,['rest','win','trust']);
+});
+
+for(const [simulation,atIntermission] of [['classic',false],['spatial',false],['classic',true],['spatial',true]]){
+ test('cancel auto restores actual GM checkpoint, preserves play/save state: '+simulation+(atIntermission?' at horn':' during live'),async()=>{
+  let s=await draft({simulation,gmDecisionMode:'interactive'});
+  await assert.rejects(act(s,'gmCancelAuto'),/没有可取消/);
+  s=await act(s,'liveStart',{storyKey:expeditionView(s).story.key,storyChoice:'skip'});
+  await assert.rejects(act(s,'gmCancelAuto'),/没有可取消/);
+  for(let i=0;!s.gmDecision&&i<60;i++)s=await act(s,'liveNext',{fast:!s.live.intermission});
+  assert.equal(s.gmDecision.key,'q1-mid');
+  s=await act(s,'gmEventChoice',{key:s.gmDecision.key,choice:'auto'});
+  assert.equal(expeditionView(s).gmDecisionAuto,true);
+  if(atIntermission){
+   for(let i=0;!s.live.intermission&&i<10;i++)s=await act(s,'liveNext',{fast:true});
+   assert.ok(s.live.intermission);assert.equal(s.gmDecision,null);
+  }
+  s=JSON.parse(JSON.stringify(s));const before=structuredClone(s);
+  const next=await act(s,'gmCancelAuto');
+  assert.equal(expeditionView(next).gmDecisionAuto,false);
+  assert.deepEqual(next.live,before.live);assert.deepEqual(next.gmDecisionLog,before.gmDecisionLog);
+  assert.deepEqual(next.cards,before.cards);assert.equal(next.directive,before.directive);
+  assert.equal(next.revision,before.revision+1);assert.deepEqual(s,before);
+  await assert.rejects(act(next,'gmCancelAuto'),/没有可取消/);
+  await assert.rejects(expeditionAction(next,{type:'gmCancelAuto',revision:s.revision}),/刷新/);
+  s=JSON.parse(JSON.stringify(next));
+  for(let i=0;!s.gmDecision&&i<60;i++)s=await act(s,'liveNext',{fast:!s.live.intermission});
+  assert.equal(s.gmDecision.key,'q1-end');assert.equal(s.gmDecisionLog.length,1);
+  s=await act(s,'gmEventChoice',{key:s.gmDecision.key,choice:'auto'});
+  assert.equal(s.gmDecisionAuto,true);
+  s=await act(s,'gmCancelAuto');assert.equal(s.gmDecisionAuto,false);
+  for(let i=0;s.phase==='live'&&!s.gmDecision&&i<60;i++)s=await act(s,'liveNext',{fast:!s.live.intermission});
+  assert.equal(s.gmDecision.key,'q2-mid');
+  assert.deepEqual(s.gmDecisionLog.map(e=>e.key),['q1-mid','q1-end']);
+ });
+}

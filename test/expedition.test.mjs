@@ -147,6 +147,7 @@ test('actual same engine game and HTTP persistence, stale revision and page rout
  async function stop(){await new Promise(r=>server.close(r))}
  try{
   let url=await start();let res=await fetch(url+'/expedition');assert.equal(res.status,200);assert.match(await res.text(),/传奇征途/);
+  res=await fetch(url+'/expedition-events.js');assert.equal(res.status,200);assert.match(await res.text(),/pregameEventMarkup/);
   async function post(path,data,expected=200){const r=await fetch(url+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});assert.equal(r.status,expected);return r.json()}
   let s=await post('/api/expeditions',{seed:41},201),path='/api/expeditions/'+s.id;assert.equal(s.phase,'coach');s=await post(path+'/action',{revision:s.revision,type:'hireCoach',id:s.coachOffer.find(c=>c.id!=='grandma').id});
   while(s.phase==='draft')s=await post(path+'/action',{revision:s.revision,type:'draft',id:s.offer[0].id});
