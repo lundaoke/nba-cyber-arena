@@ -792,3 +792,6 @@ dialog::backdrop{background:#070c0de0}
  .expedition .exp-pick.recruit-card .player-radar-button{width:100%;min-width:0}
  .expedition .exp-pick.recruit-card .candidate-cue,.expedition .exp-pick.recruit-card .traits{min-width:0;width:100%}
 }
+
+/* Reversible match-only coach delegation; full row at narrow widths. */
+.fixed-action-dock .coach-auto-cancel{flex:1 0 100%;grid-column:1/-1;min-width:0;color:#ffbd69;font-size:12px;height:auto;min-height:36px;white-space:normal}

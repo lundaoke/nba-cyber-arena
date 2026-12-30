@@ -1110,6 +1110,12 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
  }else if(k==='skipHidden'){
   insist(s.phase==='ready'&&s.route[s.round].hidden,'只能跳过隐藏加赛');
   s.route.splice(s.round,1);s.opponent=null;if(s.round===s.route.length)s.phase=s.mainWon?'won':'lost';else ready(s);
+  }else if(k==='gmCancelAuto'){
+   // Re-enable prompts only. Do not advance the simulation, consume a
+   // checkpoint, reconsider an answered event, or reset coach/lineup state.
+   insist(s.phase==='live'&&s.gmDecisionMode==='interactive'&&s.gmDecisionAuto===true&&s.live?.snapshot&&!s.live.result&&!s.gmDecision,'当前没有可取消的本场托管');
+   s.gmDecisionAuto=false;
+   s.revision++;return s;
   }else if(k==='gmEventChoice'){
   insist(s.phase==='live'&&s.gmDecision&&action.key===s.gmDecision.key,'当前没有待决策事件');
   const e=s.gmDecision,option=e.options.find(x=>x.id===action.choice);insist(option||['skip','auto'].includes(action.choice),'无效事件选项');
