@@ -7,6 +7,13 @@ const option=(label,directive,tradeoff)=>({label,directive,tradeoff});
 const keep=option('交由教练判断','trust','解除此前建议，由主教练根据场面自主调整');
 const row=(id,title,when,describe,options,weight=1,rare=false)=>({id,title,when,describe,options,weight,rare});
 const score=(a,k)=>a.reduce((x,p)=>x+num(p?.[k]),0);
+// One actual loss per completed possession. A second offensive-foul marker
+// is redundant; defensive technical fouls retain the ball.
+export function recordedPossessionTurnover(record){
+ return Number((record.events??[]).some(e=>
+  (e.team==null||e.team===record.team)&&(['to','offfoul'].includes(e.event)||
+   e.event==='violation'&&!String(e.reason??'').includes('防守三秒'))));
+}
 const ctx=(game,teams,stage,quarter,clock)=>{
  const own=game.stats?.[0]??[],opp=game.stats?.[1]??[],energy=game.energy?.[0]??[],seconds=game.seconds?.[0]??[],roster=teams?.[0]??[];
  const active=(game.lastLineups?.[0]??[]).map(id=>roster.findIndex(p=>p.n===id)).filter(i=>i>=0);
@@ -20,7 +27,7 @@ const ctx=(game,teams,stage,quarter,clock)=>{
  const bench=reserves.filter(x=>active.length&&num(x.p.pts)>=7).sort((a,b)=>num(b.p.pts)-num(a.p.pts))[0];
  const recent=(game.history??[]).filter(r=>Array.isArray(r.events)&&Array.isArray(r.before)&&Array.isArray(r.score)&&Number.isInteger(r.team)).slice(-10);
  const recentScore=recent.length?recent.at(-1).score.map((n,i)=>n-recent[0].before[i]):null;
- const recentTurnovers=recent.map(r=>r.events.filter(e=>e.event==='to'||e.event==='offfoul').length);
+ const recentTurnovers=recent.map(recordedPossessionTurnover);
  const recentTo=recent.length?[0,1].map(side=>recent.reduce((sum,r,i)=>sum+(r.team===side?recentTurnovers[i]:0),0)):null;
  const lead=num(game.score?.[0])-num(game.score?.[1]),opp3=score(opp,'tpm'),own3=score(own,'tpm'),oppAst=score(opp,'ast'),ownAst=score(own,'ast');
  return {own,opp,roster,recent,recentScore,recentTo,opponentRoster:teams?.[1]??[],on,reserves,active,best,leader,tired,foul,cold,bench,lead,stage,quarter,clock,opp3,own3,oppAst,ownAst,ownTo:score(own,'to')+num(game.teamTo?.[0]),oppTo:score(opp,'to')+num(game.teamTo?.[1]),ownReb:score(own,'orb')+score(own,'drb'),oppReb:score(opp,'orb')+score(opp,'drb'),run:game.run??[0,0],has:id=>available.some(({i})=>roster[i]?.n===id||roster[i]?.canonicalId===id),hasOn:id=>on.some(({i})=>roster[i]?.n===id||roster[i]?.canonicalId===id)};
@@ -28,16 +35,16 @@ const ctx=(game,teams,stage,quarter,clock)=>{
 const CATALOG=[
  row('chase','追分时刻',c=>c.lead<=-8,c=>'目前落后 '+Math.abs(c.lead)+' 分，球队需要选择追分方式。',[option('打快一点','tempo','增加转换机会，也提高回防压力'),option('交给核心','star','强化巨星使用，其他人机会可能减少'),keep],3),
  row('protect','守住优势',c=>c.lead>=8,c=>'领先 '+c.lead+' 分，但对手还有时间反击。',[option('稳住节奏','control','控制风险，可能减慢进攻'),option('乘胜追击','tempo','增加进攻机会，体力消耗也可能增加'),option('趁机轮休','rest','保护体力，当前火力可能下降')],3),
- row('tired','体力告急',c=>c.tired&&c.tired.energy<=65,c=>c.tired.name+' 当前体力约 '+Math.round(c.tired.energy)+'%，连续负荷正在增加。',[option('体力优先、放慢节奏','rest','优先健康适配替补；无合适人选时主要降低负荷'),option('优先当前即战力','win','继续争取眼前得分，疲劳风险仍在'),keep],3),
- row('foul','犯规危机',c=>c.foul,c=>c.foul.name+' 已有 '+num(c.foul.p.pf)+' 次犯规，接下来需要控制风险。',[option('扩大轮换','rest','降低核心犯满风险，可能损失战力'),option('强化防守安排','defensive','让教练调整防守人员和策略'),keep],3),
- row('cold','篮筐加盖',c=>c.cold,c=>c.cold.name+' 投篮 '+num(c.cold.p.fgm)+'/'+num(c.cold.p.fga)+'，暂时没有找到节奏。',[option('降低节奏稳住进攻','control','放缓节奏、减少冒险；不直接提升命中率'),option('多传球与无球跑位','teamwork','让队友参与创造机会，不保证手感恢复'),option('重新比较内外线','offensive','由教练比较内外线对位，若无明显优势可能不改变')],3),
+ row('tired','体力告急',c=>c.tired&&c.tired.energy<=65,c=>c.tired.name+' 当前体力约 '+Math.round(c.tired.energy)+'%，可考虑下一次轮换休息。',[option('体力优先、放慢节奏','rest','优先健康适配替补；无合适人选时主要降低负荷'),option('优先当前即战力','win','继续争取眼前得分，疲劳风险仍在'),keep],3),
+ row('foul','犯规危机',c=>c.foul,c=>c.foul.name+' 已有 '+num(c.foul.p.pf)+' 次犯规，接下来需要控制风险。',[option('扩大轮换','rest','降低犯规偏多球员的犯满风险，可能损失战力'),option('强化防守安排','defensive','让教练调整防守人员和策略'),keep],3),
+ row('cold','篮筐加盖',c=>c.cold,c=>c.cold.name+' 投篮 '+num(c.cold.p.fgm)+'/'+num(c.cold.p.fga)+'，本场命中率偏低。',[option('降低节奏稳住进攻','control','放缓节奏、减少冒险；不直接提升命中率'),option('多传球与无球跑位','teamwork','让队友参与创造机会，不保证手感恢复'),option('重新比较内外线','offensive','由教练比较内外线对位，若无明显优势可能不改变')],3),
  row('bench','板凳席的惊喜',c=>c.bench,c=>c.bench.name+' 已拿到 '+num(c.bench.p.pts)+' 分，替补火力值得关注。',[option('给替补更多时间','depth','扩大轮换，让替补延续贡献'),option('由核心主导进攻','star','把责任交还核心，替补的进攻机会可能减少'),keep],3),
  row('arc','三分雨警报',c=>c.opp3>=4&&c.opp3>=c.own3+2,c=>'对方已投进 '+c.opp3+' 记三分，本队 '+c.own3+' 记。',[option('限制外线','arc','外线优先，内线协防可能减少'),option('用三分回应','three','进攻更依赖外线波动'),keep],3),
- row('rebound','禁区与篮板',c=>c.oppReb>=c.ownReb+4,c=>'篮板落后 '+(c.oppReb-c.ownReb)+' 个，二次机会正在流失。',[option('加强篮板与冲抢','rebound','优先篮板能力并增加进攻篮板冲抢，回防压力上升'),option('加强防守布置','defensive','防守侧提升识别和调整，优先限制对方得分'),keep],2.6),
+ row('rebound','禁区与篮板',c=>c.oppReb>=c.ownReb+4,c=>'篮板落后 '+(c.oppReb-c.ownReb)+' 个。进攻篮板 '+score(c.own,'orb')+' : '+score(c.opp,'orb')+'，防守篮板 '+score(c.own,'drb')+' : '+score(c.opp,'drb')+'。',[option('加强篮板与冲抢','rebound','优先篮板能力并增加进攻篮板冲抢，回防压力上升'),option('加强防守布置','defensive','防守侧提升识别和调整，优先限制对方得分'),keep],2.6),
  row('turnovers','球权有点烫手',c=>c.ownTo>=c.oppTo+3,c=>'失误 '+c.ownTo+' 次，对方 '+c.oppTo+' 次。',[option('放慢节奏、稳住半场','control','以较慢节奏执行半场，快攻机会可能减少'),option('改用传切配合','teamwork','重新分配无球角色与战术参与，不直接消除失误'),keep],3),
  row('rally','对方打出一波流',c=>num(c.run[1])>=6,c=>'对方连续得到 '+num(c.run[1])+' 分，球队需要调整气势。',[option('鼓舞球队','morale','教练更注重合法暂停与稳定士气'),option('针对对手调整防守','defensive','提高防守识别，按实际威胁尝试换防、协防或沉退'),keep],3),
  row('surge','气势正盛',c=>num(c.run[0])>=6,c=>'己方连续得到 '+num(c.run[0])+' 分。',[option('趁热提速','tempo','扩大机会，注意失误和体力'),option('稳住当前打法','control','控制风险'),option('换上新鲜力量','depth','维持活力，可能打断手感')],2),
- row('assist','团队篮球',c=>c.ownAst>=c.oppAst+3,c=>'本队助攻领先 '+(c.ownAst-c.oppAst)+' 次，团队配合初见成效。',[option('延续团队配合','teamwork','让更多球员参与'),option('关键球适度交给核心','star','提高核心使用，但减少平均分配'),keep],2),
+ row('assist','团队篮球',c=>c.ownAst>=c.oppAst+3,c=>'本队助攻领先 '+(c.ownAst-c.oppAst)+' 次，可考虑下一段继续团队配合。',[option('延续团队配合','teamwork','让更多球员参与'),option('关键球适度交给核心','star','提高核心使用，但减少平均分配'),keep],2),
  row('clutch','最后下半节',c=>c.quarter===4&&c.stage==='mid',c=>'第四节已过半，当前'+(c.lead===0?'战平':c.lead>0?'领先 '+c.lead+' 分':'落后 '+Math.abs(c.lead)+' 分')+'。',[option('全力争胜','win','优先当前最强可用阵容'),option('稳住执行','control','放慢节奏，减少冒险进攻'),option('提速争取更多回合','tempo','增加转换和球权机会，失误与疲劳风险上升')],4),
  row('brain','球场大脑请示',c=>['Magic','Stockton','Chris Paul','LeBron','Jokic','magic_johnson','john_stockton','chris_paul','lebron_james','nikola_jokic'].some(c.hasOn),c=>'场上有擅长组织的球员，可选择下一段进攻侧重点。',[option('加强传切配合','teamwork','安排合适的无球配合角色'),option('检查内外线优势','offensive','根据当前对位选择进攻区域；无明显优势时保持'),keep],1.7,true),
  row('mamba','曼巴时刻',c=>c.has('kobe_bryant')&&c.lead<=3,c=>'科比主动承担责任，球队来到一个关键选择。',[option('加强核心攻坚','star','由教练选择可用核心，可能使球权集中'),option('维持整体进攻','teamwork','坚持团队配合'),keep],1.5,true),

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {database} from '../src/data.mjs';
-import {drawGMEvent,GM_EVENT_CATALOG} from '../src/expedition-gm-events.mjs';
+import {database,loadRosters} from '../src/data.mjs';
+import {playGame} from '../src/simulate.mjs';
+import {drawGMEvent,GM_EVENT_CATALOG,recordedPossessionTurnover} from '../src/expedition-gm-events.mjs';
 import {createExpedition,expeditionAction,expeditionView} from '../src/expedition.mjs';
 const own=['Magic','Jordan','LeBron','Duncan','Shaq','Curry'].map(n=>database.players[n]);
 const cp={key:'q3-mid',quarter:3,clock:350,stage:'mid'};
@@ -78,4 +79,53 @@ test('each of the 25 event types has a reachable deterministic fixture and popul
   assert.equal(event.id,id);assert.ok(event.evidence.facts.length>0,id);assert.ok(event.evidence.note,id);seen.add(id);
  }
  assert.equal(seen.size,25);
+});
+
+test('recent turnover evidence counts canonical loss per possession, not tag count, and includes team shot-clock violations',()=>{
+ const g=fixture();g.stats[0][0].to=1;g.teamTo=[3,0];
+ const record=(team,events)=>({team,events,before:[0,0],score:[0,0]});
+ const violation=(reason,team=0)=>({event:'violation',team,reason});
+ g.history=[
+  record(0,[violation('进攻撞人'),{event:'offfoul',team:0}]),
+  record(1,[{event:'shot',team:1}]),
+  record(0,[violation('24秒/14秒进攻时限违例')]),
+  record(1,[{event:'technical',team:0,reason:'防守三秒'},{event:'ft',team:1}]),
+  record(0,[violation('24秒/14秒进攻时限违例')]),
+  record(1,[{event:'ft',team:1}]),
+  record(0,[violation('24秒/14秒进攻时限违例')]),
+  record(1,[{event:'violation',team:0,reason:'防守三秒'}])
+ ];
+ const row=eventFor(g,'turnovers').evidence.facts;
+ assert.equal(row.find(f=>f.label==='失误 我/对').value,'4 / 0');
+ assert.equal(row.find(f=>f.label==='近 8 球权记录失误').value,'4 / 0');
+ // Classic/spatial chronological tag variants and legacy fallback, including
+ // spatial offensive foul followed by canonical marker and technical FT.
+ g.history=[
+  record(0,[{event:'to',team:0,steal:true}]),
+  record(1,[{event:'offfoul',team:1},violation('进攻犯规',1),{event:'technical',team:1},{event:'ft',team:0}]),
+  record(0,[violation('走步')]),
+  record(1,[{event:'offfoul'}]),
+  record(0,[{event:'technical',team:1,reason:'防守三秒'},{event:'ft',team:0}]),
+  record(1,[violation('八秒违例',1)]),
+  record(0,[violation('进攻三秒')]),
+  record(1,[{event:'violation',reason:'防守三秒'}]),
+  record(0,[{event:'offfoul',team:0},{event:'to',team:0}]),
+  record(1,[{event:'shot',team:1}])
+ ];
+ assert.equal(eventFor(g,'turnovers').evidence.facts.find(f=>f.label==='近 10 球权记录失误').value,'4 / 3');
+});
+
+test('rebound headline states observed split, not nonexistent loss of second chances',()=>{
+ const g=fixture();g.stats[1]=[{orb:6,drb:19}];
+ const e=eventFor(g,'rebound');
+ assert.match(e.description,/进攻篮板 6 : 6，防守篮板 12 : 19/);
+ assert.doesNotMatch(e.description,/二次机会正在流失/);
+ assert.match(e.evidence.note,/未中球数量/);
+});
+
+for(const simulation of ['classic','spatial'])test('actual '+simulation+' complete game turnover history reconciles to player + team totals',async()=>{
+ const result=await playGame({teams:loadRosters(),seed:42,simulation});
+ const counts=[0,1].map(t=>result.history.filter(r=>r.team===t).reduce((sum,r)=>sum+recordedPossessionTurnover(r),0));
+ const official=result.stats.map((team,t)=>team.reduce((sum,p)=>sum+p.to,0)+result.teamTurnovers[t]);
+ assert.deepEqual(counts,official);
 });
