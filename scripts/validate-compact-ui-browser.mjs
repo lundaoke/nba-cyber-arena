@@ -301,7 +301,10 @@ try{
        assert.ok(choiceBounds.choices.every(x=>x.bottom<=choiceBounds.dock+1&&x.height>=39),'临场决策选项未同屏 '+JSON.stringify(choiceBounds));
        if(process.env.SCREEN_DIR)await page.screenshot({path:join(process.env.SCREEN_DIR,'decision-'+width+'.png')});
       }
-      await page.locator('.decision-chart').click();
+      // The comparison chart is a read-only summary; details have one canonical entry.
+      assert.equal(await page.locator('.decision-chart').getAttribute('role'),'group');
+      assert.match(await page.locator('.decision-chart .chart-hint').innerText(),/顶部「双方状态」/);
+      await page.locator('#exp-team').click();
       await page.locator('#exp-dialog').waitFor();
       assert.match(await page.locator('#exp-detail').innerText(),/双方累计数据/);
       assert.match(await page.locator('#exp-detail').innerText(),/场上五人/);
