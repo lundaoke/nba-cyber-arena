@@ -132,8 +132,8 @@ test('expedition resumes a spatial checkpoint, exposes only the current segment 
   let store=open(),run=store.create({seed:42,simulation:'spatial'});
   const step=async(type,extra={})=>run=await store.action(run.id,{revision:run.revision,type,...extra});
   await step('hireCoach',{id:run.coachOffer.find(c=>c.id!=='grandma').id});
-  for(let i=0;i<12;i++)await step('draft',{id:run.offer[0].id});
-  assert.equal(run.roster.length,12);
+  for(let i=0;i<15;i++)await step('draft',{id:run.offer[0].id});
+  assert.equal(run.roster.length,15);
   await step('liveStart');
   assert.equal(run.simulation,'spatial');
   assert.ok(run.live.frames.some(h=>h.spatial?.frames.length>0));

@@ -241,7 +241,7 @@ export function readCourt(w,cards,K,roll){
   const exchange=path.route==='手递手';
   const executed=exchange||w.screened||w.action==='post'&&path.entry?.seal;
   // The call directs attention, not a second reward in the shot ranking.
-  const attention=(named?(executed?1.10:.40):0)+priority;
+  const attention=(named?(executed?1.10:.40):0)+priority+.24*((order?.finish??3)-3)+.16*((order?.attackPoints??5)-5);
   let bonus=exchange?.28:0;
   const entry=path.entry;
   // A blocked lane remains a bad choice even for an elite passer. Read a
@@ -281,7 +281,10 @@ export function readCourt(w,cards,K,roll){
   if(!interior)bonus+=clamp(projected.gap-m.gap,-1,1)*.15*iq;
   const loss=deliveryLoss(path,projected);
   if(path.window==='tight'&&!path.lob)bonus-=clamp((.7-projected.laneGap)/.7,0,1)*.20;
-  const value=quality(i,receiving)+bonus-loss*1.7+outlet-.055
+  // Consider an available finisher more often. A denied lane or a
+  // trapped passer still calls for the safest available outlet.
+  const finishRead=double||path.window==='tight'?0:(.065*((order?.finish??3)-3)+.035*((order?.attackPoints??5)-5))*suitable;
+  const value=quality(i,receiving)+bonus-loss*1.7+outlet-.055+finishRead
     +opening+look+(entry?.sizeRead ? .22*iq : 0)+(p[i].action==='hub'?.12:0)
     +(self?.attackTarget===cards[m.j].n?.1:0);
   targets.push({kind:'pass',i,path,value,visible:Math.min(m.gap,4)+attention+bonus*3+look*profile.notice*2+opening*3});
@@ -291,6 +294,13 @@ export function readCourt(w,cards,K,roll){
  options.push(...targets.slice(0,reads));
  if(!inside&&!w.drove&&!w.reset&&w.passes<2&&urgency>6&&on.gap<1.25&&!finish)options.push({kind:'reset',value:.42});
  if(!options.length)return {kind:'shoot',reads};
+ if(self?.finish&&!double&&urgency>2.1){
+  const will=(self.finish-3)*.085;
+  for(const option of options){
+   if(option.kind==='shoot'&&on.range<=8.4)option.value+=will*clamp((on.gap-.5)/1.1,0,1);
+   if(option.kind==='drive')option.value+=will*.6;
+  }
+ }
  const best=Math.max(...options.map(x=>x.value));
  const weights=options.map(x=>Math.exp((x.value-best)*(profile.selectivity+brain*.17+1.9)));
  let n=roll()*weights.reduce((sum,x)=>sum+x,0);

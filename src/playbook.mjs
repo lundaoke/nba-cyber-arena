@@ -32,7 +32,7 @@ export function initiationWeight(a,plan,slot,form,designated,simulation){
  const duty=designated&&!classic?(first?2.2:second&&!receiver?1.1:receiver?.36:.72):
    (designated?1:fallback)*(first?1.6:second?1.24:1);
  return Math.pow((a.pass*.48+a.handle*.52)/80,6)*duty*
-   (organize?1.35:1)*(.5+form/200)*priority;
+   (organize?1.35:1)*(.5+form/200)*priority*(1+.14*((order?.attackPoints??5)-5));
 }
 export function validPlaybook(player,book){
   return Array.isArray(book)&&book.length>=2&&book.length<=courtBrain(player).maxPlays&&
@@ -91,7 +91,7 @@ export function callPlay({book,attack,defense,active,opposing,energy,map,hi,sche
       // denied shooter remains a viable screener, roller or open receiver.
       const denied=pressure.filter(r=>r.target===a.n&&r.route===(['pop','offball','handoff'].includes(action)?'wing':action)).length;
       const resistance=denied>=2?cueWeight*(8+4*(denied-2)):0;
-      const score=strength+preference+(adjustments[action]??0)*cueWeight+(priority?4:0)+(focus===action?3:0)-resistance
+      const score=strength+preference+2*((order?.finish??3)-3)+.85*((order?.attackPoints??5)-5)+(adjustments[action]??0)*cueWeight+(priority?4:0)+(focus===action?3:0)-resistance
         -(100-readEnergy(energy[i]))*.20+(forced&&['handoff','isolation'].includes(action)?6*cueWeight:0);
       const candidate={action,score,partner:i===hi?null:i,level:brain.id,resistance,
         reason:(adjustments[action]>0?cue[scheme]+'，':'结合场上对位，')+reasons[action]};

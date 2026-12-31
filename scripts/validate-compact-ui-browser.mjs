@@ -20,7 +20,7 @@ async function mirrorDetails(page,base,dir,mobile=false){
   s=await act(s,'hireCoach',{id:s.coachOffer.find(id=>id!=='grandma')});
   for(let i=0;i<5;i++)s=await act(s,'draft',{id:s.offer[0]});
   if(!s.roster.includes('Kobe'))s.roster.push('Kobe');
-  for(let i=0;i<11;i++){s=await act(s,'play',{}, {runner:fake});while(s.phase==='reward')s=await act(s,'reward',{card:s.reward.includes('recruit')?'recruit':s.reward[0]});}
+  for(let i=0;i<14;i++){s=await act(s,'play',{}, {runner:fake});while(s.phase==='reward')s=await act(s,'reward',{card:s.reward.includes('recruit')?'recruit':s.reward[0]});}
   assert.equal(s.round,11);const before=structuredClone(s),v=expeditionView(s);
   assert.deepEqual(s,before);assert.equal(v.mirrors.find(p=>p.ownId==='Kobe')?.trueSide,trueSide);
   const own=v.roster.find(p=>p.id==='Kobe'),opp=v.opponent.players.find(p=>p.id==='Kobe'),control=v.opponent.players.find(p=>!v.roster.some(q=>q.canonicalId===p.canonicalId));
@@ -146,7 +146,7 @@ try{
    await page.locator('[data-act=hireCoach]:not([data-id=grandma])').first().click();
    assert.equal(await page.locator('#exp-error').isVisible(),false);
    let pairsSeen=0;
-   for(let i=0;i<12;i++){
+   for(let i=0;i<15;i++){
     await page.locator('[data-act=draft]').first().waitFor();
     assert.equal(await page.locator('.draft-card [data-act=refreshOne]:enabled').count(),3);
     if(mobile){
@@ -198,7 +198,7 @@ try{
     }
     pairsSeen+=await page.locator('.exp-pick .candidate-synergies .pair-row:visible').count();
     await page.locator('[data-act=draft]').first().click();
-    if(i<11)await page.locator('#exp-sub').filter({hasText:new RegExp('第 '+(i+2)+' 轮')}).waitFor();
+    if(i<14)await page.locator('#exp-sub').filter({hasText:new RegExp('第 '+(i+2)+' 轮')}).waitFor();
     else await page.locator('[data-act=play]').first().waitFor();
    }
    if(mobile)await page.evaluate(()=>{document.documentElement.style.removeProperty('--inset-top');document.documentElement.style.removeProperty('--inset-bottom');});
@@ -206,24 +206,24 @@ try{
    await page.locator('[data-act=play]').waitFor();
    assert.ok(await page.locator('#exp-action-dock [data-act=play]').isVisible());
    assert.match(await page.locator('#exp-sub').innerText(),/热身赛/);
-   assert.match(await page.locator('#exp-decision').innerText(),/阵容 12\/12 人/);
+   assert.match(await page.locator('#exp-decision').innerText(),/阵容 15\/15 人/);
    const scout=page.locator('.scout-panel').first();
    if(await scout.count()){await closed(scout);await scout.locator('summary').click();assert.ok(await scout.locator('.insight').count()>0);await scout.locator('summary').click();}
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('系列内疲劳；对手结束后'));
    await fit();
-   await page.locator('[data-act=teamCoreMenu]').click();
+   await page.locator('[data-act=lineupMenu]').click();await page.locator('.starter-cores summary').click();
    const coreBox=page.locator('#exp-dialog .core-picker'),coreIds=await coreBox.locator('[data-core-role=first] option').evaluateAll(o=>o.map(x=>x.value).filter(Boolean));
-   await coreBox.locator('[data-core-role=first]').selectOption(coreIds[0]);await coreBox.locator('[data-core-role=second]').selectOption(coreIds[0]);await coreBox.locator('[data-core-save]').click();
+   await coreBox.locator('[data-core-role=first]').selectOption(coreIds[0]);await coreBox.locator('[data-core-role=second]').selectOption(coreIds[0]);await page.locator('[data-act=saveStarters]').click();
    assert.match(await coreBox.locator('.core-error').innerText(),/重复/);
-   await coreBox.locator('[data-core-role=second]').selectOption(coreIds[1]);await coreBox.locator('[data-core-role=auxiliary]').selectOption(coreIds[2]);await coreBox.locator('[data-core-save]').click();
+   await coreBox.locator('[data-core-role=second]').selectOption(coreIds[1]);await coreBox.locator('[data-core-role=auxiliary]').selectOption(coreIds[2]);await page.locator('[data-act=saveStarters]').click();
    await page.locator('#exp-dialog').waitFor({state:'hidden'});assert.match(await page.locator('#exp-decision .core-overview').innerText(),/经理指定.*双核/s);
-   await page.locator('[data-act=teamCoreMenu]').click();await page.locator('#exp-dialog [data-core-auto]').click();
+   await page.locator('[data-act=lineupMenu]').click();await page.locator('.starter-cores summary').click();await page.locator('#exp-dialog [data-core-auto]').click();await page.locator('[data-act=saveStarters]').click();
    await page.locator('#exp-dialog').waitFor({state:'hidden'});assert.match(await page.locator('#exp-decision .core-overview').innerText(),/教练推荐/);
    // Ready-mode custom two-tier picker uses existing IDs, not a native dropdown.
    await page.locator('#exp-directive').click();
    assert.equal(await page.locator('[data-act=chooseDirective]').count(),5);
    await page.locator('[data-act=directiveCategory][data-advanced="1"]').click();
-   assert.equal(await page.locator('[data-act=chooseDirective]').count(),10);
+   assert.equal(await page.locator('[data-act=chooseDirective]').count(),8);
    await page.locator('[data-act=chooseDirective][data-directive=paint]').click();
    await page.waitForFunction(()=>document.querySelector('#exp-directive')?.value==='paint');
    await page.locator('#exp-directive').click();
@@ -281,7 +281,12 @@ try{
     if(await review.isVisible())break;
     const finish=page.locator('[data-act=finish]'),next=page.locator('[data-act=nextPeriod]'),event=page.locator('.gm-event');
     if(await event.isVisible()){
-     assert.equal(await event.locator('.gm-event-options button').count(),3);
+     const choices=await event.locator('.gm-event-options button').allTextContents();
+     assert.ok([2,3].includes(choices.length));
+     if(choices.length===2){
+      assert.ok(!choices.includes('交由教练判断'));
+      assert.match(await page.locator('[data-act=gmEventChoice][data-choice=skip]').innerText(),/继续由教练判断/);
+     }
      assert.equal(await page.locator('#exp-heart-series').isVisible(),false);
      assert.equal(await page.locator('#exp-route').isVisible(),false);
      assert.match(await page.locator('#exp-sub').innerText(),/♥ 3\/3/);

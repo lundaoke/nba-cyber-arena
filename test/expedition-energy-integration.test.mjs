@@ -23,11 +23,17 @@ test('actual 0.3.9 engine consumes Flu Game opening 65, returns final percentage
 test('actual consecutive games accept derived player-specific opening percentages; Wilt max recovery from shared data',async()=>{
  let s=await draft(40);s=await act(s,'play');const first=s.matches[0],actual=first.result.secondsByPlayer;
  assert.ok(Object.values(actual).some(x=>x>20*60));
- while(s.phase==='reward')s=await act(s,'reward',{card:s.reward[0]});
- assert.equal(s.phase,'ready');
- const expected=Object.fromEntries(s.roster.map(id=>[id,openingEnergy(s.matches,s.pool[id])]));
- s=await act(s,'play');const result=s.matches[1].result;
- for(const [id,energy] of Object.entries(expected))assert.equal(result.initialEnergyByPlayer[id],energy);
- assert.ok(Object.values(expected).some(x=>x<100));
+ // A deep rotation can leave all players below the rounded carryover
+ // threshold after game one. Verify both transitions, including a real load.
+ let sawFatigue=false;
+ for(let game=1;game<=2;game++){
+  while(s.phase==='reward')s=await act(s,'reward',{card:s.reward[0]});
+  assert.equal(s.phase,'ready');
+  const expected=Object.fromEntries(s.roster.map(id=>[id,openingEnergy(s.matches,s.pool[id])]));
+  s=await act(s,'play');const result=s.matches[game].result;
+  for(const [id,energy] of Object.entries(expected))assert.equal(result.initialEnergyByPlayer[id],energy);
+  sawFatigue||=Object.values(expected).some(x=>x<100);
+ }
+ assert.ok(sawFatigue);
  assert.equal(database.players.Wilt.stam,100);assert.equal(database.players.Wilt.recovery,100);
 });

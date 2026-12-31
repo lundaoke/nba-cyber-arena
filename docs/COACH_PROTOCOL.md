@@ -74,14 +74,14 @@
 
 教练指令、个人角色与倾向只能影响机会和决策。包夹时的分球、接应、强投以及出手结果由引擎裁决。
 ## v0.3.0
-可选 `playerTactics:{activePlayerId:{role:'balanced'|'organize'|'spacer'|'cutter'|'roller'|'post',usage:'low'|'normal'|'high',attackTarget?:opponentId}}`。结构化参数影响候选路线、控球与实际匹配后的错位偏好；不会指定结果。matchups 是独立防守映射。接口校验全部枚举及在场身份。
+可选 `playerTactics:{activePlayerId:{role:'balanced'|'organize'|'spacer'|'cutter'|'roller'|'post',usage:'low'|'normal'|'high',attackTarget?:opponentId,finish?:1..5,mark?:1..5}}`。结构化参数影响候选路线、控球与实际匹配后的错位偏好；不会指定结果。matchups 是独立防守映射。接口校验全部枚举及在场身份。
 外部 LLM 通过 src/llm.mjs 的 createLLMCoach / createLLMDraftAgent / createLLMInterview 访问；配置 OpenAI-compatible endpoint 或 Ollama。采访为只读且只允许篮球相关模板或自定义短问，不访问未来RNG。真实模型的网络调用由用户配置；自动测试均为模拟provider，不产生模型费用。
 
 ## 传奇征途临场指令
 
 选人阶段可提交 `{type:"refreshOne", revision, id}`，id 为要换掉的当前候选。服务端决定新候选，返回 `singleRefreshes` 剩余次数。此操作不属于比赛中的教练指令。
 
-征途列表返回 templates，新建时可传 template 球员 ID，服务端校验并确定占用位置。选秀用 draftSlot 表示当前目标位置，用 draftRound 表示已选人数。征途 action 使用 revision 校验。liveStart 锁定比赛，liveNext 继续下一段，接受可选 directive 和 fast。指令只接受 trust、rest、paint、three、arc、tempo、control、depth、win。切换方向时双方在下段开始同步决策，已有暂停、轮换或节间决策时合并为一次。计划经 validatePlan 校验，客户端无权指定出手、比分或替换比赛快照。首战教练优化首发时保留选秀巨星。three 为加强三分，优先考虑投射、外弹或无球掩护，arc 用于限制对方三分。fast 为 true 时只完成当前节。自然播放与快进在节末均返回 live.intermission，再发普通 liveNext 开始下一节或加时。live.timeline 对应段初和每个回合、暂停后的双方公开状态。终场进入 review，调用 reviewContinue 才进入选人或终局。赛后 postPick 提交候选 id 与可选 release，或 postSkip 跳过。summon 仅接受可选 release，服务端从当前常规 Boss 中抽取，禁止指定 id、bossId。旧 play 接口供整场诊断使用，跳过可选赛后招募。
+征途列表返回 templates，新建时可传 template 球员 ID，服务端校验并确定占用位置。选秀用 draftSlot 表示当前目标位置，用 draftRound 表示已选人数。征途 action 使用 revision 校验。liveStart 锁定比赛，liveNext 继续下一段，接受可选 directive 和 fast。公开指令为 trust、win、rest、control、tempo、star、paint、three、adaptive、defensive、arc、teamwork、morale。旧指令 depth 映射到 rest，offensive 映射到 adaptive。切换方向时双方在下段开始同步决策，已有暂停、轮换或节间决策时合并为一次。计划经 validatePlan 校验，客户端无权指定出手、比分或替换比赛快照。首战默认首发保留选秀核心，手动指定核心或首发时以经理选择为准。three 为加强三分，优先考虑投射、外弹或无球掩护，arc 用于限制对方三分。fast 为 true 时只完成当前节。自然播放与快进在节末均返回 live.intermission，再发普通 liveNext 开始下一节或加时。live.timeline 对应段初和每个回合、暂停后的双方公开状态。终场进入 review，调用 reviewContinue 才进入选人或终局。赛后 postPick 提交候选 id 与可选 release，或 postSkip 跳过。summon 仅接受可选 release，服务端从当前常规 Boss 中抽取，禁止指定 id、bossId。旧 play 接口供整场诊断使用，跳过可选赛后招募。
 
 ## 球员特质和配对
 
@@ -94,9 +94,23 @@
 
 临场 `decisionLineup` 只更新一次性阵容请求，`strategy: 'coach'` 撤销该请求。预览按当前已排队的战术和教练复评结果选人，不写回评估记忆。若随后另选战术，预设阵容会按新方向计算，手动五人仍按指定顺序校验。仅当经理改变方向或明确要求 `reissueDirective` 时，才向调度层传递战术重试标志。
 
+### 征途组队与指令
+
+赛前视图的 `openingLineup.presets` 为每个自动方案对应的五人，`roles` 提供各候选的默认档位及已保存设置，供编辑器切换人选。提交 `openingLineup` 时可同时提交 `cores` 和 `tendencies`。后者为当前首发的覆盖列表，元素形如 `{id:"Jordan",offense:5,defense:4,attackPoints:10,defensePoints:0}`。不可重复、最多五人、两项均须为 1 到 5 的整数。空数组恢复默认，省略时沿用已有设置。无效请求整体拒绝。开赛后以本场球员身份冻结首发分工，临场换人不接受个人设置。
+
+两个参与字段必须同时提交或同时省略。每项均为 0–10 整数，合计不超过视图中该人的 `pool`，省略时采用卡片建议值。教练计划的 `playerTactics` 可以使用同名字段，服务端按冻结的 `effortPool` 复核。只有具备 `pacingCore` 标记且已分配点数的球员可带 `saving:true`。场上恢复由引擎根据实际行为独立结算。
+
+教练将两项选择写入合法的 `playerTactics[id].finish` 和 `mark`。未提供时保持原决策权重。只允许在场球员，传入越界值将被拒绝。场上角色经 `coachPlans[].roles` 展示，不公开基础能力分数。
+
+征途视图的 `roster[].assignedPosition` 为 0–4 的阵容规划位置，`positions` 仍列出完整资格。选秀、换人和读档时计算，不接受客户端覆盖。建队核心在队时，自动推荐以其作为单核，其他球员可任辅助。经理提交 `teamCores` 时可改选，传 `null` 恢复默认。开赛后沿用冻结的本场名单。防守、轮换和节奏指令保留核心进攻选择。明确的内线、三分、传切和错位进攻指令保留原定方向。进攻发起者只能在授权战术内选择，所有计划仍经 `validatePlan` 校验。
+
 ### 球队核心建议
 模式层提供 `teamCores.primary`（1–2名地位并列的本队核心）与 `auxiliary`（可选、不得重复）。默认推荐按角色友好的能力综评（主要终结、主要防守、组织、篮板、综合面、体能；少量历史价值兼顾核心角色），第二名达到第一名95%建议双核，剩余最高达到85%才建议辅助。用户只看推荐名单与文字理由，经理可任意合法指定并一键恢复推荐。角色仅改变教练选择：健康且位置适配时轻度轮换优先，场上主核心高使用率、辅助核心分担职责且主核心均下场时可承担高使用率，按球员特长和可观察对位安排控球、低位、顺下或空间。双核不硬设第一/第二进攻顺序，不强制出手，不改变属性、裁判或随机概率。保留师徒组合的真实执行；不覆盖教练明确决定的进攻方向。LLM 收到同样结构化名单，教练仍返回原合法计划格式。现有空间几何/传球窗口可能限制核心触球，参见 #5，待独立扩大对照。
 
 固定 seed 42/107/271/812/3912/7129，空间引擎、相同 example-duel 阵容第5人替换 Wilt、Popovich 自主打法对照（仅开关核心轮换优先和合法核心计划），未开启全局经理建议复评以隔离该因素。6场均值：未指定场均20.83分钟、8.83分、5.83次出手、10.67篮板、低位形态记录0；指定 Wilt 单核后27.98分钟、23.83分、18.5次出手、14.17篮板、低位形态共89次，球队场均净分由−46.33到−41.00，仍全败。证明显式核心在该样本实际触发出手机会，不代表完成整体内线平衡；#5仍待空间引擎专项。
 
 0.4.9：互动征途在进行中的本场托管状态，可发送 `{type:'gmCancelAuto', revision}`。仅在匹配当前修订号、仍有未结束实时比赛且已托管时接受；返回 `gmDecisionAuto:false` 和新 revision，比赛快照、现有教练指令、待执行阵容、已处理事件均保留。下次 liveNext 按原检查点规则继续，经典与空间引擎共同使用该模式接口。非互动、未托管、终场及旧 revision 请求拒绝。托管和取消不增加合法教练指令，也不将客户端显示的比分或时间写回引擎。
+
+### 征途轮换名单
+
+完整选秀的赛前视图 openingLineup.rotation 提供当前预计轮换球员的名单 ID。选定首发、核心、教练指令或赛前剧情改变阵容时可重新计算。开赛后 match.rotation 按本场实际 ID 保存首发与常规轮换，供自动教练和临场预览共用，不接受客户端指定轮换名单。经理临场单次指定不重写该名单，原有战术评估继续独立运行。未带此字段的已开赛存档沿用原轮换路径。

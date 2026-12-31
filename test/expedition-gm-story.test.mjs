@@ -14,7 +14,7 @@ async function draft(extra={},chooser=(s,k)=>s.offer[(k+1)%3]){
   if(k===0&&s.challenge?.id!=='no-superstar')assert.ok(expeditionView(s).offer.every(p=>p.coreDraftValue===LEGEND_CORE_COST));
   s=await act(s,'draft',{id:chooser(s,k)});
  }
- assert.equal(s.roster.length,12);assert.equal(s.draftBudget.selectedIds.length,5);return s;
+ assert.equal(s.roster.length,15);assert.equal(s.draftBudget.selectedIds.length,5);return s;
 }
 test('each era and difficulty has a viable 75-tier starting draft; core cost equal, roster data unchanged',async()=>{
  const base=structuredClone(database.players),seen=new Set();
@@ -47,7 +47,7 @@ test('event catalog is varied, legal, deterministic, uses actual safe game check
  const args={seed:42,game,teams:[[],[]],checkpoint:decisionCheckpoint(snapshot),used:[]};
  const event=drawGMEvent(args);assert.deepEqual(event,drawGMEvent(args));
  assert.notEqual(drawGMEvent({...args,used:[event.id]}).id,event.id);
- const lottery=new Set(Array.from({length:100},(_,i)=>drawGMEvent({...args,seed:1000+i*7919}).id));assert.ok(lottery.size>=6);
+ const lottery=new Set(Array.from({length:100},(_,i)=>drawGMEvent({...args,seed:1000+i*7919}).id));assert.deepEqual([...lottery].sort(),['chase','insideout','pressure','rally','rhythm']);
 });
 test('actual fast-forward stops at seven GM decisions, choice affects legal subsequent plan and survives resume',async()=>{
  let s=await draft({gmDecisionMode:'interactive'});
@@ -88,7 +88,7 @@ test('S other-position TOP15 and A real teammate are random legal candidates, ca
  assert.equal(t.recruitOffer.length,1);assert.equal(expeditionView(t).singleRefreshes,0);
  await assert.rejects(act(t,'refreshOne',{id}));assert.equal(JSON.stringify(s),before);
  let signed;for(const release of t.roster.filter(x=>x!=='Jordan')){try{signed=await act(t,'recruit',{id,release});break}catch{}}
- assert.ok(signed);assert.equal(signed.cards.legendAlly,0);assert.equal(signed.roster.length,12);assert.equal(new Set(signed.roster.map(k=>identity(signed.pool[k]))).size,12);
+ assert.ok(signed);assert.equal(signed.cards.legendAlly,0);assert.equal(signed.roster.length,15);assert.equal(new Set(signed.roster.map(k=>identity(signed.pool[k]))).size,15);
  if(expeditionView(s).canLegendRecruit.includes('oldAlly')){
   let a=await act(s,'legendRecruitOpen',{card:'oldAlly'});assert.ok(formerTeammates(a.pool.Jordan,a.pool).includes(a.recruitOffer[0]));assert.equal(a.cards.oldAlly,1);
  }
@@ -150,8 +150,12 @@ test('each GM event offers distinct tactical intents; rest and depth never compe
  }
  const catalog=Object.fromEntries(GM_EVENT_CATALOG.map(e=>[e.id,e.options.map(o=>o.directive)]));
  assert.deepEqual(catalog.tired,['rest','win','trust']);
- assert.deepEqual(catalog.bench,['depth','star','trust']);
- assert.deepEqual(catalog.freshlegs,['rest','win','trust']);
+ assert.deepEqual(catalog.bench,['rest','star','trust']);
+ assert.equal(catalog.freshlegs,undefined);
+ // The assist and mamba stories would offer the same three tactics.
+ const args={checkpoint:{key:'q4-mid',stage:'mid',quarter:4,clock:300},teams:[[database.players.Kobe],[]],game:{stats:[[{ast:6}],[]],score:[55,55]},used:['assist']};
+ for(let seed=1;seed<=64;seed++)assert.notEqual(drawGMEvent({...args,seed}).id,'mamba');
+ assert.ok(!GM_DIRECTIVES.some(d=>['depth','offensive'].includes(d.id)));
 });
 
 for(const [simulation,atIntermission] of [['classic',false],['spatial',false],['classic',true],['spatial',true]]){

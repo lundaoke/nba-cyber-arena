@@ -38,7 +38,7 @@ export function coachAbilityCards(id,focus=null){
  const a=coachAbilities(id,focus);
  return COACH_ATTRIBUTES.map(x=>({...x,baseGrade:grade(a[x.id].base),grade:grade(a[x.id].effective),focused:x.id===focus,improved:a[x.id].bonus>0}));
 }
-export const DIRECTIVE_FOCUS=Object.freeze({trust:null,rest:'rotation',paint:'offense',three:'offense',arc:'defense',tempo:'offense',control:'adaptability',depth:'teamwork',win:'clutch',star:'stars',morale:'morale',teamwork:'teamwork',defensive:'defense',adaptive:'adaptability',offensive:'offense'});
+export const DIRECTIVE_FOCUS=Object.freeze({trust:null,rest:'rotation',paint:'offense',three:'offense',arc:'defense',tempo:'offense',control:'adaptability',win:'clutch',star:'stars',morale:'morale',teamwork:'teamwork',defensive:'defense',adaptive:'adaptability'});
 
 /** Walton easter egg applies only to a fresh match snapshot of low-value role players. */
 export function waltonRoleBoost(player){

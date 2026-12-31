@@ -1,5 +1,5 @@
 /** Presentation only. The radar uses coarse qualitative bands, not engine inputs. */
-import {abilityLevel} from './scouting.js';
+import {abilityLevel,rosterPositions} from './scouting.js';
 const axes=[
  ['内线进攻',p=>mean([p.skills?.rim,p.skills?.post])],
  ['外线投射',p=>mean([p.skills?.three,p.skills?.mid])],
@@ -14,23 +14,15 @@ function mean(xs){const a=xs.filter(x=>typeof x==='number'&&Number.isFinite(x));
 function grade(v){if(v==null)return 0;return {ordinary:1,good:2,excellent:3,expert:4,elite:5,unknown:0}[abilityLevel(Math.max(0,Math.min(100,v))).id]??0}
 export function rosterChartData(roster=[]){
  const rows=roster.filter(Boolean);
- const primary=POSITION_NAMES.map((_,i)=>rows.filter(p=>p.positions?.[0]===i).length);
+ const {counts:primary,slots}=rosterPositions(rows);
  const coverage=POSITION_NAMES.map((_,i)=>rows.filter(p=>p.positions?.includes(i)).length);
- // Distinct players, not independent counts: one versatile player cannot
- // occupy two positions in the same five.
- const owner=new Map();
- const augment=(slot,seen)=>rows.some((p,i)=>{
-  if(!p.positions?.includes(slot)||seen.has(i))return false;seen.add(i);
-  if(!owner.has(i)||augment(owner.get(i),seen)){owner.set(i,slot);return true}
-  return false;
- });
- for(let slot=0;slot<5;slot++)augment(slot,new Set());
- const filled=new Set(owner.values()),missing=POSITION_NAMES.filter((_,i)=>!filled.has(i));
+ const missing=POSITION_NAMES.filter((_,i)=>!primary[i]);
+ const names=POSITION_NAMES.map((_,i)=>rows.filter((p,j)=>slots[j]===i).map(p=>p.name??p.id).join('、'));
  const dimensions=axes.map(([label,get])=>{
   const best=rows.map(get).filter(x=>typeof x==='number'&&Number.isFinite(x)).sort((a,b)=>b-a).slice(0,3);
   const level=grade(mean(best));return {label,level,grade:tiers[level],contributors:best.length};
  });
- return {count:rows.length,dimensions,primary,coverage,filled:filled.size,missing};
+ return {count:rows.length,dimensions,primary,slots,names,coverage,filled:5-missing.length,missing};
 }
 // Decision cues describe only the visible roster's modeled qualitative
 // dimensions and legal positions. No historical knowledge or win prediction.
@@ -38,7 +30,7 @@ export function draftCandidateCue(roster,player,draftSlot=null){
  const before=rosterChartData(roster),after=rosterChartData([...roster,player]);
  const card=rosterChartData([player]),ranked=card.dimensions.filter(d=>d.level>0).sort((a,b)=>b.level-a.level);
  const strong=ranked.slice(0,2),low=ranked.at(-1),weak=low&&low.level<ranked[0]?.level?low:null;
- const position=player.positions?.[0],depth=before.primary[position]??0;
+ const position=after.slots.at(-1),depth=before.primary[position]??0;
  const fit=draftSlot==null?'':player.positions?.[0]===draftSlot?'主位置符合':player.positions?.includes(draftSlot)?'可兼任本轮位置':'不同位置';
  const coverageGain=after.filled-before.filled;
  const improvements=after.dimensions.filter((d,i)=>d.level>before.dimensions[i].level);
@@ -69,14 +61,14 @@ export function rosterCharts(data){
  const dims=data.dimensions.filter(x=>x.level).sort((a,b)=>b.level-a.level),low=dims.at(-1),summary=dims.length?'强 '+dims[0].label+' '+dims[0].grade+(low.level<dims[0].level?' · 相对弱 '+low.label+' '+low.grade:''):'';
  const max=Math.max(3,...data.primary);
  const bars=data.primary.map((n,i)=>'<span class="pos-bar"><span>'+POSITION_NAMES[i]+'</span>'+barSvg(n,max)+'<strong>'+n+'</strong></span>').join('');
- return '<button type="button" class="draft-charts" data-empty="'+(!data.count)+'" data-act="draftCharts" aria-label="展开球队能力与位置配比"><span class="chart-heading"><strong>阵容分析</strong><small>'+data.count+' 人 · '+data.filled+'/5 位可组成首发　›</small></span><span class="draft-chart-grid">'+radar+'<span class="position-chart"><small>主位置人数</small>'+bars+'</span></span><span class="chart-hint">'+(data.count?(data.missing.length?'待补位置：'+data.missing.join('、'):'五个位置已有可用搭配'):'选人后实时更新')+' · 点击看详情</span>'+(summary?'<span class="chart-decision-summary">'+esc(summary)+'</span>':'')+'</button>';
+ return '<button type="button" class="draft-charts" data-empty="'+(!data.count)+'" data-act="draftCharts" aria-label="展开球队能力与位置配比"><span class="chart-heading"><strong>阵容分析</strong><small>'+data.count+' 人 · '+data.filled+'/5 位可组成首发　›</small></span><span class="draft-chart-grid">'+radar+'<span class="position-chart"><small>位置分配</small>'+bars+'</span></span><span class="chart-hint">'+(data.count?(data.missing.length?'待补位置：'+data.missing.join('、'):'五个位置已有可用搭配'):'选人后实时更新')+' · 点击看详情</span>'+(summary?'<span class="chart-decision-summary">'+esc(summary)+'</span>':'')+'</button>';
 }
 export function playerRadar(player,source='roster'){
  const data=rosterChartData([player]),ranked=[...data.dimensions].sort((a,b)=>b.level-a.level),strong=ranked.slice(0,2),weak=ranked.at(-1);
  return '<button type="button" class="player-radar-button" data-act="playerChart" data-source="'+esc(source)+'" data-id="'+esc(player.id)+'" aria-label="查看 '+esc(player.name)+' 能力详情">'+radarSVG(data)+'<span class="player-radar-labels">'+strong.map(x=>'<span>'+esc(x.label)+' <b>'+esc(x.grade)+'</b></span>').join('')+'<span class="player-radar-weak">'+esc(weak.label)+' '+esc(weak.grade)+'</span><small>能力详情 ›</small></span></button>';
 }
 export function rosterChartDetails(d,individual=false){
- return '<section class="chart-detail"><h4>'+(individual?'六维能力':'球队能力构成')+'</h4>'+d.dimensions.map(x=>'<div class="chart-level"><span>'+esc(x.label)+'</span><span class="level-track">'+Array.from({length:5},(_,i)=>'<i class="'+(i<x.level?'filled':'')+'"></i>').join('')+'</span><b>'+esc(x.grade)+'</b></div>').join('')+(individual?'<small>按球员游戏能力估计；外线、内线及组织维度由相关专项综合确定。</small>':'<small>按已选球员每项最多三名最强贡献者的能力档位估计，不代表实际比赛效率。</small><h4>人员配比</h4>'+POSITION_NAMES.map((n,i)=>'<p>'+n+'：主位置 '+d.primary[i]+' 人，可打该位置 '+d.coverage[i]+' 人</p>').join('')+'<small>首发覆盖 '+d.filled+'/5，按不同球员匹配位置；多位置球员不能重复计入首发。</small>')+'</section>';
+ return '<section class="chart-detail"><h4>'+(individual?'六维能力':'球队能力构成')+'</h4>'+d.dimensions.map(x=>'<div class="chart-level"><span>'+esc(x.label)+'</span><span class="level-track">'+Array.from({length:5},(_,i)=>'<i class="'+(i<x.level?'filled':'')+'"></i>').join('')+'</span><b>'+esc(x.grade)+'</b></div>').join('')+(individual?'<small>按球员游戏能力估计；外线、内线及组织维度由相关专项综合确定。</small>':'<small>按已选球员每项最多三名最强贡献者的能力档位估计，不代表实际比赛效率。</small><h4>人员配比</h4>'+POSITION_NAMES.map((n,i)=>'<p>'+n+' · '+d.primary[i]+' 人　'+esc(d.names[i]||'待补')+'</p>').join('')+'<small>首发覆盖 '+d.filled+'/5，兼任球员自动补缺，每人只计一次。实际首发可另行调整。</small>')+'</section>';
 }
 const fmt=(n,unit='')=>n==null?'—':String(n)+unit;
 const families={rhythm:['eff','to','energy'],chase:['fg','to','run'],protect:['to','energy','run'],tired:['energy','benchEnergy','foulRisk'],foul:['qf','foulRisk','energy'],cold:['fg','three','to'],bench:['benchPts','energy','fg'],arc:['three','fg','reb'],rebound:['reb','orb','energy'],turnovers:['to','ast','fg'],rally:['run','fg','to'],surge:['run','fg','energy'],assist:['ast','to','fg'],clutch:['fg','energy','foulRisk'],brain:['ast','to','fg'],mamba:['fg','energy','to'],stone:['reb','to','energy'],splash:['three','fg','to'],captain:['run','energy','ast'],rotation:['energy','benchPts','foulRisk'],scout:['fg','reb','to'],pressure:['fg','to','foulRisk'],leadership:['run','energy','fg'],insideout:['three','reb','fg'],freshlegs:['energy','benchEnergy','foulRisk']};

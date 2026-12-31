@@ -32,14 +32,14 @@ try{
   await click('refresh');await page.locator('[data-act=refresh]:disabled').waitFor();
   assert.equal(await page.locator('.draft-card [data-act=refreshOne]:disabled').count(),3);
   assert.equal(await swaps.nth(1).getAttribute('data-id'),middle);
-  for(let n=0;n<12;n++){
+  for(let n=0;n<15;n++){
    assert.equal(await page.locator('.draft-card .player-radar-button').count(),3);
    if(n>0)assert.equal(await page.locator('.draft-card [data-act=refreshOne]:enabled').count(),3);
-   if(n===11)await snap('draft');
+   if(n===14)await snap('draft');
    await click('draft');
-   await page.waitForFunction(n=>n===11?document.querySelector('[data-act=play]')!==null:document.querySelector('#exp-sub').textContent.includes('第 '+(n+2)+' 轮'),n);
+   await page.waitForFunction(n=>n===14?document.querySelector('[data-act=play]')!==null:document.querySelector('#exp-sub').textContent.includes('第 '+(n+2)+' 轮'),n);
   }
-  await click('team');assert.match(await page.locator('#exp-dialog-title').textContent(),/12\/12/);await click('close');
+  await click('team');assert.match(await page.locator('#exp-dialog-title').textContent(),/15\/15/);await click('close');
   await snap('ready');
   const changed=page.waitForResponse(r=>r.url().endsWith('/action'));
   await page.locator('#exp-directive').click();await page.locator('[data-act=chooseDirective][data-directive=rest]').click();await changed;
@@ -95,7 +95,7 @@ try{
   await page.locator('#core-info').waitFor();await snap('core');
   assert.equal(await page.locator('#core-template option').count(),16);
   await page.locator('#exp-new').click();await page.locator('[data-act=hireCoach]:not([data-id=grandma])').first().click();
-  for(let n=2;n<=12;n++){
+  for(let n=2;n<=15;n++){
    await page.locator('#exp-sub').getByText('第 '+n+' 轮').waitFor();
    await click('draft');
   }

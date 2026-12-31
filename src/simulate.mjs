@@ -96,6 +96,9 @@ export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCo
  function checkpoint(){return {offset,snapshot:{s,plans,actions,quarters,steps,lastTimeout,before,midDone,pending,...(s.coverage?{basePlans}:{}),...(homeReview?{homeReviewState}:{}),...(pending==='period-break'&&periodEnd?{periodEnd}:{})}}}
  return {offset,result:{version:MODEL_VERSION,...(mode==='spatial'?{simulation:mode}:{}),rules:G.rules,seed,score:s.score,winner:s.score[0]>s.score[1]?0:1,quarters,
    initialEnergyByPlayer:s.initialEnergyByPlayer,finalEnergyByPlayer:valuesByPlayer(s.stats,s.energy),
+   ...(s.pacing?{onCourtRecovery:valuesByPlayer(s.stats,s.pacing.map(team=>team.map(r=>r?.gained??0))),
+    recoveryPossessions:valuesByPlayer(s.stats,s.pacing.map(team=>team.map(r=>r?.count??0)))}:{}),
+   ...(s.defenseWork?{defenseWorkByPlayer:valuesByPlayer(s.stats,s.defenseWork)}:{}),
    secondsByPlayer:valuesByPlayer(s.stats,s.seconds),
    possessions:s.poss,stats:s.stats,seconds:s.seconds,teamTurnovers:s.teamTo,timeouts:s.timeouts,
    decisions:actions,...(keepHistory?{history:s.history}:{})}};

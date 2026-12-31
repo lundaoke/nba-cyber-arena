@@ -58,3 +58,15 @@ test('Walton expedition easter egg benefits role players in the actual game snap
  assert.deepEqual(played.pool,pool);
  assert.ok(played.matches[0].teams[0].some(p=>p.coachPerk==='walton-role-boost'));
 });
+
+test('merged directives have one visible choice and old requests use the same coach policy',async()=>{
+ const s=createExpedition({seed:42,heartMode:true,fullDraft:true,template:'Jordan'});
+ let ready=await act(s,'hireCoach',{id:s.coachOffer[0]});
+ while(ready.phase==='draft')ready=await act(ready,'draft',{id:ready.offer[0]});
+ for(const [old,id] of [['depth','rest'],['offensive','adaptive']]){
+  const view=expeditionView({...ready,directive:old});
+  assert.equal(view.directive,id);
+  assert.equal(view.gmDirectives.filter(d=>[old,id].includes(d.id)).length,1);
+  assert.deepEqual(await act(ready,'directive',{directive:old}),await act(ready,'directive',{directive:id}));
+ }
+});

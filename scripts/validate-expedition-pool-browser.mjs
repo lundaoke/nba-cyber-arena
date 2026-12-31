@@ -16,6 +16,7 @@ try{
   await page.locator('#core-summary').click();
   await page.locator('#core-template').selectOption('Jordan');
   assert.match(await page.locator('#core-summary').textContent(),/乔丹/);
+  assert.match(await page.locator('#core-info').textContent(),/默认单核/);
   await page.locator('#exp-player-pool').selectOption('2000-2019');
   assert.equal(await page.locator('#core-template').inputValue(),'');
   assert.equal(await page.locator('#core-template option[value="Jordan"]').count(),0);

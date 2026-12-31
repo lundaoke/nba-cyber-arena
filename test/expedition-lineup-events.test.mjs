@@ -59,7 +59,7 @@ const resume=s=>JSON.parse(JSON.stringify(s));
 const proceed=s=>s.gmDecision?act(s,'gmEventChoice',{key:s.gmDecision.key,choice:'skip'}):act(s,'liveNext');
 const select=(s,strategy,lineup)=>act(s,'decisionLineup',{strategy,lineup});
 for(const mode of ['classic','spatial'])test(mode+' lineup changes preserve autonomous reviews at mid-quarter and period breaks',async t=>{
- let s=await act(await draft(1,mode),'directive',{directive:'depth'});
+ let s=await act(await draft(1,mode),'directive',{directive:'rest'});
  s=await act(s,'liveStart');
  const checkpoints=new Set();
  for(let i=0;i<60&&checkpoints.size<2;i++){
@@ -95,7 +95,7 @@ for(const mode of ['classic','spatial'])test(mode+' lineup changes preserve auto
     }
    }
    // An explicit order can be queued just before the event interrupts liveNext.
-   for(const directive of ['depth','three']){
+   for(const directive of ['rest','three']){
     const queued=await act(before,'liveNext',{directive,reissueDirective:true});
     assert.equal(queued.gmDecision.key,s.gmDecision.key);
     const picked=await select(queued,'energy');
@@ -115,7 +115,7 @@ for(const mode of ['classic','spatial'])test(mode+' lineup changes preserve auto
  assert.deepEqual([...checkpoints].sort(),['end','mid']);
 });
 for(const mode of ['classic','spatial'])test(mode+' period break without events ignores stale 0.4.7 lineup reset flags',async()=>{
- const ready=await act(await draft(1,mode,'off'),'directive',{directive:'depth'});
+ const ready=await act(await draft(1,mode,'off'),'directive',{directive:'rest'});
  const start=await act(ready,'liveStart'),pause=await act(start,'liveNext',{fast:true});
  assert.ok(pause.live.intermission&&!pause.gmDecision);
  const control=await proceed(resume(pause));

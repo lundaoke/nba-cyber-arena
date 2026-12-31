@@ -1,3 +1,4 @@
+import {validPoints} from './participation.mjs';
 import {eligibleIndices} from './engine.mjs';
 import {projectedShooter} from './shot-profile.mjs';
 import {assignFive,positionFit,positionOrder} from './positions.mjs';
@@ -49,8 +50,11 @@ export function validatePlan(plan, view) {
   if(plan.playerTactics!==undefined){
     if(!plan.playerTactics||typeof plan.playerTactics!=='object'||Array.isArray(plan.playerTactics))throw Error('Invalid player tactics');
     for(const [id,z] of Object.entries(plan.playerTactics)){
-      if(!a.includes(id)||!z||typeof z!=='object'||Array.isArray(z)||Object.keys(z).some(k=>!['role','usage','attackTarget','playbook'].includes(k)))throw Error('Invalid player tactic');
+      if(!a.includes(id)||!z||typeof z!=='object'||Array.isArray(z)||Object.keys(z).some(k=>!['role','usage','attackTarget','playbook','finish','mark','attackPoints','defensePoints','saving'].includes(k)))throw Error('Invalid player tactic');
       if(!['balanced','organize','spacer','cutter','roller','post'].includes(z.role)||!['low','normal','high'].includes(z.usage))throw Error('Unsupported player tactical option');
+      if(Object.hasOwn(z,'saving')&&(z.saving!==true||!view.ownRoster[roster.indexOf(id)].pacingCore||!Object.hasOwn(z,'attackPoints')))throw Error('Invalid player conservation');
+      if((Object.hasOwn(z,'attackPoints')||Object.hasOwn(z,'defensePoints'))&&!validPoints(z,view.ownRoster[roster.indexOf(id)].effortPool))throw Error('Invalid participation budget');
+      for(const key of ['finish','mark'])if(Object.hasOwn(z,key)&&(!Number.isInteger(z[key])||z[key]<1||z[key]>5))throw Error('Invalid tactical tendency');
       if(z.attackTarget!=null&&z.attackTarget!==''&&!opposing.includes(z.attackTarget))throw Error('Invalid offensive mismatch target');
       if(Object.hasOwn(z,'playbook')){
         const book=z.playbook;

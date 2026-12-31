@@ -10,7 +10,7 @@ import {onBlock,matchup,rimContest} from './spatial-post.mjs';
 import {leadRisk} from './spatial-scenario.mjs';
 import {floorWarning} from './defense-response.mjs';
 import {pressureRead} from './core-tactics.mjs';
-import {liveEffort} from './energy.mjs';
+import {liveEffort,beginLightPlay,endLightPlay} from './energy.mjs';
 import {shotContact,finishThroughContact,handPressure,whistleScale} from './officiating.mjs';
 import {transitionChance,reboundOpportunity} from './floor-balance.mjs';
 import {gatherChance,readProfile} from './execution.mjs';
@@ -259,6 +259,7 @@ export function spatialMode(K){
   // A new half-court offense needs time to bring up the trailers, signal
   // the call and let players reach their spots. Breaks bypass this phase.
   w.setupSeconds=K.halfCourt?3.2:4.8;
+  beginLightPlay(s,rosters,plans,act);
   space.previous=null;s.lastMiss=null;s.lastLineups=lineup;s.poss[t]++;s.dead=false;
   hold(w,h);select(s,w,cards);
   w.initialAction=w.action;
@@ -794,7 +795,7 @@ export function spatialMode(K){
    const occupy=weakSide?link(w,cards,'slasher-space',w.team,w.handler,i):0;
    helping.pace=1+protect-occupy;
   }
-  const charge=liveEffort(rosters,s.energy,w.paid);
+  const charge=liveEffort(rosters,s.energy,w.paid,w.plans,s.defenseWork,s.pacing);
   for(const [i,p] of w.players.entries()){
    const team=p.team,id=idx(w,i);
    if(activeClock&&matchLoad[p.action])charge(team,id,matchLoad[p.action]);
@@ -835,6 +836,10 @@ export function spatialMode(K){
   else if(w.phase==='rebound')boardStep(s,w,cards);
   else control(s,w,cards);
   const events=w.events.slice(w.tick===w.startTick+1?0:start);
+  if(w.done&&s.pacing){
+   endLightPlay(s,rosters,w.events);
+   for(const [i,p] of w.players.entries())p.energy=s.energy[p.team][idx(w,i)];
+  }
   const save=w.capture&&(events.length||w.tick%2===0||w.done);
   const row=save||stream?frame(s,w):null;
   if(save)w.frames.push(row);

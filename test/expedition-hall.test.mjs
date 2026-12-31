@@ -82,7 +82,7 @@ test('desktop actual save and restart: hall is deterministic and does not alter 
  assert.ok(h.records.main.bestLineup?.possessions>=10);assert.deepEqual(reopened.hall(),h);assert.deepEqual(await readFile(path),raw);
  assert.equal((await readFile(join(dir,ids[0]+'.json'),'utf8')),'corrupt');
  const archive=await combinedHistoryList(null,reopened);assert.equal(archive.total,1);assert.equal(archive.items[0].mode,'expedition');assert.equal(archive.items[0].dateEstimated,false);
- const key=expeditionHistoryId(archive.items[0].id),record=reopened.historyRecord(key.runId,key.index);assert.deepEqual(record.result.score,r.matches[0].score);assert.ok(record.result.history.length>0);assert.equal(record.teams[0].players.length,12);assert.deepEqual(await readFile(path),raw);
+ const key=expeditionHistoryId(archive.items[0].id),record=reopened.historyRecord(key.runId,key.index);assert.deepEqual(record.result.score,r.matches[0].score);assert.ok(record.result.history.length>0);assert.equal(record.teams[0].players.length,15);assert.deepEqual(await readFile(path),raw);
  assert.equal(reopened.list().runs[0].challenge,'underdog');assert.equal(reopened.list().challenges.length,4);
 });
 test('mobile actual store commits compact candidate and legacy replay lookup is read-only',async()=>{

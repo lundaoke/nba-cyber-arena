@@ -29,6 +29,44 @@ export function positionFit(p,slot){
 }
 export const comparePlayerId=(a,b)=>a.n<b.n?-1:a.n>b.n?1:0;
 
+// One planning slot per player. Interchange the guard preferences only
+// when the card provides enough evidence to distinguish their duties.
+function planningOrder(p){
+  const order=[...(p.positions??positionOrder(p))];
+  if(!order.includes(0)||!order.includes(1))return order;
+  const {pass,rim,mid,three}=p.skills??{};
+  const creation=(p.pass??pass)+p.handle;
+  const shots=(p.r?.slice(0,3)??[rim,mid,three]).filter(Number.isFinite).sort((a,b)=>b-a);
+  const scoring=shots[0]+shots[1];
+  if(!Number.isFinite(creation+scoring)||creation===scoring)return order;
+  const a=order.indexOf(0),b=order.indexOf(1);
+  if((creation>scoring)!==(a<b))[order[a],order[b]]=[1,0];
+  return order;
+}
+
+// Dynamic programming over five headcounts. Keep the best preference
+// cost for each distribution, then minimize pairs sharing a slot. This
+// allows chains of moves and never depends on recruitment order.
+export function rosterPositions(roster){
+  const players=roster.map((p,i)=>({n:p.n??p.id,i,order:planningOrder(p)})).sort(comparePlayerId);
+  let states=[{counts:[0,0,0,0,0],cost:0,slots:[]}];
+  for(const {order} of players){
+    const next=new Map();
+    for(const row of states)for(const [rank,slot] of (order.length?order:[null]).entries()){
+      const counts=row.counts.slice(),cost=row.cost+rank;
+      if(slot!==null)counts[slot]++;
+      const key=counts.join(',');
+      if(!next.has(key)||cost<next.get(key).cost)next.set(key,{counts,cost,slots:[...row.slots,slot]});
+    }
+    states=next.values();
+  }
+  const pairs=row=>row.counts.reduce((s,n)=>s+n*(n-1)/2,0);
+  const best=[...states].sort((a,b)=>pairs(a)-pairs(b)||a.cost-b.cost)[0];
+  const slots=[];
+  players.forEach(({i},index)=>{slots[i]=best.slots[index]});
+  return {counts:best.counts,slots};
+}
+
 // Recruitment can value a secondary option without counting it as a
 // second full-time starter. Eligibility and budget checks still use pos.
 export function positionDepth(team){

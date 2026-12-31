@@ -80,7 +80,7 @@ def check(page, base, temp, width, seed):
     assert first['singleRefreshes'] == 3 and first['coachRefreshes'] == 0
 
     swaps = locate('.draft-card [data-act="refreshOne"]')
-    for i in range(12):
+    for i in range(15):
         expect(locate('#exp-sub')).to_contain_text(f'第 {i+1} 轮')
         expect(locate('.draft-card [data-act="refreshOne"]:enabled')).to_have_count(3)
         expect(action('refresh')).to_be_enabled()
@@ -171,7 +171,7 @@ def check(page, base, temp, width, seed):
     expect(action('recruitOpen')).to_have_count(0)
     fit('signed')
     assert not errors, errors
-    print(width, 'coach, 12 rounds, slot locks, save/reload, 3- and 5-card targeting, swaps and signings: PASS', flush=True)
+    print(width, 'coach, 15 rounds, slot locks, save/reload, 3- and 5-card targeting, swaps and signings: PASS', flush=True)
 
 
 def main():

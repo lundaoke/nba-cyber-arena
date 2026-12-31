@@ -55,9 +55,9 @@ test('keeping a coach after replacing a different slot preserves draft, challeng
  }
 });
 
-test('single draws and batch share the same locks and reset each of the twelve draft rounds',async()=>{
+test('single draws and batch share the same locks and reset each of the fifteen draft rounds',async()=>{
  let s=await hire(run());
- for(let round=0;round<12;round++){
+ for(let round=0;round<15;round++){
   assert.equal(s.draftRound,round);
   assert.equal(s.refreshes,s.offer.length);
   assert.deepEqual(expeditionView(s).draftRefreshUsed,[false,false,false]);

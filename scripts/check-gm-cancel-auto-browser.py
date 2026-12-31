@@ -22,9 +22,9 @@ with sync_playwright() as p:
         page.locator('#exp-new').click()
     assert created.value.ok, created.value.text()
     page.locator('[data-act=hireCoach]:not([data-id=grandma])').first.click()
-    for i in range(12):
+    for i in range(15):
         page.locator('[data-act=draft]').first.click()
-        if i < 11:
+        if i < 14:
             expect(page.locator('#exp-sub')).to_contain_text('第 ' + str(i+2) + ' 轮')
     page.locator('[data-act=play]').click()
     page.locator('[data-act=startStory]').first.click()

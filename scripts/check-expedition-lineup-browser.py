@@ -38,7 +38,7 @@ with sync_playwright() as p:
  page.evaluate("""async ({fixtures,ids})=>{await new Promise((resolve,reject)=>{const r=indexedDB.open('nba-cyber-arena',1);r.onsuccess=()=>{const db=r.result,tx=db.transaction(['runs','runList'],'readwrite');fixtures.forEach((state,i)=>{const id=ids[i],stamp=new Date().toISOString();tx.objectStore('runs').put({id,createdAt:stamp,updatedAt:stamp,state},id);tx.objectStore('runList').put({id,updatedAt:stamp,phase:state.phase,round:state.round+1,seed:state.seed,roster:state.roster.length,played:state.matches.length},id)});tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>reject(tx.error)};r.onerror=()=>reject(r.error)})}""",{'fixtures':fixtures,'ids':ids})
  page.reload();page.locator(f'[data-act=resume][data-id="{ids[0]}"]').click()
  evt=page.locator('.pregame-event');expect(evt).to_contain_text('Showtime');expect(evt).to_contain_text('约翰逊');expect(evt).to_contain_text('耐力')
- page.locator('[data-act=lineupMenu]').first.click();page.locator('[data-act=lineupPreset][data-strategy=energy]').click()
+ page.locator('[data-act=lineupMenu]').first.click();page.locator('#starter-strategy').select_option('energy');page.locator('[data-act=saveStarters]').click()
  expect(page.locator('.lineup-overview')).to_contain_text('体力优先');expect(evt).to_have_count(1)
  page.locator('[data-act=recruitOpen]').first.click();expect(page.locator('.recruit-card').first).to_be_visible()
  cases=0

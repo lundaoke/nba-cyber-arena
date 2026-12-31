@@ -54,3 +54,43 @@ test('historical duel human manager API accepts legal team-only core configurati
   const reset=await post(path,{team:0,cores:null});assert.ok(reset.body.teamCores[0].automatic);
  }finally{await new Promise(r=>app.close(r))}
 });
+
+test('journey keeps the drafted legend as default single lead and respects a manual change and reset',async()=>{
+ let s=createExpedition({seed:52,heartMode:true,fullDraft:true,template:'Jordan'});
+ s=await act(s,'hireCoach',{id:s.coachOffer.find(x=>x!=='grandma')});
+ while(s.phase==='draft')s=await act(s,'draft',{id:s.offer[0]});
+ // Add a peer who would otherwise qualify for co-primary status.
+ s.roster[1]='LeBron';
+ const view=expeditionView(s);
+ assert.deepEqual(view.teamCores.primary,['Jordan']);
+ assert.equal(view.teamCores.auxiliary,'LeBron');
+ assert.ok(view.roster.every(p=>p.positions.includes(p.assignedPosition)));
+ s=await act(s,'teamCores',{cores:{primary:['LeBron']}});
+ assert.deepEqual(expeditionView(s).teamCores.primary,['LeBron']);
+ s=await act(s,'teamCores',{cores:null});
+ assert.deepEqual(expeditionView(s).teamCores.primary,['Jordan']);
+ const released=structuredClone(s);released.roster.shift();
+ assert.ok(!expeditionView(released).teamCores.primary.includes('Jordan'));
+});
+test('journey defensive orders preserve a legal attack for a scoring creator, independent of player ID',async()=>{
+ for(const id of ['Jordan','unlisted-scorer']){
+  const teams=loadRosters('example-duel');
+  const creator={...database.players.Jordan,n:id,canonicalId:id};
+  teams[0]=[database.players['Chris Paul'],creator,database.players.Pippen,database.players.Duncan,database.players.Shaq];
+  const v=publicView(createEngine(teams).make(13),teams,0,'opening');
+  v.teamCores={primary:[id],auxiliary:null};
+  const bare=await createExpeditionCoach('popovich','arc')(v);
+  const plan=applyTeamCorePlan(bare,v,{journey:true});
+  assert.equal(plan.defense,bare.defense);assert.deepEqual(plan.lineup,bare.lineup);
+  assert.equal(plan.handler,id);assert.equal(plan.playFocus,'roll');
+  assert.deepEqual(plan.playerTactics[id].playbook.slice(0,2),['roll','isolation']);
+  const noPost=structuredClone(v);
+  for(const p of noPost.ownRoster.slice(3))p.w[3]=0;
+  const attack=applyTeamCorePlan(bare,noPost,{journey:true});
+  assert.equal(attack.handler,id);assert.equal(attack.playFocus,'isolation');
+  assert.deepEqual(attack.playerTactics[id].playbook.slice(0,2),['isolation','roll']);
+  const three=await createExpeditionCoach('popovich','three')(v);
+  const outside=applyTeamCorePlan(three,v,{journey:true,preferTactics:false});
+  assert.equal(outside.playFocus,three.playFocus);assert.equal(outside.handler,three.handler);
+ }
+});

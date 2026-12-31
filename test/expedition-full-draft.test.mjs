@@ -28,43 +28,43 @@ async function sweep(s){
  return s;
 }
 
-test('full draft across era pools/difficulties, each of 12 roster entries selected manually',async()=>{
+test('full draft across era pools/difficulties, each of 15 roster entries selected manually',async()=>{
  const pools=['all','1980-now','1990-now','1980-2019','1990-2019','2000-2019'];
  for(const [i,poolPreset] of pools.entries())for(const [j,difficulty] of ['easy','normal','hard'].entries()){
   let s=createExpedition({seed:77+i*3+j,heartMode:true,fullDraft:true,poolPreset,difficulty});
   const initial=s;
   s=await act(s,'hireCoach',{id:s.coachOffer.find(x=>x!=='grandma')});
-  for(let k=0;k<12;k++){
+  for(let k=0;k<15;k++){
    assert.equal(s.phase,'draft');assert.equal(s.roster.length,k);
    assert.equal(s.offer.length,3);assert.equal(new Set(s.offer.map(id=>identity(s.pool[id]))).size,3);
-   const view=expeditionView(s);assert.equal(view.draftTarget,12);assert.equal(view.draftPath.length,12);
+   const view=expeditionView(s);assert.equal(view.draftTarget,15);assert.equal(view.draftPath.length,15);
    if(view.draftSlot!==null)assert.ok(s.offer.slice(0,2).every(id=>s.pool[id].pos.includes(view.draftSlot)));
    if(k>=5)assert.ok(s.offer.every(id=>!s.locked.includes(identity(s.pool[id]))));
    const selected=s.offer[(k+i+j)%3];
    s=await act(s,'draft',{id:selected});
    assert.equal(s.roster.at(-1),selected);
   }
-  assert.equal(s.phase,'ready');assert.equal(s.roster.length,12);assert.equal(s.autoBench.length,0);
-  assert.equal(new Set(s.roster.map(id=>identity(s.pool[id]))).size,12);
+  assert.equal(s.phase,'ready');assert.equal(s.roster.length,15);assert.equal(s.autoBench.length,0);
+  assert.equal(new Set(s.roster.map(id=>identity(s.pool[id]))).size,15);
   assert.equal(s.draftBudget.selectedIds.length,5);
   assert.ok(expeditionView(s).draftBudget.complete);
   assert.equal(expeditionView(s).warmup,true);assert.equal(initial.roster.length,0);
  }
 });
-test('preset core counts toward 12; grandma extra joins last; restore draft and refresh',async()=>{
+test('preset core counts toward 15; grandma gift joins last; restore draft and refresh',async()=>{
  let s=createExpedition({seed:42,heartMode:true,fullDraft:true,template:'Jordan'});
  s=await act(s,'hireCoach',{id:s.coachOffer.find(x=>x!=='grandma')});assert.equal(s.roster.length,1);
- for(let i=0;i<11;i++)s=await act(s,'draft',{id:s.offer[0]});
- assert.equal(s.roster.length,12);assert.equal(s.draftedStar,'Jordan');
+ for(let i=0;i<14;i++)s=await act(s,'draft',{id:s.offer[0]});
+ assert.equal(s.roster.length,15);assert.equal(s.draftedStar,'Jordan');
  let g;for(let seed=1;seed<100;seed++){const x=createExpedition({seed,heartMode:true,fullDraft:true});if(x.coachOffer.includes('grandma')){g=x;break;}}
- assert.ok(g);g=await act(g,'hireCoach',{id:'grandma'});assert.equal(g.roster.length,0);assert.equal(expeditionView(g).draftTarget,12);assert.equal(g.rosterLimit,13);
- for(let k=0;k<12;k++){
+ assert.ok(g);g=await act(g,'hireCoach',{id:'grandma'});assert.equal(g.roster.length,0);assert.equal(expeditionView(g).draftTarget,14);assert.equal(g.rosterLimit,15);
+ for(let k=0;k<14;k++){
   assert.ok(g.offer.every(id=>id!=='Shaq'));assert.ok(!g.roster.includes('Shaq'));
   if(k===5){const old=g, offer=g.offer.slice();g=JSON.parse(JSON.stringify(g));g=await act(g,'refreshOne',{id:offer[0]});assert.notEqual(g.offer[0],offer[0]);assert.deepEqual(g.offer.slice(1),offer.slice(1));assert.equal(g.refreshes,old.refreshes-1);await assert.rejects(act(g,'draft',{id:offer[0]}));}
   g=await act(g,'draft',{id:g.offer[0]});
  }
- assert.equal(g.phase,'ready');assert.equal(g.roster.length,13);assert.equal(g.roster.at(-1),'Shaq');assert.equal(g.roster.filter(id=>id==='Shaq').length,1);
- assert.equal(g.autoBench.length,0);const game=await act(g,'play');assert.equal(game.matches[0].teams[0].length,13);assert.equal(game.hearts,3);
+ assert.equal(g.phase,'ready');assert.equal(g.roster.length,15);assert.equal(g.roster.at(-1),'Shaq');assert.equal(g.roster.filter(id=>id==='Shaq').length,1);
+ assert.equal(g.autoBench.length,0);const game=await act(g,'play');assert.equal(game.matches[0].teams[0].length,15);assert.equal(game.hearts,3);
  if(game.phase==='postgame')await assert.rejects(act(game,'postPick',{id:game.postOffer[0],release:'Shaq'}),/绑定赠送/);
 });
 test('warmup wins/losses retain three hearts and earn exactly one win reroll, old saves unchanged',async()=>{

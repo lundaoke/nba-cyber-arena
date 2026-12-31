@@ -54,10 +54,15 @@ export function coreRotationBonus(view,p,slot){
  if(energy<45||pf>=5&&view.quarter<4)return 0;
  return (primary?8:4)*positionFit(p,slot)*Math.min(1,Math.max(0,(energy-45)/35));
 }
-function profile(p,defender){
+function profile(p,defender,journey){
  const pos=p.pos??[],big=pos.some(x=>x>=3),passing=.55*p.pass+.45*p.handle;
  const shooting=p.r[2],post=p.r[3],rim=p.r[0];
  if(postOption(p)&&post>=shooting+7)return {role:'post',emphasis:'post',focus:'post',edge:post-(defender?.d[1]??85)};
+ // A scoring creator can initiate his own attack. Pure distributors and
+ // spot-up threats keep their distinct jobs even when they can call plays.
+ const drive=(rim+p.r[1]+p.handle)/3;
+ if(journey&&canCallPlays(p)&&drive>=90&&drive>passing&&drive>shooting&&p.w[0]+p.w[1]>p.w[2])
+  return {role:'organize',emphasis:'balanced',focus:'isolation',edge:drive-(defender?.d[0]??85)};
  if(passing>=87&&canCallPlays(p))return {role:'organize',emphasis:'balanced',focus:'roll',edge:passing-(defender?.d[3]??80)};
  if(shooting>=85&&shooting>=rim-6)return {role:'spacer',emphasis:'perimeter',focus:'offball',edge:shooting-(defender?.d[0]??85)};
  if(rim>=84)return {role:big?'roller':'cutter',emphasis:'rim',focus:'roll',edge:rim-(defender?.d[2]??85)};
@@ -67,7 +72,7 @@ function profile(p,defender){
  * set play is a preference only for autonomous/neutral coaches, not a forced
  * outcome. Equal primary cores both get high usage; the better opportunity
  * establishes the current set, with no permanently fixed lead core. */
-export function applyTeamCorePlan(plan,view,{preferTactics=true}={}){
+export function applyTeamCorePlan(plan,view,{preferTactics=true,journey=false}={}){
  const c=view.teamCores;if(!c||!c.primary?.length)return plan;
  const own=view.ownRoster,active=plan.lineup.map(n=>own.find(p=>id(p)===n));
  const usable=p=>{const i=own.indexOf(p);return p&&view.eligibleOwnNames.includes(id(p))&&(view.ownEnergy[i]??100)>=35};
@@ -75,7 +80,7 @@ export function applyTeamCorePlan(plan,view,{preferTactics=true}={}){
  const opponent=view.opponentRoster;
  const assess=p=>{
   const slot=plan.lineup.indexOf(id(p)),def=opponent.find(x=>id(x)===(view.lineups?.[1-view.side]??[])[slot])??opponent[slot];
-  return {p,...profile(p,def),energy:view.ownEnergy[own.indexOf(p)]??100};
+  return {p,...profile(p,def,journey),energy:view.ownEnergy[own.indexOf(p)]??100};
  };
  const leaders=primary.length?primary:aux?[aux]:[],candidates=leaders.map(assess);
  const t=Object.assign(Object.create(null),plan.playerTactics),out={...plan,playerTactics:t};
@@ -87,6 +92,7 @@ export function applyTeamCorePlan(plan,view,{preferTactics=true}={}){
   const role=old.role&&(!autonomous||old.role==='organize'&&old.playbook)?old.role:x.role;
   t[n]={...old,role,usage:primary.includes(x.p)||!primary.length?'high':'normal'};
  }
+ const lead=autonomous?[...candidates].sort((a,b)=>b.edge-a.edge+(b.energy-a.energy)*.12||String(id(a.p)).localeCompare(String(id(b.p))))[0]:null;
  const inside=autonomous&&interiorPlan(plan,view,active.filter(usable),leaders);
  if(inside){
   const n=id(inside.target);
@@ -94,7 +100,10 @@ export function applyTeamCorePlan(plan,view,{preferTactics=true}={}){
   t[n]={usage:'normal',...t[n],role:inside.role};
   // A post receiver cannot simultaneously be the player delivering the pass.
   const current=active.find(p=>id(p)===plan.handler);
-  const handler=current!==inside.target&&usable(current)&&current.pass>=76?current:inside.feeder;
+  // A screen by the supporting big should leave the initiating core
+  // on the ball, with the option to keep it if the lane opens.
+  const initiator=journey&&inside.focus==='roll'&&lead.role==='organize'&&lead.p!==inside.target&&lead.edge>=-7;
+  const handler=initiator?lead.p:current!==inside.target&&usable(current)&&current.pass>=76?current:inside.feeder;
   if(plan.handler!==id(handler)){
    out.handler=id(handler);
    if(plan.handler)out.secondary=plan.handler;
@@ -104,7 +113,7 @@ export function applyTeamCorePlan(plan,view,{preferTactics=true}={}){
    const prior=t[out.handler]??{role:'organize',usage:'normal'};
    const second=inside.shooters.length>=2&&inside.focus!=='offball'?'offball':
      inside.focus==='roll'?'handoff':'roll';
-   const options=[inside.focus,second,...(prior.playbook??[]),'handoff','offball','roll'];
+   const options=[inside.focus,...(initiator&&lead.focus==='isolation'?['isolation']:[]),second,...(prior.playbook??[]),'handoff','offball','roll'];
    t[out.handler]={...prior,playbook:authorizedBook(handler,options)};
   }
   for(const shooter of inside.shooters.filter(p=>p!==handler).slice(0,2)){
@@ -112,7 +121,6 @@ export function applyTeamCorePlan(plan,view,{preferTactics=true}={}){
    if(!t[key])t[key]={role:'spacer',usage:'normal'};
   }
  }else if(autonomous){
-  const lead=[...candidates].sort((a,b)=>b.edge-a.edge+(b.energy-a.energy)*.12||String(id(a.p)).localeCompare(String(id(b.p))))[0];
   if(lead.edge>=-7){
    out.emphasis=lead.emphasis;out.playFocus=lead.focus;
    if(lead.role==='organize'&&canCallPlays(lead.p)){
@@ -121,7 +129,8 @@ export function applyTeamCorePlan(plan,view,{preferTactics=true}={}){
     // Only authorize the pop when a real screen-and-pop option is available.
     const slash=hasTrait(lead.p,'slasher');
     const stretch=slash&&active.some(a=>a!==lead.p&&usable(a)&&a.pos.some(k=>k>=3)&&hasTrait(a,'spacer'));
-    const book=['roll',...(slash?['isolation']:[]),...(stretch?['pop']:[]),'post','offball'];
+    const book=lead.focus==='isolation'?['isolation','roll',stretch?'pop':'handoff','offball']:
+      ['roll',...(slash?['isolation']:[]),...(stretch?['pop']:[]),'post','offball'];
     t[n]={...t[n],role:'organize',playbook:authorizedBook(lead.p,book)};
    }else if(out.handler&&t[out.handler]?.playbook){
     const p=own.find(x=>id(x)===out.handler);

@@ -106,3 +106,21 @@ test('hall distinguishes games in same series, while repeated legacy round is st
  const hall=aggregateExpeditionHall([{id:'series-run',state:run}]);
  assert.equal(hall.summary.main.games,5);assert.equal(hall.summary.skippedMatches,0);
 });
+
+test('series fatigue is lighter for both sides at the same load, and disappears with a new opponent',async()=>{
+ let s=await draft({fullDraft:true});
+ for(let i=0;i<3;i++)s=await advance(await play(s));
+ for(let i=0;i<4;i++){
+  const expected=[100,91,79,74][i]; // 48 minutes in each prior game, standard recovery
+  s=await play(s,0,({teams,initialEnergyByPlayer,events})=>{
+   for(const side of [0,1]){
+    const p=teams[side].slice(0,5).find(x=>x.n!=='Jordan'&&x.n!=='Wilt'&&(x.recovery??75)===75);
+    assert.ok(p);
+    assert.equal(initialEnergyByPlayer[p.n],expected);
+   }
+  });
+ }
+ assert.equal(s.matches.at(-1).seriesComplete,true);
+ s=await advance(s);
+ assert.ok(expeditionView(s).roster.every(p=>p.openingEnergy===100||p.id==='Jordan'&&p.openingEnergy===65));
+});

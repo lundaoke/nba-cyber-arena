@@ -25,10 +25,10 @@ function replacement(view,old,delta){
   const own=eligible.length?eligible:on,opp=view.opponentRoster;
   const three=mean(own.map(p=>p.r[2]))-mean(opp.map(p=>p.d[0]));
   const inside=mean(own.map(p=>Math.max(p.r[0],p.r[3])))-mean(opp.map(p=>Math.max(p.d[1],p.d[2])));
-  options.push(three>inside?'three':'paint','teamwork','offensive');
+  options.push(three>inside?'three':'paint','teamwork');
  }
  if(late&&lead< -5)options.push('tempo','star');
- options.push('adaptive','teamwork','offensive','defensive','trust');
+ options.push('adaptive','teamwork','defensive','trust');
  return options.find(x=>x!==old)??'trust';
 }
 export function createJourneyReview(coachId,requested){

@@ -57,13 +57,21 @@ const activity={
   crash:['glass',.38],pursue:['glass',.25],boxOut:['glass',.20],freeThrow:['glass',.10]
 };
 
-export function liveEffort(teams,energy,paid=[{},{}]){
+export function liveEffort(teams,energy,paid=[{},{}],plans=null,defenseWork=null,pacing=null){
   return function charge(team,i,action,scale=1){
     const [phase,units]=activity[action];
-    const key=i+'/'+phase,amount=units*scale,previous=paid[team][key]??0;
+    if(pacing?.[team]?.[i]&&scale>0&&action!=='trail')pacing[team][i].active=false;
+    // Marking still costs effort at zero discretionary involvement.
+    // Apply intensity before phase deduplication; never refund spent energy.
+    const defense=phase==='defense';
+    const points=defense?plans?.[team]?.playerTactics?.[teams[team][i].n]?.defensePoints:null;
+    const involvement=points==null?1:.5+.1*points;
+    const key=i+'/'+phase,amount=units*scale*involvement,previous=paid[team][key]??0;
     if(amount<=previous)return;
     paid[team][key]=amount;
-    energy[team][i]=exert(energy[team][i],amount-previous,teams[team][i].stam);
+    const before=energy[team][i];
+    energy[team][i]=exert(before,amount-previous,teams[team][i].stam);
+    if(defense&&defenseWork)defenseWork[team][i]+=before-energy[team][i];
   };
 }
 
@@ -101,4 +109,33 @@ export function openingEnergy(teams,input){
 
 export function valuesByPlayer(stats,values){
   return Object.fromEntries(stats.flatMap((team,t)=>team.map((p,i)=>[p.n,values[t][i]])));
+}
+
+// Short, uninterrupted low-load spells on court. The first quiet possession
+// costs normal effort. From the second, replace passive floor cost with a
+// fraction of bench recovery. Actual work always breaks the spell.
+export function beginLightPlay(s,teams,plans,act){
+ if(!s.pacing)return;
+ for(const [t,rows] of s.pacing.entries())for(const [i,row] of rows.entries()){
+  if(!row)continue;
+  const p=teams[t][i],order=plans[t].playerTactics?.[p.n];
+  row.active=act[t].includes(i)&&order?.saving===true&&s.energy[t][i]<70;
+  if(!row.active||row.q!==s.q)row.quiet=false;
+  row.q=s.q;row.start=s.energy[t][i];row.seconds=s.seconds[t][i];row.clock=s.clock;
+ }
+}
+export function endLightPlay(s,teams,events){
+ if(!s.pacing)return;
+ for(const [t,rows] of s.pacing.entries())for(const [i,row] of rows.entries()){
+  if(!row)continue;
+  const p=teams[t][i],seconds=row.clock-s.clock;
+  const quiet=row.active&&seconds>=3&&Math.abs(s.seconds[t][i]-row.seconds-seconds)<.01&&
+   !events.some(e=>e.p===p.n||e.screener===p.n||e.helper===p.n||e.steal===p.n||e.block===p.n);
+  if(quiet&&row.quiet){
+   const after=Math.min(70,recover(row.start,seconds*.25,recoveryOf(p)));
+   row.gained+=after-row.start;row.count++;
+   s.energy[t][i]=after;
+  }
+  row.quiet=quiet;row.active=false;
+ }
 }

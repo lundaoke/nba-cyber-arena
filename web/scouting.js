@@ -2,6 +2,7 @@
  * presentation exposes qualitative bands, never raw ability numbers.
  */
 import {positionOrder,positionDepth,depthGain} from '../src/positions.mjs';
+export {rosterPositions} from '../src/positions.mjs';
 export const LEVELS=Object.freeze([
  {id:'elite',label:'顶尖',description:'能够成为该专项的核心优势，显著影响比赛'},
  {id:'expert',label:'精通',description:'具备稳定的高水平表现，可承担主要专项任务'},

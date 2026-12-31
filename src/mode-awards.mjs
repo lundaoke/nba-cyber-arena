@@ -30,7 +30,7 @@ export function campaignMvp(matches,side=0){
  return [...totals.values()].sort(compare)[0]?.card??null
 }
 /** Recent match minutes, not accumulated engine fatigue twice. Missing/bench games count as zero. */
-export function openingEnergy(matches,player,side=0,rest=0){
+export function openingEnergy(matches,player,side=0,rest=0,penaltyPerMinute=1.2){
  const weights=[.55,.30,.15],id=canonical(player);
  const load=matches.slice(-3).reverse().reduce((total,m,k)=>{
   const i=m.teams?.[side]?.findIndex(p=>canonical(p)===id)??-1;
@@ -38,5 +38,5 @@ export function openingEnergy(matches,player,side=0,rest=0){
  },0);
  const recovery=Number.isFinite(player.recovery)?Math.min(100,Math.max(0,player.recovery)):75;
  const recoveryFactor=1-(recovery-75)*.006;
- return Math.round(Math.max(35,Math.min(100,100-Math.max(0,load-15)*1.2*recoveryFactor+rest)));
+ return Math.round(Math.max(35,Math.min(100,100-Math.max(0,load-15)*penaltyPerMinute*recoveryFactor+rest)));
 }

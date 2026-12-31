@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {rosterChartData,rosterCharts,playerRadar,comparisonMetrics,decisionChart,decisionChartDetails} from '../web/expedition-charts.js';
+import {draftCandidateCue,rosterChartData,rosterCharts,playerRadar,comparisonMetrics,decisionChart,decisionChartDetails} from '../web/expedition-charts.js';
 import {decisionBrief,decisionCheckpoint,drawGMEvent} from '../src/expedition-gm-events.mjs';
 import {database} from '../src/data.mjs';
 const player=(id,positions,skills={rim:96,post:96,mid:80,three:90,pass:82,perimeter:90,rimDefense:72,reb:82})=>({id,name:id,positions,skills,handle:90});
 test('radar uses qualitative bands, distinct position matching and empty state',()=>{
  const empty=rosterChartData([]);assert.equal(empty.filled,0);assert.ok(empty.dimensions.every(x=>x.grade==='未知'));
- const one=rosterChartData([player('A',[0,1,2,3,4])]);assert.equal(one.filled,1);assert.deepEqual(one.primary,[1,0,0,0,0]);assert.deepEqual(one.coverage,[1,1,1,1,1]);
+ const one=rosterChartData([player('A',[0,1,2,3,4],{rim:96,post:96,mid:80,three:90,pass:99})]);assert.equal(one.filled,1);assert.deepEqual(one.primary,[1,0,0,0,0]);assert.deepEqual(one.coverage,[1,1,1,1,1]);
  assert.equal(one.dimensions[0].grade,'顶尖');assert.equal(one.dimensions[1].grade,'优秀');
  const full=rosterChartData([player('A',[0,1]),player('B',[0]),player('C',[2]),player('D',[3]),player('E',[4])]);assert.equal(full.filled,5);
  const incomplete=rosterChartData([player('A',[0]),player('B',[0]),player('C',[1]),player('D',[2]),player('E',[3])]);assert.equal(incomplete.filled,4);assert.ok(incomplete.missing.includes('中锋'));
@@ -40,7 +40,7 @@ test('Kobe named event remains possible for eligible roster, never for fouled ou
 });
 
 test('draft cues use legal positions, visible qualitative strengths and incremental distinct-player coverage',async()=>{
- const {draftCandidateCue,rosterMatchup,coachDecisionCue}=await import('../web/expedition-charts.js');
+ const {rosterMatchup,coachDecisionCue}=await import('../web/expedition-charts.js');
  const existing=[player('A',[0,1]),player('B',[0])];
  const cue=draftCandidateCue(existing,player('C',[2,3]),2);
  assert.equal(cue.fit,'主位置符合');assert.equal(cue.coverageGain,1);assert.equal(cue.contribution,'首发覆盖 +1');
@@ -61,4 +61,29 @@ test('recent-points display uses only last completed actual possessions, never f
  const b=decisionBrief({s},{quarter:1,clock:0,stage:'end'});
  assert.deepEqual(b.recent,{count:10,score:[10,10]});
  assert.match(decisionChart(b,{quarter:1,clock:0,stage:'end',id:'rhythm',score:[12,12]},'对手'),/近 10 个球权/);
+});
+
+test('combo guards move to the vacancy then return to their stronger role, independent of pick order',()=>{
+ const pg=player('PG',[0]),sg=player('SG',[1]);
+ const creator=player('creator',[1,0],{pass:99,rim:78,mid:75,three:82});
+ const scorer=player('scorer',[0,1],{pass:75,rim:97,mid:94,three:81});
+ for(const [combo,preferred] of [[creator,0],[scorer,1]]){
+  const base=structuredClone(combo);
+  assert.deepEqual(rosterChartData([combo]).slots,[preferred]);
+  assert.deepEqual(rosterChartData([combo,pg]).slots,[1,0]);
+  assert.deepEqual(rosterChartData([sg,combo]).slots,[1,0]);
+  assert.deepEqual(rosterChartData([pg,sg,combo]).slots,[0,1,preferred]);
+  assert.deepEqual(rosterChartData([combo,sg,pg]).slots,[preferred,1,0]);
+  assert.deepEqual(combo,base);
+ }
+ assert.deepEqual(rosterChartData([creator,pg,sg,scorer]).primary,[2,2,0,0,0]);
+ assert.deepEqual(rosterChartData([creator,pg,sg,scorer]).slots,[0,0,1,1]);
+ assert.equal(draftCandidateCue([pg],creator).depth,0);
+});
+test('whole roster rebalances across a chain of eligible slots when trading a center for a point guard',()=>{
+ const chain=[player('a',[0,1]),player('b',[1,2]),player('c',[2,3]),player('d',[3,4])];
+ const before=rosterChartData([...chain,player('C',[4])]),after=rosterChartData([...chain,player('PG',[0])]);
+ assert.deepEqual(before.slots,[0,1,2,3,4]);assert.deepEqual(after.slots,[1,2,3,4,0]);
+ assert.deepEqual(before.primary,after.primary);
+ assert.equal(after.filled,5);assert.deepEqual(after.missing,[]);
 });

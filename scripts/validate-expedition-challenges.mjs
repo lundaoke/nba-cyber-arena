@@ -34,7 +34,7 @@ for(const challenge of expeditionChallengeCatalog())for(const seed of seeds.slic
   if(s.cards.rest&&!s.restBoost)s=await act(s,'rest');
   if(s.cards.revive>0&&s.roster.length<(s.rosterLimit??12)&&s.eliminated.length){const id=choose(s,s.eliminated);if(id)s=await act(s,'restore',{id})}
   if(s.cards.shield&&!s.shielded){const id=choose(s,s.roster.filter(id=>!s.autoBench.includes(id)));if(id)s=await act(s,'shield',{id})}
-  const directive=challenge.id==='twin-towers'?'paint':challenge.id==='underdog'?'depth':challenge.id==='international'?'trust':'control';
+  const directive=challenge.id==='twin-towers'?'paint':challenge.id==='underdog'?'rest':challenge.id==='international'?'trust':'control';
   if(s.directive!==directive)s=await act(s,'directive',{directive});
   if(interactive){
    s=await act(s,'liveStart');let segments=0;

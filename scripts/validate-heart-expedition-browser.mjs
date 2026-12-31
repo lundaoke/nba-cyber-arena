@@ -55,7 +55,7 @@ async function testViewport(width,height){
   await set('exp-series-format','5');await ev('document.querySelector("#exp-conquest").checked=true;document.querySelector("#exp-seed").value="123";document.querySelector("#difficulty").value="easy"');
   await click('exp-new');await wait('[data-act=hireCoach]');await check('document.querySelector(".heart-icons").getAttribute("aria-label")==="3 / 3 颗心"','three lives');
   await ev('document.querySelector(\"[data-act=hireCoach]:not([data-id=grandma])\").click()');
-  for(let i=0;i<12;i++){await wait('[data-act=draft]');await act('draft');await until(()=>ev('!document.querySelector("#exp-sub").textContent.includes("第 '+(i+1)+' 轮")'))}
+  for(let i=0;i<15;i++){await wait('[data-act=draft]');await act('draft');await until(()=>ev('!document.querySelector("#exp-sub").textContent.includes("第 '+(i+1)+' 轮")'))}
   await wait('[data-act=play]');await check('document.querySelector("#exp-route").children.length===15 && !document.querySelector("#exp-decision").textContent.includes("失利减") && !document.querySelector("[data-act=protect]")','15 opponent route, no legacy loss rules');await shot('ready');
   async function play(){
    await act('play');try{await wait('#floor')}catch(e){throw Error('play: '+await ev('document.querySelector("#exp-sub").textContent+" / "+document.querySelector("#exp-title").textContent+" / "+document.querySelector("#exp-error").textContent')+'; '+e.message)}
@@ -85,7 +85,7 @@ async function testViewport(width,height){
    if(await ev('!!document.querySelector("[data-act=conquestClaim]")')){
     await act('conquestClaim');await wait('[data-act=signReplace]');await check('document.querySelector("#exp-dialog").open && document.querySelectorAll(".metric").length===11','conquest signing comparison');await shot('conquest');await act('signReplace');await wait('[data-act=postCard]');await check('document.querySelectorAll("[data-act=postPick]").length===2','conquest preserves ordinary reward');
    }
-   await act('team');await wait('#exp-dialog[open]');await check('document.querySelector("#exp-dialog-title").textContent.includes("12/12")','completed series retains full roster');await act('close');
+   await act('team');await wait('#exp-dialog[open]');await check('document.querySelector("#exp-dialog-title").textContent.includes("15/15")','completed series retains full roster');await act('close');
   }
   assert.equal(errors.length,0,errors.join(';'));console.log(width,'no runtime exceptions: PASS');
  }finally{ws?.close();chrome.kill('SIGTERM')}

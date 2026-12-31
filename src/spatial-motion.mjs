@@ -290,8 +290,10 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
     // help coverage the closeout starts deeper than in straight man defense.
     const reacting=flight&&w.phaseAge<.22+(95-cards[j].d[0])*.006;
     const guarding=i===focus&&!reacting,press=scheme==='press';
-    const gap=1.04+(85-cards[j].d[0])*.009+(100-b.energy)*.003-(w.handCheck&&guarding?.12:0);
-    const radius=guarding?(press?.71:gap):hasTrait(cards[i],'spacer')?1.28:1.77;
+    const involvement=w.plans?.[1-w.team]?.playerTactics?.[cards[j].n]?.defensePoints??5;
+    const gap=1.04+.05*(5-involvement)+(85-cards[j].d[0])*.009+(100-b.energy)*.003-(w.handCheck&&guarding?.12:0);
+    const markBias=(w.plans?.[1-w.team]?.playerTactics?.[cards[j].n]?.mark??3)-3;
+    const radius=guarding?(press?.71:gap):(hasTrait(cards[i],'spacer')?1.28:1.77)-.21*markBias+.06*(5-involvement);
     const anticipation=clamp(.24+(cards[j].d[0]-cards[i].handle)*.005-(100-b.energy)*.001,.10,.35);
     const lead=guarding&&downhill&&!press
       ?Math.min(speed*anticipation,Math.max(0,range-2.5)):0;
@@ -425,9 +427,13 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
       // Otherwise the nearest cover still has to step across.
       const ready=protect&&loadingPaint&&j===m.lowMan&&beatenLane&&
         gap<=1.55+Math.max(0,range-1.75)/Math.max(speed,3)*4;
-      const value=effort-.025*(trap?d.d[3]:d.d[2])+(ready?0:priority);
+      const duty=w.plans?.[1-w.team]?.playerTactics?.[d.n];
+      const involvement=duty?.defensePoints??5,assignment=duty?.mark??3;
+      if(!trap&&involvement===0)continue;
+      const value=effort-.025*(trap?d.d[3]:d.d[2])+(ready?0:priority)+.48*(assignment-3)+.18*(5-involvement);
       if(!choice||value<choice.value)choice={value,helper:j,leftOpen:i};
     }
+    if(!choice)return;
     m.help={...choice,defender:primary,target:focus,trap,reported:false};
   }
   const h=m.help,b=p[h.helper];
