@@ -278,7 +278,8 @@ export function spatialMode(K){
   w.patience=clamp(1-.2*(w.plans[t].pace??0)+(late?margin>0?.35:margin<0?-.34:0:0),.54,1.55);
   // Formation and play development overlap: wait only while participants
   // are arriving, with a bounded fallback if traffic prevents formation.
-  w.setupSeconds=w.pattern==='rush'?1.0:K.halfCourt?3.1:4.8;
+  w.continuousEntry=!K.halfCourt||w.pattern==='rush';
+  w.setupSeconds=w.pattern==='rush'?1.0:K.halfCourt?3.2:4.8;
   beginLightPlay(s,rosters,plans,act);
   space.previous=null;s.lastMiss=null;s.lastLineups=lineup;s.poss[t]++;s.dead=false;
   hold(w,h);select(s,w,cards);
@@ -792,8 +793,10 @@ export function spatialMode(K){
     setPhase(w,w.transition?'read':'set');w.wait=.4;
     emit(w,'set',{p:p.id,text:w.transition?'转换推进':'进入前场'});
    }
-  }else if(w.phase==='set'&&((w.phaseAge>=.9&&w.motion?.entryStage===3&&w.players.filter(a=>a.team===w.team).every(a=>distance(a,{x:a.tx,y:a.ty})<.28))||
-    w.phaseAge>=w.setupSeconds*w.patience&&(w.phaseAge>=5.8*w.patience||w.players.filter(a=>a.team===w.team&&distance(a,{x:a.tx,y:a.ty})<1.1).length>=4))){
+  }else if(w.phase==='set'&&(w.continuousEntry?
+    ((w.phaseAge>=.9&&w.motion?.entryStage===3&&w.players.filter(a=>a.team===w.team).every(a=>distance(a,{x:a.tx,y:a.ty})<.28))||
+    w.phaseAge>=w.setupSeconds*w.patience&&(w.phaseAge>=5.8*w.patience||w.players.filter(a=>a.team===w.team&&distance(a,{x:a.tx,y:a.ty})<1.1).length>=4)):
+    w.phaseAge>=w.setupSeconds*w.patience&&(w.phaseAge>=(w.setupSeconds+1.3)*w.patience||w.players.filter(a=>a.team===w.team&&distance(a,{x:a.tx,y:a.ty})<2).length>=4))){
    setPhase(w,'initiate');
    emit(w,'initiate',{p:p.id,action:w.action,text:'启动'+calls[w.action]});
   }else if(w.phase==='initiate'&&(w.screened||w.phaseAge>=3*w.patience)){

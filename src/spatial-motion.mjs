@@ -87,7 +87,7 @@ function offense(w,m,p,attack,cards,owner,target,events){
   aim(p[h],play==='transition'?25.8:19.1,C,'advance',play==='transition'?1.08:bringUp);
   // Screeners can approach during the final part of advance / landing.
   // Advance directly into the entry lane instead of stopping at the centre.
-  if(stage==='set'&&owner===h&&!w.transition){
+  if(w.continuousEntry&&stage==='set'&&owner===h&&!w.transition){
     // Flow around the arc into the screening angle: distinct waypoints,
     // each reached physically, never a stationary countdown at the spot.
     m.entryStage??=1;
@@ -96,7 +96,7 @@ function offense(w,m,p,attack,cards,owner,target,events){
     if(m.entryStage<3&&length(p[h].x-at[0],p[h].y-at[1])<.65){m.entryStage++;at=entry[m.entryStage-1];}
     aim(p[h],at[0],at[1],'advance',w.pattern==='rush'?.96:clamp(.48/(w.patience??1),.39,.83));
   }
-  if((stage==='advance'||stage==='set')&&p[h].x>=15.5&&screen){
+  if(w.continuousEntry&&(stage==='advance'||stage==='set')&&p[h].x>=15.5&&screen){
     if(play==='offball'){aim(p[runner],22.55,C+side*5.5,'offball');aim(p[screener],22.72,C+side*4.12,'screen')}
     else if(play!=='handoff')aim(p[screener],20.05,C+side*1.58,'screen');
   }
@@ -109,8 +109,8 @@ function offense(w,m,p,attack,cards,owner,target,events){
         aim(p[h],20.1,C+side*2.6,'screen');
         aim(p[runner],19.4,C+side*3.35,'handoff');
       }else{
-        aim(p[h],19.35,C+side*2.45,'advance',.7);
-        aim(p[screener],20.05,C+side*1.58,'screen');
+        if(w.continuousEntry)aim(p[h],19.35,C+side*2.45,'advance',.7);
+        aim(p[screener],20.05,C+side*(w.continuousEntry?1.58:.83),'screen');
       }
     }else if(screen){
       if(play==='offball'){
