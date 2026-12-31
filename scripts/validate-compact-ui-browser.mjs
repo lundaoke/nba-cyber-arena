@@ -20,8 +20,9 @@ async function mirrorDetails(page,base,dir,mobile=false){
   s=await act(s,'hireCoach',{id:s.coachOffer.find(id=>id!=='grandma')});
   for(let i=0;i<5;i++)s=await act(s,'draft',{id:s.offer[0]});
   if(!s.roster.includes('Kobe'))s.roster.push('Kobe');
-  for(let i=0;i<14;i++){s=await act(s,'play',{}, {runner:fake});while(s.phase==='reward')s=await act(s,'reward',{card:s.reward.includes('recruit')?'recruit':s.reward[0]});}
-  assert.equal(s.round,11);const before=structuredClone(s),v=expeditionView(s);
+  // The legacy route has 12 stages: stop before its final (round index 11).
+  for(let i=0;i<11;i++){assert.equal(s.phase,'ready');s=await act(s,'play',{}, {runner:fake});while(s.phase==='reward')s=await act(s,'reward',{card:s.reward.includes('recruit')?'recruit':s.reward[0]});}
+  assert.equal(s.phase,'ready');assert.equal(s.round,11);const before=structuredClone(s),v=expeditionView(s);
   assert.deepEqual(s,before);assert.equal(v.mirrors.find(p=>p.ownId==='Kobe')?.trueSide,trueSide);
   const own=v.roster.find(p=>p.id==='Kobe'),opp=v.opponent.players.find(p=>p.id==='Kobe'),control=v.opponent.players.find(p=>!v.roster.some(q=>q.canonicalId===p.canonicalId));
   assert.equal(own.mirrorRole,trueSide===0?'real':'clone');assert.equal(opp.mirrorRole,trueSide===1?'real':'clone');
