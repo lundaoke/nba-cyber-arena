@@ -1,7 +1,11 @@
 /** Mode-only checkpoint decisions: deterministic event RNG independent of simulation.
  * All options map to existing legal GM directives; never mutate scores/ratings. */
 import {positionFit} from './positions.mjs';
+import {eligibleIndices} from './engine.mjs';
 const num=x=>Number.isFinite(x)?x:0;
+// A partial display/legacy stats array cannot establish a minimum-five
+// exception. With a full-sized stats roster use the exact referee helper.
+const decisionEligibleIndices=stats=>stats.length>=5?eligibleIndices(stats):stats.flatMap((p,i)=>!p.ejected&&num(p.pf)<6?[i]:[]);
 const pickName=p=>p?.cn??p?.name??p?.fullName??p?.n??'核心球员';
 const option=(label,directive,tradeoff)=>({label,directive,tradeoff});
 const keep=option('交由教练判断','trust','解除此前建议，由主教练根据场面自主调整');
@@ -17,10 +21,14 @@ export function recordedPossessionTurnover(record){
 const ctx=(game,teams,stage,quarter,clock)=>{
  const own=game.stats?.[0]??[],opp=game.stats?.[1]??[],energy=game.energy?.[0]??[],seconds=game.seconds?.[0]??[],roster=teams?.[0]??[];
  const active=(game.lastLineups?.[0]??[]).map(id=>roster.findIndex(p=>p.n===id)).filter(i=>i>=0);
- const available=own.map((p,i)=>({p,i,name:pickName(roster[i]),value:roster[i]?.valueScore??.5,energy:energy[i]??100,minutes:num(seconds[i])/60})).filter(x=>!x.p?.ejected&&num(x.p?.pf)<6);
+ // The last lineup records actual participation; next-lineup eligibility
+ // is a separate fact (including the engine's minimum-five exception).
+ const players=own.map((p,i)=>({p,i,name:pickName(roster[i]),value:roster[i]?.valueScore??.5,energy:energy[i]??100,minutes:num(seconds[i])/60}));
+ const eligible=new Set(decisionEligibleIndices(own));
+ const available=players.filter(x=>eligible.has(x.i));
  const best=[...available].sort((a,b)=>b.value-a.value||num(b.p.pts)-num(a.p.pts))[0];
  const leader=[...available].sort((a,b)=>num(b.p.pts)-num(a.p.pts))[0];
- const on=available.filter(x=>active.includes(x.i)), reserves=available.filter(x=>!active.includes(x.i));
+ const on=players.filter(x=>active.includes(x.i)&&!x.p?.ejected), reserves=available.filter(x=>!active.includes(x.i));
  const tired=[...on].sort((a,b)=>a.energy-b.energy)[0];
  const foul=on.find(x=>num(x.p.pf)>=(quarter<=2?3:4));
  const cold=[...on].filter(x=>num(x.p.fga)>=8&&num(x.p.fgm)/x.p.fga<.30).sort((a,b)=>num(b.p.fga)-num(a.p.fga))[0];
@@ -35,7 +43,7 @@ const ctx=(game,teams,stage,quarter,clock)=>{
 const CATALOG=[
  row('chase','追分时刻',c=>c.lead<=-8,c=>'目前落后 '+Math.abs(c.lead)+' 分，球队需要选择追分方式。',[option('打快一点','tempo','增加转换机会，也提高回防压力'),option('交给核心','star','强化巨星使用，其他人机会可能减少'),keep],3),
  row('protect','守住优势',c=>c.lead>=8,c=>'领先 '+c.lead+' 分，但对手还有时间反击。',[option('稳住节奏','control','控制风险，可能减慢进攻'),option('乘胜追击','tempo','增加进攻机会，体力消耗也可能增加'),option('趁机轮休','rest','保护体力，当前火力可能下降')],3),
- row('tired','体力告急',c=>c.tired&&c.tired.energy<=65,c=>c.tired.name+' 当前体力约 '+Math.round(c.tired.energy)+'%，可考虑下一次轮换休息。',[option('体力优先、放慢节奏','rest','优先健康适配替补；无合适人选时主要降低负荷'),option('优先当前即战力','win','继续争取眼前得分，疲劳风险仍在'),keep],3),
+ row('tired','体力告急',c=>c.tired&&c.tired.energy<=65,c=>c.tired.name+' 当前体力约 '+Math.round(c.tired.energy)+'%，'+(c.reserves.length?'可考虑下一次轮换休息。':'暂无合法替补，可考虑降低场上负荷。'),[option('体力优先、放慢节奏','rest','优先健康适配替补；无合适人选时主要降低负荷'),option('优先当前即战力','win','继续争取眼前得分，疲劳风险仍在'),keep],3),
  row('foul','犯规危机',c=>c.foul,c=>c.foul.name+' 已有 '+num(c.foul.p.pf)+' 次犯规，接下来需要控制风险。',[option('扩大轮换','rest','降低犯规偏多球员的犯满风险，可能损失战力'),option('强化防守安排','defensive','让教练调整防守人员和策略'),keep],3),
  row('cold','篮筐加盖',c=>c.cold,c=>c.cold.name+' 投篮 '+num(c.cold.p.fgm)+'/'+num(c.cold.p.fga)+'，本场命中率偏低。',[option('降低节奏稳住进攻','control','放缓节奏、减少冒险；不直接提升命中率'),option('多传球与无球跑位','teamwork','让队友参与创造机会，不保证手感恢复'),option('重新比较内外线','offensive','由教练比较内外线对位，若无明显优势可能不改变')],3),
  row('bench','板凳席的惊喜',c=>c.bench,c=>c.bench.name+' 已拿到 '+num(c.bench.p.pts)+' 分，替补火力值得关注。',[option('给替补更多时间','depth','扩大轮换，让替补延续贡献'),option('由核心主导进攻','star','把责任交还核心，替补的进攻机会可能减少'),keep],3),
@@ -71,15 +79,15 @@ function decisionEvidence(id,c){
   case 'tired': case 'freshlegs': case 'rotation': {
    subject=personal(c.tired);const slot=c.tired?c.active.indexOf(c.tired.i):-1;const hot=c.reserves.filter(x=>x.energy>=60&&(slot<0||Array.isArray(c.roster[x.i]?.pos)&&positionFit(c.roster[x.i],slot)>0)).sort((a,b)=>b.energy-a.energy);
    if(c.tired)facts.push(f('场上体力最低',c.tired.name+' '+Math.round(c.tired.energy)+'% · 已打 '+Math.round(c.tired.minutes)+' 分钟'));
-   if(c.active.length)facts.push(f(slot>=0?'同位置健康替补':'健康替补',hot.slice(0,3).map(x=>x.name+' '+Math.round(x.energy)+'%').join('、')||'无体力≥60%的适配替补'));
+   if(c.active.length)facts.push(f(slot>=0?'同位置健康替补':'健康替补',hot.slice(0,3).map(x=>x.name+' '+Math.round(x.energy)+'%').join('、')||(c.reserves.length?'无体力≥60%的适配替补':'暂无合法替补')));
    if(id==='rotation'&&c.bench)facts.push(f('替补得分',c.bench.name+' '+num(c.bench.p.pts)+' 分'));
-   note='体力优先仍需位置适配与合法出场资格。';break;}
+   note='体力优先仍需位置适配与合法出场资格。'+(c.active.length&&!c.reserves.length?'暂无合法替补，优先降低负荷，不承诺换人。':'');break;}
   case 'cold': {
    subject=personal(c.cold);
    if(c.cold){const p=c.cold.p;facts.push(f(c.cold.name+' 投篮',shotLine(p)),f('两分 / 三分',Math.max(0,num(p.fgm)-num(p.tpm))+'/'+Math.max(0,num(p.fga)-num(p.tpa))+' · '+num(p.tpm)+'/'+num(p.tpa)));}
    facts.push(f('双方投篮 命中/出手',fg(own)+' · '+fg(opp)));
    note='至少8次出手且命中率低于30%才触发；命中率不能区分手感与出手质量，不能直接推断必须换人。';break;}
-  case 'foul':subject=personal(c.foul);if(c.foul)facts.push(f('场上犯规风险',c.foul.name+' '+num(c.foul.p.pf)+' 犯 · 体力 '+Math.round(c.foul.energy)+'%'));note='换人可控制犯满风险；加强防守布置不等于少犯规。';break;
+  case 'foul':subject=personal(c.foul);if(c.foul)facts.push(f('场上犯规风险',c.foul.name+' '+num(c.foul.p.pf)+' 犯 · 体力 '+Math.round(c.foul.energy)+'%'));note=c.reserves.length?'换人可控制犯满风险；加强防守布置不等于少犯规。':'暂无合法替补，不能承诺换人；加强防守布置不等于少犯规。';break;
   case 'bench':subject=personal(c.bench);if(c.bench)facts.push(f('当前替补',c.bench.name+' '+num(c.bench.p.pts)+' 分 · '+shotLine(c.bench.p)+' · 体力 '+Math.round(c.bench.energy)+'%'));note='这是当前在替补席的球员累计贡献，不一定是原定替补。';break;
   case 'turnovers':case 'brain':case 'assist':{
    facts.push(f('失误 我/对',c.ownTo+' / '+c.oppTo),f('助攻 我/对',c.ownAst+' / '+c.oppAst));
@@ -126,9 +134,10 @@ export function decisionBrief(snapshot,checkpoint){
  const teams=[0,1].map(t=>{
   const stats=game.stats?.[t]??[],active=new Set(game.lastLineups?.[t]??[]);
   const avg=xs=>xs.length?Math.round(xs.reduce((a,b)=>a+b,0)/xs.length):null;
-  const valid=(p,i)=>!p.ejected&&(num(p.pf)<6||active.has(p.n));
-  const field=stats.map((p,i)=>({p,i})).filter(({p,i})=>valid(p,i)&&active.has(p.n));
-  const bench=stats.map((p,i)=>({p,i})).filter(({p,i})=>valid(p,i)&&!active.has(p.n));
+  const eligible=new Set(decisionEligibleIndices(stats));
+  const valid=(p,i)=>!p.ejected&&(eligible.has(i)||active.has(p.n));
+  const field=stats.map((p,i)=>({p,i})).filter(({p})=>!p.ejected&&active.has(p.n));
+  const bench=stats.map((p,i)=>({p,i})).filter(({p,i})=>eligible.has(i)&&!active.has(p.n));
   const energy=rows=>avg(rows.map(({i})=>game.energy?.[t]?.[i]).filter(Number.isFinite));
   return {poss:num(game.poss?.[t]),points:num(game.score?.[t]),fgm:score(stats,'fgm'),fga:score(stats,'fga'),tpm:score(stats,'tpm'),tpa:score(stats,'tpa'),ftm:score(stats,'ftm'),fta:score(stats,'fta'),
    reb:score(stats,'orb')+score(stats,'drb'),orb:score(stats,'orb'),ast:score(stats,'ast'),

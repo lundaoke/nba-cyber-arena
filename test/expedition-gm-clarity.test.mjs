@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {database,loadRosters} from '../src/data.mjs';
 import {playGame} from '../src/simulate.mjs';
-import {drawGMEvent,GM_EVENT_CATALOG,recordedPossessionTurnover} from '../src/expedition-gm-events.mjs';
+import {drawGMEvent,GM_EVENT_CATALOG,recordedPossessionTurnover,decisionBrief} from '../src/expedition-gm-events.mjs';
+import {eligibleIndices} from '../src/engine.mjs';
 import {createExpedition,expeditionAction,expeditionView} from '../src/expedition.mjs';
 const own=['Magic','Jordan','LeBron','Duncan','Shaq','Curry'].map(n=>database.players[n]);
 const cp={key:'q3-mid',quarter:3,clock:350,stage:'mid'};
@@ -10,10 +11,10 @@ function fixture(){
  const stats=own.map(p=>({n:p.n,fgm:5,fga:10,tpm:0,tpa:1,pts:10,ast:2,to:0,orb:1,drb:2,pf:0}));
  return {score:[60,60],stats:[stats,[]],energy:[[80,80,80,80,80,99],[]],seconds:[own.map(()=>600),[]],lastLineups:[own.slice(0,5).map(p=>p.n),[]],run:[0,0]};
 }
-function eventFor(game,id,checkpoint=cp){
+function eventFor(game,id,checkpoint=cp,roster=own){
  const used=GM_EVENT_CATALOG.map(x=>x.id).filter(x=>x!==id);
  // Force desired event if eligible, otherwise normal fallback pool.
- const e=drawGMEvent({seed:42,checkpoint,game,teams:[own,[]],used});
+ const e=drawGMEvent({seed:42,checkpoint,game,teams:[roster,[]],used});
  return e.id===id?e:null;
 }
 test('fatigue and cold target actual on-court player, missing compatible reserve and small sample not misdiagnosed',()=>{
@@ -128,4 +129,51 @@ for(const simulation of ['classic','spatial'])test('actual '+simulation+' comple
  const counts=[0,1].map(t=>result.history.filter(r=>r.team===t).reduce((sum,r)=>sum+recordedPossessionTurnover(r),0));
  const official=result.stats.map((team,t)=>team.reduce((sum,p)=>sum+p.to,0)+result.teamTurnovers[t]);
  assert.deepEqual(counts,official);
+});
+
+test('legal minimum-five on-court exception remains visible; disqualified reserves do not count',()=>{
+ const roster=[...own,database.players.Kareem,database.players.Hakeem],g=fixture();
+ for(const p of roster.slice(6)) {
+  g.stats[0].push({n:p.n,fgm:8,fga:10,pts:16,pf:6,disqOrder:1});
+  g.energy[0].push(90);g.seconds[0].push(120);
+ }
+ Object.assign(g.stats[0][4],{pf:6,disqOrder:4,fga:9,fgm:2,pts:4});
+ Object.assign(g.stats[0][5],{pf:6,disqOrder:3});
+ g.energy[0]=[84,83,82,81,25,90,90,90];
+ const before=structuredClone(g);
+ assert.deepEqual(eligibleIndices(g.stats[0]),[0,1,2,3,4]);
+ const tired=eventFor(g,'tired',cp,roster);
+ assert.equal(tired.evidence.subject.id,'Shaq');
+ assert.equal(tired.evidence.subject.energy,25);
+ assert.match(tired.description,/暂无合法替补/);
+ assert.match(tired.evidence.facts[1].value,/暂无合法替补/);
+ assert.equal(eventFor(g,'cold',cp,roster).evidence.subject.id,'Shaq');
+ assert.equal(eventFor(g,'foul',cp,roster).evidence.subject.id,'Shaq');
+ assert.equal(eventFor(g,'bench',cp,roster),null);
+ const brief=decisionBrief({s:g},cp);
+ assert.equal(brief.teams[0].energy,71);
+ assert.equal(brief.teams[0].benchEnergy,null);
+ assert.deepEqual(g,before);
+ // Control: sixth healthy legal player appears, then next actual lineup changes.
+ g.stats[0][6].pf=2;
+ assert.deepEqual(eligibleIndices(g.stats[0]),[0,1,2,3,6]);
+ assert.equal(eventFor(g,'tired',cp,roster).evidence.subject.id,'Shaq');
+ assert.match(eventFor(g,'tired',cp,roster).evidence.facts[1].value,/90%/);
+ g.lastLineups[0][4]=roster[6].n;
+ assert.equal(eventFor(g,'tired',cp,roster),null);
+ assert.equal(eventFor(g,'cold',cp,roster),null);
+ assert.equal(eventFor(g,'bench',cp,roster),null);
+ assert.equal(decisionBrief({s:g},cp).teams[0].benchEnergy,null);
+});
+test('ejected stale on-court player excluded even when six-foul replacement allowed',()=>{
+ const g=fixture();
+ g.stats[0][4].pf=6;g.stats[0][4].ejected=true;g.stats[0][4].disqOrder=3;
+ g.stats[0][4].fgm=1;g.stats[0][4].fga=10;g.energy[0][4]=5;
+ g.stats[0][5].pf=6;g.stats[0][5].disqOrder=1;
+ assert.deepEqual(eligibleIndices(g.stats[0]),[0,1,2,3,5]);
+ assert.equal(eventFor(g,'tired'),null);
+ assert.equal(eventFor(g,'cold'),null);
+ assert.equal(eventFor(g,'foul'),null);
+ assert.equal(eventFor(g,'bench').evidence.subject.id,'Curry');
+ assert.equal(decisionBrief({s:g},cp).teams[0].benchEnergy,99);
 });
