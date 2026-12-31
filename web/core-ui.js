@@ -21,3 +21,25 @@ export function readCorePicker(panel,automatic=false){
  if(!first||new Set(all).size!==all.length){const err=panel.querySelector('.core-error');err.hidden=false;err.textContent=first?'核心与辅助核心不能重复':'请选择主核心';throw Error(err.textContent);}
  return {primary,auxiliary};
 }
+
+// The manager chooses the five and macro coverage, not five individual
+// opponents. Optimize all 5! legal mappings, with deterministic tie order.
+export function automaticDefense(view,lineup,defense){
+ const own=lineup.map(n=>view.ownRoster.find(p=>p.n===n));
+ const ids=view.lineups?.[1-view.side]??[];
+ const opp=(ids.length===5?ids.map(n=>view.opponentRoster.find(p=>p.n===n)):view.opponentRoster.slice(0,5)).filter(Boolean);
+ if(own.length!==5||own.some(p=>!p)||opp.length!==5||new Set(lineup).size!==5)return {matchups:{}};
+ const fit=(a,b)=>{const r=b.r??[70,70,70,70],d=a.d??[70,70,70,70];
+  return (r[2]*d[0]+r[3]*d[1]+r[0]*d[2])/300+(a.pos?.some(k=>b.pos?.includes(k))?8:0);};
+ let max=-Infinity,best=[];
+ const walk=(selected,remaining,value)=>{
+  if(selected.length===5){if(value>max){max=value;best=selected;}return;}
+  for(const a of remaining)walk([...selected,a],remaining.filter(n=>n!==a),value+fit(a,opp[selected.length]));
+ };
+ walk([],own,0);
+ const matchups=Object.fromEntries(opp.map((p,i)=>[p.n,best[i].n]));
+ if(defense!=='double')return {matchups};
+ const pts=p=>view.opponentStats?.find(x=>x.n===p.n)?.pts??0;
+ const target=[...opp].sort((a,b)=>pts(b)-pts(a)||Math.max(...b.r)-Math.max(...a.r)||a.n.localeCompare(b.n))[0];
+ return {matchups,doubleTarget:target.n};
+}

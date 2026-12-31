@@ -11,7 +11,7 @@ import { beginLightPlay,endLightPlay,ENERGY_RATES, energyPercent, exert, liveEff
 import { spatialMode } from './spatial.mjs';
 import { scenarioRules } from './spatial-scenario.mjs';
 import { comparePlayerId,positionFit } from './positions.mjs';
-export const MODEL_VERSION='0.3.14';
+export const MODEL_VERSION='0.3.15';
 const profiles={
  Curry:{size:0.6,styles:{8:1.55,9:2.1}}, "Chris Paul":{size:0.5,styles:{4:1.4,2:1.3}}, West:{size:1.0,styles:{4:1.35}},
  Magic:{size:2.8,styles:{1:1.3,10:1.35}}, Oscar:{size:2.0,styles:{4:1.2,10:1.15}}, Payton:{size:1.1,styles:{1:1.1,4:1.2}},
@@ -78,7 +78,7 @@ function tick(s,sec,act){
    s.seconds[t][i]+=sec;
    if(simulation==='spatial')s.seconds[t][i]=Math.round(s.seconds[t][i]*10)/10;
    s.energy[t][i]=exert(current,minutes*ENERGY_RATES.courtPerMinute,players[t][i].stam);
-  }else s.energy[t][i]=recover(current,sec,recovery[t][i]);
+  }else s.energy[t][i]=recover(current,sec*(s.spatial?.world?.coreRecovery?.includes(t)&&players[t][i].pacingCore?3.5:1),recovery[t][i]);
  }
 }
 function ascore(s,t,i,p,act){s.score[t]+=p;s.stats[t][i].pts+=p;for(let a=0;a<2;a++)for(let j of act[a])s.stats[a][j].pm+=a===t?p:-p}
@@ -231,7 +231,7 @@ function chooseSet(s,act,t,hi,map,plans,forced,trans,reb,entry,form,trap){
  });
  const book=p.playerTactics?.[h.n]?.playbook;
  const fixed=actions.includes(p.playFocus);
- const called=validPlaybook(h,book);
+ const called=!p._tacticalForce&&validPlaybook(h,book);
  const runBreak=!entry&&trans;
  const scheme=d.defense==='double'&&!trap?'stay':d.defense;
  const call=entry?entry.call:!runBreak&&called?callPlay({book,attack:roster,defense:opp,

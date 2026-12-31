@@ -7,6 +7,7 @@ import {defenseLevel} from './defense-response.mjs';
 import {coachAbilities,coachAbilityCards,DIRECTIVE_FOCUS} from './coach-attributes.mjs';
 import {coachBondCatalog,bondRotationPreference,applyCoachBonds} from './coach-bonds.mjs';
 export {coachBondCatalog,coachBondsForRoster,coachBondReport} from './coach-bonds.mjs';
+import {coachSkillCatalog} from './tactical-skills.mjs';
 import { validatePlan } from './coach.mjs';
 import { canCallPlays, authorizedBook } from './playbook.mjs';
 const row=(id,name,en,tag,offense,focus,defense,pace,crash,rotation,fit,description,easter=false)=>Object.freeze({id,name,en,tag,offense,focus,defense,pace,crash,rotation,fit,description,easter});
@@ -38,7 +39,7 @@ export const COACH_POOL=Object.freeze([
  row('grandma','奥尼尔的奶奶','Shaq’s Grandma','彩蛋 · 把球给鲨鱼','post','post','drop',-1,'crash','short','big','选满14人后赠送奥尼尔，组成15人名单；己方鲨鱼增强10%（罚球+25个百分点），对方鲨鱼降低10%，末段固定真身',true)
 ]);
 // Accept old save / client IDs without exposing duplicate choices.
-export const journeyDirective=id=>id==='depth'?'rest':id==='offensive'?'adaptive':id;
+export const journeyDirective=id=>id==='depth'?'rest':id==='offensive'?'adaptive':id==='win'?'star':id;
 export const GM_DIRECTIVES=Object.freeze([
  {id:'trust',name:'教练自主判断',description:'解除当前经理建议，由教练根据场面调整打法'},
  {id:'rest',name:'轮休保体力',description:'多用体力充足的替补，放缓节奏并优先回防'},
@@ -47,7 +48,6 @@ export const GM_DIRECTIVES=Object.freeze([
  {id:'arc',name:'限制对方三分',description:'优先外线防守与适合换防的球员'},
  {id:'tempo',name:'加快节奏',description:'更多转换、主动抢机会'},
  {id:'control',name:'稳住节奏',description:'控制风险，重视持球和半场执行'},
- {id:'win',name:'全力争胜',description:'关键阶段优先当前场上最佳可用阵容'},
  {id:'star',name:'核心攻坚',description:'优先围绕场上核心组织进攻'},
  {id:'morale',name:'稳定球队士气',description:'更及时识别对方得分势头并使用合法暂停'},
  {id:'teamwork',name:'加强团队配合',description:'优先位置互补、传切及角色参与'},
@@ -63,7 +63,7 @@ export const OPENING_STRATEGIES=Object.freeze([
  {id:'manual',name:'手动调整',description:'指定五个首发位置，后续轮换由教练决定'}
 ]);
 const poolById=Object.fromEntries(COACH_POOL.map(x=>[x.id,x]));
-export function coachCard(id,focus=null){const c=poolById[id];if(!c)throw Error('未知历史教练');return {id:c.id,name:c.name,en:c.en,tag:c.tag,description:c.description,bonds:coachBondCatalog(c.id),abilities:coachAbilityCards(id,focus),focus,rotation:{short:'核心轮换',standard:'常规轮换',deep:'深度轮换',adaptive:'灵活轮换',equal:'均衡轮换'}[c.rotation],easter:c.easter,specialAbility:c.id==='walton'?{name:'全民皆兵',description:'每场随机最多3名身价≤2.0的己方角色球员本场属性+10%（上限100）；均衡出场时间并重用角色球员，关键时间不完全围绕巨星。'}:c.id==='grandma'?{name:'把球给鲨鱼',description:'新征途选完14人再赠送奥尼尔，15人名单，固定真身，己方奥尼尔+10%、罚球+25个百分点、对手奥尼尔−10%；重用奥尼尔。'}:null}}
+export function coachCard(id,focus=null){const c=poolById[id];if(!c)throw Error('未知历史教练');return {id:c.id,name:c.name,en:c.en,tag:c.tag,description:c.description,tacticalSkills:coachSkillCatalog(c.id),bonds:coachBondCatalog(c.id),abilities:coachAbilityCards(id,focus),focus,rotation:{short:'核心轮换',standard:'常规轮换',deep:'深度轮换',adaptive:'灵活轮换',equal:'均衡轮换'}[c.rotation],easter:c.easter,specialAbility:c.id==='walton'?{name:'平均主义·角色球员扶持',description:'每场随机最多3名身价≤2.0的己方角色球员本场属性+10%（上限100）；均衡出场时间并重用角色球员，关键时间不完全围绕巨星。'}:c.id==='grandma'?{name:'把球给鲨鱼',description:'新征途选完14人再赠送奥尼尔，15人名单，固定真身，己方奥尼尔+10%、罚球+25个百分点、对手奥尼尔−10%；重用奥尼尔。'}:null}}
 export const defaultCoachId='popovich';
 export function coachProfile(id){return poolById[id??defaultCoachId]??poolById[defaultCoachId]}
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;

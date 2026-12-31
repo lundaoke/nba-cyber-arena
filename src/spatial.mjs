@@ -2,6 +2,7 @@
  * All mutable state, including partly completed flights, is in s.spatial.
  * Never consult the renderer or a wall clock. Coordinates are metres.
  */
+import {coachEffects,prepareBalance,temporarySkillCard,playerAvailable,usePlayerSkill} from './tactical-skills.mjs';
 import {DT,LENGTH,WIDTH,MID,clamp,distance,rim,progress,nearest,arc,fly,measure,surrounded} from './spatial-geometry.mjs';
 import {movePlayers,initialPositions} from './spatial-motion.mjs';
 import {readCourt,passingWindow,screenOpening,catchWindow,pocketOpen,driveOutlet,
@@ -147,7 +148,7 @@ export function spatialMode(K){
  }
  function link(w,cards,key,t,i,j){
   w.synergyOpportunities??=[];
-  return synergyLedger(K.synergies,w).activate(key,t,cards[i],cards[j],cards.slice(t*5,t*5+5));
+  return synergyLedger(K.synergies,w).activate(key,t,cards[i]._skillBase??cards[i],cards[j]._skillBase??cards[j],cards.slice(t*5,t*5+5).map(p=>p._skillBase??p));
  }
  function validate(s){
   if(s.spatial?.v!==1||s.spatial.definition!==definition||JSON.stringify(s.rules)!==JSON.stringify(rules))
@@ -185,7 +186,7 @@ export function spatialMode(K){
  }
  const activeCards=new WeakMap();
  function cardsFor(w){
-  if(!activeCards.has(w))activeCards.set(w,w.act.flatMap((team,t)=>team.map(i=>rosters[t][i])));
+  if(!activeCards.has(w))activeCards.set(w,w.act.flatMap((team,t)=>team.map(i=>temporarySkillCard(rosters[t][i],w,t))));
   return activeCards.get(w);
  }
  function select(s,w,cards,second=false){
@@ -193,7 +194,21 @@ export function spatialMode(K){
   const d=w.plans[1-t];
   const selected=K.chooseSet(s,w.act,t,idx(w,h),w.map,w.plans,Math.min(s.clock,w.shotClock)<4,
     !second&&w.transition,second,null,w.forms,d.defense==='double'&&d.doubleTarget===cards[h].n);
-  w.partner=t*5+selected.ps;w.action=selected.action;w.call=selected.call??null;
+  // Only the actual ball-handler may independently make a counter-call.
+  // No override of a coach's explicitly activated attacking skill.
+  if(!second&&!w.brainUsed&&!w.coachAttack&&!w.transition&&playerAvailable(s,cards[h],'counter-read')){
+   const counters={drop:'pop',under:'pop',zone23:'offball',press:'handoff',double:'handoff',hedge:'roll'};
+   const counter=counters[d.defense],book=w.plans[t].playerTactics?.[cards[h].n]?.playbook;
+   if(counter&&counter!==selected.action&&book?.includes(counter)){
+    const skill=usePlayerSkill(s,cards[h],'counter-read');
+    if(skill){
+     const modified=w.plans.map((p,i)=>i===t?{...p,playFocus:counter,_tacticalForce:true}:p);
+     Object.assign(selected,K.chooseSet(s,w.act,t,idx(w,h),w.map,modified,false,false,false,null,w.forms,false));
+     w.brainUsed=true;w.brainNotice={p:cards[h].n,skill:skill.id,text:skill.name+' · '+calls[counter]};
+    }
+   }
+  }
+  w.partner=w.forcedPartner>=0&&w.forcedPartner!==h?w.forcedPartner:t*5+selected.ps;w.action=selected.action;w.call=selected.call??null;
   w.screener=w.action==='handoff'?h:w.action==='offball'?-1:w.partner;
   w.motion=null;w.screened=false;w.switched=false;w.helper=-1;delete w.rollTiming;
   w.passes=0;w.drove=false;w.reset=false;w.lastPass=null;w.paid=[{},{}];
@@ -204,6 +219,7 @@ export function spatialMode(K){
   emit(w,'call',{p,action:w.action,tactic:w.action,text:calls[w.action],
     calledPartner:w.action==='isolation'?null:w.players[w.partner].id,
     ...(w.call?{playCaller:p,playReason:w.call.reason,playCallerLevel:w.call.level}:{})});
+  if(w.brainNotice){emit(w,'playerSkill',w.brainNotice);delete w.brainNotice;}
  }
  function begin(s,plans,capture=true){
   const space=s.spatial;
@@ -251,14 +267,18 @@ export function spatialMode(K){
   }
   w.transition=!!prev&&breakP>0&&rand(s)<breakP+push;
   w.startTick=space.tick;
+  const tacticalEvents=coachEffects(s,w,cards);
+  prepareBalance(w,cards);
+  for(let i=0;i<cards.length;i++)cards[i]=temporarySkillCard(cards[i],w,group(i));
+  activeCards.set(w,cards);
   w.outlet=live&&s.prev==='drb'&&!K.halfCourt;
   w.outletAt=.5;
   w.crossed=progress(ps[h],dir)>=LENGTH/2;
   const margin=s.score[t]-s.score[1-t],late=s.q>=4&&s.clock<90;
-  w.patience=clamp(1-.2*(plans[t].pace??0)+(late?margin>0?.35:margin<0?-.34:0:0),.54,1.55);
-  // A new half-court offense needs time to bring up the trailers, signal
-  // the call and let players reach their spots. Breaks bypass this phase.
-  w.setupSeconds=K.halfCourt?3.2:4.8;
+  w.patience=clamp(1-.2*(w.plans[t].pace??0)+(late?margin>0?.35:margin<0?-.34:0:0),.54,1.55);
+  // Formation and play development overlap: wait only while participants
+  // are arriving, with a bounded fallback if traffic prevents formation.
+  w.setupSeconds=w.pattern==='rush'?1.0:K.halfCourt?3.1:4.8;
   beginLightPlay(s,rosters,plans,act);
   space.previous=null;s.lastMiss=null;s.lastLineups=lineup;s.poss[t]++;s.dead=false;
   hold(w,h);select(s,w,cards);
@@ -271,6 +291,7 @@ export function spatialMode(K){
    w.flight=arc(w.ball,endpoint,Math.max(.4,distance(w.ball,endpoint)/12),.8);
   }
   announce(w);
+  for(const e of tacticalEvents)emit(w,'coachSkill',e);
   const defense=s.coverage?.[1-t],off=t*5;
   if(defense){
    if(defense.wing&&defense.stage===w.defense)
@@ -334,12 +355,16 @@ export function spatialMode(K){
     if(id===undefined)throw Error('Missing eligible substitute');
     w.act[team][slot]=id;
     if(i===w.paintThreat)w.paintThreat=-1;
-    cards[i]=rosters[team][id];
+    cards[i]=temporarySkillCard(rosters[team][id],w,team);
     w.form[i]=w.forms[team][id];
     w.players[i]=player(cards[i],i,w.players[i],s.energy[team][id]);
     emit(w,'sub',{team,from:rosters[team][old].n,to:cards[i].n,text:'六犯离场，替补上场'});
     w.lineupChanged=true;
    }
+  }
+  if(w.skillBoosts?.includes('equalize')){
+   const originals=w.act.flatMap((a,t)=>a.map(i=>rosters[t][i]));prepareBalance(w,originals);
+   for(let i=0;i<cards.length;i++)cards[i]=temporarySkillCard(originals[i],w,group(i));
   }
   w.map=K.matchups(w.act,w.team,w.plans);
   s.lastLineups=[ids(w).slice(0,5),ids(w).slice(5)];
@@ -427,12 +452,15 @@ export function spatialMode(K){
   const catchLook=measure(w,d.to,cards,K.size);
   // Better timing can shorten the actual catch. A deflection, bad pass
   // or interception never becomes a catch just because the pair qualified.
-  const delay=Math.max(.025,gatherChance(cards[d.to],catchLook.k,w.form[d.to],d.window)-(d.timing??0));
+  const catchSkill=catchLook.k===2&&catchLook.gap>=1.4&&playerAvailable(s,cards[d.to],'catch-ready')?usePlayerSkill(s,cards[d.to],'catch-ready'):null;
+  if(catchSkill)emit(w,'playerSkill',{p:cards[d.to].n,skill:catchSkill.id,text:catchSkill.name});
+  const delay=Math.max(.025,gatherChance(cards[d.to],catchLook.k,w.form[d.to],d.window)-(d.timing??0)-(catchSkill?.id==='catch-ready'?.12:0));
   const ready=rand(s)>=delay;
   const reception=catchWindow(cards[d.to],catchLook,d.role,ready);
   const continuation=reception.continuation&&target.vx*w.dir>.5;
   Object.assign(w.lastPass,{ready,continuation});
   w.wait=continuation?clamp((catchLook.range-1.8)/4,.2,.7):reception.wait;
+  if(w.pattern==='quick-pass')w.wait=Math.min(w.wait,.5);
   if(!d.outlet&&onBlock(w,target))w.touch={i:d.to,from:'pass'};
   emit(w,'catch',{p:target.id,from:cards[d.from].n,receivedAs:d.role,rollCatch:d.role==='roll',reception:ready?'ready':'gather',
     ...(continuation?{continuation:true}:{}),
@@ -733,6 +761,20 @@ export function spatialMode(K){
     return pass(s,w,cards,exchange.i,exchange.path,'setup');
    }
   }
+  if(w.pattern==='shaq'&&w.phase==='read'&&w.forcedPartner>=0&&w.handler!==w.forcedPartner&&w.passes===0&&onBlock(w,w.players[w.forcedPartner])){
+   const path=passingWindow(w,cards,w.forcedPartner,K.size);
+   if(path.length>=1.4&&path.clearance>=.7&&path.risk<=.20)return pass(s,w,cards,w.forcedPartner,path);
+  }
+  if(w.phase==='read'&&!w.brainUsed&&w.phaseAge>=.2&&w.phaseAge<w.wait&&w.passes===0&&playerAvailable(s,cards[w.handler],'early-feed')){
+   const mate=w.players[w.partner];
+   if(mate&&w.partner!==w.handler){
+    const path=passingWindow(w,cards,w.partner,K.size);
+    if(path.length>=1.5&&path.length<10&&path.risk<=.10&&path.clearance>=1.1&&measure(w,w.partner,cards,K.size).gap>=1.8){
+     const skill=usePlayerSkill(s,cards[w.handler],'early-feed');
+     w.brainUsed=true;emit(w,'playerSkill',{p:cards[w.handler].n,skill:skill.id,text:skill.name});return pass(s,w,cards,w.partner,{...path,risk:Math.max(.01,path.risk*.75)},'early-feed');
+    }
+   }
+  }
   if(w.phase==='drive'){
    const kick=driveOutlet(w,cards,K.size);
    if(kick){
@@ -750,8 +792,8 @@ export function spatialMode(K){
     setPhase(w,w.transition?'read':'set');w.wait=.4;
     emit(w,'set',{p:p.id,text:w.transition?'转换推进':'进入前场'});
    }
-  }else if(w.phase==='set'&&w.phaseAge>=w.setupSeconds*w.patience&&
-    (w.phaseAge>=(w.setupSeconds+1.3)*w.patience||w.players.filter(a=>a.team===w.team&&distance(a,{x:a.tx,y:a.ty})<2).length>=4)){
+  }else if(w.phase==='set'&&((w.phaseAge>=.9&&w.motion?.entryStage===3&&w.players.filter(a=>a.team===w.team).every(a=>distance(a,{x:a.tx,y:a.ty})<.28))||
+    w.phaseAge>=w.setupSeconds*w.patience&&(w.phaseAge>=5.8*w.patience||w.players.filter(a=>a.team===w.team&&distance(a,{x:a.tx,y:a.ty})<1.1).length>=4))){
    setPhase(w,'initiate');
    emit(w,'initiate',{p:p.id,action:w.action,text:'启动'+calls[w.action]});
   }else if(w.phase==='initiate'&&(w.screened||w.phaseAge>=3*w.patience)){
@@ -795,11 +837,25 @@ export function spatialMode(K){
    const occupy=weakSide?link(w,cards,'slasher-space',w.team,w.handler,i):0;
    helping.pace=1+protect-occupy;
   }
+  if(activeClock&&s.tacticalSkills){
+   // A role action is a prerequisite, not a button. At most one movement
+   // burst per side per possession, for at most 1.2 actual game seconds.
+   w.roleSkillUsed??=[];w.playerBoost??={};
+   for(const [i,p] of w.players.entries()){
+    if(w.roleSkillUsed.includes(p.team)||distance(p,{x:p.tx,y:p.ty})<1.1||p.energy<30)continue;
+    const id=['close','rotate'].includes(p.action)&&p.team!==w.team?'closeout':
+      ['crash','pursue','boxOut'].includes(p.action)&&w.phase==='rebound'?'glass':
+      ['cut','roll','sprint'].includes(p.action)&&p.team===w.team?'cut-run':null;
+    if(!id||!playerAvailable(s,cards[i],id))continue;
+    const skill=usePlayerSkill(s,cards[i],id);
+    if(skill){w.roleSkillUsed.push(p.team);w.playerBoost[p.id]=w.tick+12;emit(w,'playerSkill',{team:p.team,p:p.id,skill:id,text:skill.name});}
+   }
+  }
   const charge=liveEffort(rosters,s.energy,w.paid,w.plans,s.defenseWork,s.pacing);
   for(const [i,p] of w.players.entries()){
    const team=p.team,id=idx(w,i);
-   if(activeClock&&matchLoad[p.action])charge(team,id,matchLoad[p.action]);
-   if(activeClock&&p.action==='advance'&&i===w.handler)charge(team,id,'advance');
+   if(activeClock&&matchLoad[p.action])charge(team,id,matchLoad[p.action],w.rallied?.includes(team)||w.playerBoost?.[p.id]>=w.tick?1.12:1);
+   if(activeClock&&p.action==='advance'&&i===w.handler)charge(team,id,'advance',w.rallied?.includes(team)||w.playerBoost?.[p.id]>=w.tick?1.12:1);
    p.energy=s.energy[team][id];
   }
   for(const e of moved){

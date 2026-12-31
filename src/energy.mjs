@@ -132,7 +132,7 @@ export function endLightPlay(s,teams,events){
   const quiet=row.active&&seconds>=3&&Math.abs(s.seconds[t][i]-row.seconds-seconds)<.01&&
    !events.some(e=>e.p===p.n||e.screener===p.n||e.helper===p.n||e.steal===p.n||e.block===p.n);
   if(quiet&&row.quiet){
-   const after=Math.min(70,recover(row.start,seconds*.25,recoveryOf(p)));
+   const after=Math.min(70,recover(row.start,seconds*.25*(s.spatial?.world?.coreRecovery?.includes(t)&&p.pacingCore?3.5:1),recoveryOf(p)));
    row.gained+=after-row.start;row.count++;
    s.energy[t][i]=after;
   }

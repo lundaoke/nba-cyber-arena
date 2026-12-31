@@ -1,3 +1,4 @@
+import {initializeTactics} from './tactical-skills.mjs';
 import { createEngine, MODEL_VERSION } from './engine.mjs';
 import { valuesByPlayer } from './energy.mjs';
 import { publicView, validatePlan, ruleCoach } from './coach.mjs';
@@ -18,7 +19,7 @@ export async function playGame(options){
 }
 /** Resume only from a server-owned snapshot. A playback boundary by itself never
  * calls a coach, takes a timeout, or consumes a random number. */
-export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCoach('balanced')],keepHistory=true,rules,initialEnergyByPlayer,simulation,onSpatialFrame,homeReview=null,responseLevels},
+export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCoach('balanced')],keepHistory=true,rules,initialEnergyByPlayer,simulation,onSpatialFrame,homeReview=null,responseLevels,tacticalCoach=null},
  snapshot=null,{interactive=false,changed=false,finishPeriod=false,onFrame,scenario=null,segmentLength=4}={}){
  if(teams.length!==2||teams.some(t=>t.length<5)||new Set(teams.flat().map(p=>p.n)).size!==teams.flat().length)throw Error('Invalid game rosters');
  if(!Number.isInteger(seed)||seed<1||seed>0xffffffff)throw Error('Seed must be uint32 nonzero');
@@ -32,6 +33,7 @@ export async function advanceGame({teams,seed,coaches=[ruleCoach('space'),ruleCo
  }
  let {plans,actions=[],quarters=[],steps=0,lastTimeout=[null,null],before=[0,0],midDone=false,pending='opening',periodEnd=null,homeReviewState=null}=snapshot??{};
  if(!snapshot&&scenario?.start)before=[...s.score];
+ if(mode==='spatial'&&tacticalCoach)initializeTactics(s,tacticalCoach.id,tacticalCoach.mode,teams);
  const levels=responseLevels??coaches.map(c=>c.responseLevel);
  if(!Array.isArray(levels)||levels.length!==2||levels.some(v=>v!=null&&!['easy','normal','hard'].includes(v)))
   throw Error('Unknown defensive response level');

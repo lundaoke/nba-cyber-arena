@@ -55,7 +55,7 @@ function timeline(track){
 // The final frame stays visible for a moment, including on a one-tick dead ball.
 export function durationMs(entry,spatial){
   const data=spatial&&timeline(entry.spatial);
-  if(data)return (data.last-data.first)*100+420;
+  if(data)return Math.max(80,(data.last-data.first)*100+80);
   return entry.lineup?1450:850;
 }
 export function sampleCourt(track,elapsed){
@@ -112,6 +112,8 @@ export function describeCourtEvent(e,name=id=>id){
   const line=(...parts)=>parts.filter(Boolean).join(' · ');
   const marker=e.def?'对位 '+name(e.def):'';
   switch(e.event){
+    case 'coachSkill':return line(e.team===0?'我方':'对方',e.text);
+    case 'playerSkill':return line(who,e.text);
     case 'adjustDefense':return line('防守调整',e.text,e.target&&'针对 '+name(e.target));
     case 'floorRead':return line('场上提醒','注意内线 '+who);
     case 'call':if(e.calledPartner)return line(who,e.text||label(plays,e.action),'配合目标 '+name(e.calledPartner));

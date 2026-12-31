@@ -58,11 +58,11 @@ test('GM decision lineup is one-shot, uses actual eligible players and survives 
 const resume=s=>JSON.parse(JSON.stringify(s));
 const proceed=s=>s.gmDecision?act(s,'gmEventChoice',{key:s.gmDecision.key,choice:'skip'}):act(s,'liveNext');
 const select=(s,strategy,lineup)=>act(s,'decisionLineup',{strategy,lineup});
-for(const mode of ['classic','spatial'])test(mode+' lineup changes preserve autonomous reviews at mid-quarter and period breaks',async t=>{
+for(const mode of ['classic','spatial'])test(mode+' lineup changes preserve autonomous reviews at period breaks without mid-quarter questions',async t=>{
  let s=await act(await draft(1,mode),'directive',{directive:'rest'});
  s=await act(s,'liveStart');
  const checkpoints=new Set();
- for(let i=0;i<60&&checkpoints.size<2;i++){
+ for(let i=0;i<60&&checkpoints.size<1;i++){
   const before=s;
   s=await proceed(before);
   if(!s.gmDecision)continue;
@@ -112,7 +112,7 @@ for(const mode of ['classic','spatial'])test(mode+' lineup changes preserve auto
    }
   });
  }
- assert.deepEqual([...checkpoints].sort(),['end','mid']);
+ assert.deepEqual([...checkpoints].sort(),['end']);
 });
 for(const mode of ['classic','spatial'])test(mode+' period break without events ignores stale 0.4.7 lineup reset flags',async()=>{
  const ready=await act(await draft(1,mode,'off'),'directive',{directive:'rest'});
