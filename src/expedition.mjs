@@ -13,7 +13,7 @@ import { npcCoach } from './npc.mjs';
 import { playerTraits,potentialSynergies,synergyCatalog } from './traits.mjs';
 import {scoutOpponent,reviewMatch} from './expedition-scout.mjs';
 import {recruitEvaluator,recommendRecruits} from './recruit-fit.mjs';
-import {initializeTactics,tacticalView,queueCoachSkill,setTacticalMode,playerSkillCatalog} from './tactical-skills.mjs';
+import {initializeTactics,tacticalView,queueCoachSkill,cancelCoachSkill,setTacticalMode,playerSkillCatalog} from './tactical-skills.mjs';
 import { canCallPlays, courtBrain } from './playbook.mjs';
 import { normalizeRules } from './officiating.mjs';
 import { database } from './data.mjs';
@@ -1172,11 +1172,12 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
  }else if(k==='skipHidden'){
   insist(s.phase==='ready'&&s.route[s.round].hidden,'只能跳过隐藏加赛');
   s.route.splice(s.round,1);s.opponent=null;if(s.round===s.route.length)s.phase=s.mainWon?'won':'lost';else ready(s);
-  }else if(k==='tacticalMode'||k==='coachSkill'){
+  }else if(k==='tacticalMode'||k==='coachSkill'||k==='cancelCoachSkill'){
    insist(s.phase==='live'&&s.live?.snapshot&&!s.live.result&&s.simulation==='spatial','当前不能下达临场技能');
    const g=s.live.snapshot.s;
    initializeTactics(g,s.coachId??defaultCoachId,s.directive==='trust'?'auto':'manual',s.live.match.teams);
    if(k==='tacticalMode'){setTacticalMode(g,action.mode);if(action.mode==='manual')s.gmDecisionAuto=false;}
+   else if(k==='cancelCoachSkill')cancelCoachSkill(g);
    else queueCoachSkill(g,action.id);
    s.revision++;return s;
   }else if(k==='gmCancelAuto'){

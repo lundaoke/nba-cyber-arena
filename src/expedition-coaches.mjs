@@ -176,7 +176,7 @@ function selectFive(view,coach,directive,openingStar,a,focus,opening=null){
  const [baseFatigue,baseMinutes,continuity]=coeff;
  const fatigue=baseFatigue+(a.rotation.effective-80)*.018+(directive==='rest'?.8:0);
  const minutes=baseMinutes+(a.rotation.effective-80)*.009+(directive==='rest'?.55:0);
- const late=view.quarter>=4&&view.clock<=360,urgency=directive==='win'||late&&Math.abs(view.score[0]-view.score[1])<=8;
+ const late=view.quarter>=4&&view.clock<=360,urgency=late&&Math.abs(view.score[0]-view.score[1])<=8;
  const current=new Set(view.lineups?.[view.side]??[]);
  const trend=new Map(eligible.map(p=>[p.n,recentForm(view,p.n)]));
  const score=(p,slot)=>{

@@ -42,6 +42,13 @@ try{
   await page.waitForFunction(()=>document.querySelector('[data-act=coachSkill][data-id=spread]')?.textContent.includes('已排队'));
   const queued=read();assert.equal(queued.live.snapshot.s.history.length,hist);assert.equal(queued.live.snapshot.s.tacticalSkills.teams[0].queue,'spread');
   assert.equal(await page.locator('[data-act=coachSkill][data-id=spread]').isDisabled(),true);
+  await page.locator('[data-act=cancelCoachSkill]').click();
+  await page.waitForFunction(()=>!document.querySelector('[data-act=coachSkill][data-id=spread]')?.disabled);
+  assert.equal(read().live.snapshot.s.tacticalSkills.teams[0].queue,null);
+  assert.equal(read().live.snapshot.s.history.length,hist);
+  await page.locator('[data-act=coachSkill][data-id=spread]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-act=coachSkill][data-id=spread]')?.textContent.includes('已排队'));
+
   await page.locator('[data-act=tacticalMode][data-mode=auto]').click();
   await page.waitForFunction(()=>document.querySelector('[data-act=tacticalMode][data-mode=auto]')?.getAttribute('aria-pressed')==='true');
   await page.locator('[data-act=tacticalMode][data-mode=manual]').click();

@@ -114,6 +114,11 @@ export function queueCoachSkill(s,id){
  if(a?.mode!=='manual'||!v?.skills.some(x=>x.id===id&&x.available))throw Error('技能不可释放：请切换手动并等待当前效果及冷却结束');
  a.teams[0].queue=id;
 }
+export function cancelCoachSkill(s){
+ const row=s?.tacticalSkills?.teams[0];
+ if(!row?.queue)throw Error('没有待释放技能');
+ row.queue=null;
+}
 export function setTacticalMode(s,mode){
  if(!s?.tacticalSkills||!['manual','auto'].includes(mode))throw Error('未知技能控制模式');
  s.tacticalSkills.mode=mode;

@@ -310,7 +310,7 @@ function coachChoices(){
   const used=state.coachRefreshUsed[i];
   const swap=button(used?'已更换':'换此教练','refreshCoach','data-id="'+esc(c.id)+'" aria-label="'+(used?'该位置已换为':'更换教练 ')+esc(c.name)+'" '+(used?'disabled':''));
   const cue=coachDecisionCue(c);
-  const evidence='<div class="coach-choice-evidence"><div class="coach-strengths">'+cue.strengths.map(a=>'<span>'+esc(a.name)+' <b>'+esc(a.grade)+'</b></span>').join('')+'</div>'+(cue.weak?'<small>相对弱项 · '+esc(cue.weak.name)+' '+esc(cue.weak.grade)+'</small>':'')+(cue.special?'<div class="coach-special"><b>'+esc(cue.special.name)+'</b><small>'+esc(cue.special.description)+'</small></div>':'')+'</div>';
+  const evidence='<div class="coach-choice-evidence"><div class="coach-strengths">'+cue.strengths.map(a=>'<span>'+esc(a.name)+' <b>'+esc(a.grade)+'</b></span>').join('')+'</div>'+(c.tacticalSkills?.length>4?'<small class="coach-signatures">特色技能 · '+esc(c.tacticalSkills.slice(4).map(x=>x.name).join(' / '))+'</small>':'')+(cue.weak?'<small>相对弱项 · '+esc(cue.weak.name)+' '+esc(cue.weak.grade)+'</small>':'')+(cue.special?'<div class="coach-special"><b>'+esc(cue.special.name)+'</b><small>'+esc(cue.special.description)+'</small></div>':'')+'</div>';
   return '<article class="pick coach-choice" tabindex="-1"><div class="coach-choice-title"><h3>'+esc(c.name)+'</h3><small>'+esc(c.tag)+' · '+esc(c.rotation)+'</small></div>'+evidence+
    '<div class="coach-choice-actions">'+button('签约','hireCoach','data-id="'+esc(c.id)+'" class="primary"')+swap+button('详情','coachOfferDetail','data-id="'+esc(c.id)+'" class="quiet"')+'</div></article>';
  });
@@ -388,7 +388,7 @@ function tacticalMarkup(){
  if(!t)return '';
  const skill=x=>'<button type="button" data-act="coachSkill" data-id="'+esc(x.id)+'" '+(t.mode!=='manual'||!x.available?'disabled':'')+'><b>'+esc(x.name)+'</b><small>'+esc(x.description)+' · '+esc(x.bonusLabel??('专项能力+'+x.bonus))+' · '+x.duration+' 球权 / 冷却 '+x.cooldown+' 球权</small><small>'+esc(t.pending===x.id?'已排队':t.active?.id===x.id?'生效中，剩 '+t.active.remaining+' 球权':x.blocked?x.blocked:x.remaining?'冷却 '+x.remaining+' 球权':x.available?'可释放':'等待现有技能结束')+'</small></button>';
  const groups=[['进攻','attack'],['防守','defense'],['激励','support']];
- return '<section class="directive-group"><h4>教练临场技能 · '+(t.mode==='auto'?'自动':'手动')+'</h4><div class="directive-tabs">'+button('手动释放','tacticalMode','data-mode="manual" aria-pressed="'+(t.mode==='manual')+'"')+button('教练自动','tacticalMode','data-mode="auto" aria-pressed="'+(t.mode==='auto')+'"')+'</div><small class="directive-note">下段首个适用球权生效，已生成的画面不重算。释放后持续指定球权，冷却不随播放倍速改变；球员技能自动触发。</small>'+groups.map(([label,kind])=>{const xs=t.skills.filter(x=>x.kind===kind);return xs.length?'<h4>'+label+'</h4><div class="directive-grid">'+xs.map(skill).join('')+'</div>':''}).join('')+'</section>';
+ return '<section class="directive-group"><h4>教练临场技能 · '+(t.mode==='auto'?'自动':'手动')+'</h4><div class="directive-tabs">'+button('手动释放','tacticalMode','data-mode="manual" aria-pressed="'+(t.mode==='manual')+'"')+button('教练自动','tacticalMode','data-mode="auto" aria-pressed="'+(t.mode==='auto')+'"')+'</div>'+(t.pending?button('取消待释放技能','cancelCoachSkill','class="quiet"'):'')+'<small class="directive-note">下段首个适用球权生效，已生成的画面不重算。释放后持续指定球权，冷却不随播放倍速改变；球员技能自动触发。</small>'+groups.map(([label,kind])=>{const xs=t.skills.filter(x=>x.kind===kind);return xs.length?'<h4>'+label+'</h4><div class="directive-grid">'+xs.map(skill).join('')+'</div>':''}).join('')+'</section>';
 }
 function directiveMenu(advanced=state.live?.tactical?'skills':false){
  const value=currentDirective();
@@ -923,7 +923,7 @@ function orderStatus(){
  if(!b)return;
  const d=state.gmDirectives.find(d=>d.id===b.directive);
  const cancel=document.querySelector('[data-act=gmCancelAuto]');if(cancel)cancel.disabled=state.live.finished;
- const trigger=$('exp-directive');trigger.disabled=state.live.finished;trigger.value=b.directive;trigger.textContent=(state.live.tactical?(state.live.tactical.mode==='auto'?'战术 · 自动':'战术 · 手动'):(b.directive===state.directive&&!b.reissue?'':'待执行 · ')+(d?.name??'信任主教练'))+' ▾';trigger.setAttribute('aria-label','教练指令：'+(d?.name??'信任主教练'));
+ const trigger=$('exp-directive');trigger.disabled=state.live.finished;trigger.value=b.directive;trigger.textContent=(b.directive!==state.directive||b.reissue?'待执行 · '+(d?.name??'教练指令'):state.live.tactical?(state.live.tactical.mode==='auto'?'战术 · 自动':'战术 · 手动'):(d?.name??'信任主教练'))+' ▾';trigger.setAttribute('aria-label','教练指令：'+(d?.name??'信任主教练'));
  $('order').textContent=state.live.finished?'最后一段 · 指令已截止':b.directive===state.directive&&!b.reissue?'已建议 · '+d.name:'待执行 · '+d.name+'（下一段开始）';
 }
 // Temporary short-video-style fast forward. Never alter the saved speed.
@@ -999,7 +999,7 @@ async function action(type,extra={},segment=false){
   state=await api('/api/expeditions/'+state.id+'/action',{type,revision:state.revision,...extra});
   if(state.matches.length>oldMatchCount)soundEffect(state.matches.at(-1).winner===0?'win':'loss');else if(type==='draft')soundEffect(wasStar?'legend':'pick');else if(['hireCoach','refreshCoach','refreshOne','refresh','postPick','postCard','conquestClaim','train'].includes(type))soundEffect('pick');
   if(!state.recruitOffer)deferred=false;
-  if(type==='coachSkill'||type==='tacticalMode'){if(playback)playback.revision=state.revision;if(!state.gmDecisionAuto)document.querySelector('[data-act=gmCancelAuto]')?.remove();dockMeasure();return;}
+  if(type==='coachSkill'||type==='tacticalMode'||type==='cancelCoachSkill'){if(playback)playback.revision=state.revision;if(!state.gmDecisionAuto)document.querySelector('[data-act=gmCancelAuto]')?.remove();dockMeasure();return;}
   if(type==='gmCancelAuto'){
    if(playback)playback.revision=state.revision;
    document.querySelector('[data-act=gmCancelAuto]')?.remove();
@@ -1099,10 +1099,10 @@ document.addEventListener('click',async e=>{
  }
  if(a==='directiveMenu')return directiveMenu(state.live?.tactical?'skills':directiveGroups.slice(1).some(g=>g.ids.includes(currentDirective())));
  if(a==='directiveCategory')return directiveMenu(d.advanced==='skills'?'skills':d.advanced==='1');
- if(a==='coachSkill'||a==='tacticalMode'){
+ if(a==='coachSkill'||a==='tacticalMode'||a==='cancelCoachSkill'){
   const b=playback;if(b)cancelAnimationFrame(b.raf);
   // Commit only the order/mode. Do not advance or replay the visible segment.
-  await action(a,a==='coachSkill'?{id:d.id}:{mode:d.mode},true);
+  await action(a,a==='coachSkill'?{id:d.id}:a==='tacticalMode'?{mode:d.mode}:{},true);
   if(b&&playback===b){b.last=null;orderStatus();rememberCursor();b.raf=requestAnimationFrame(tick);}
   if(dialog.open)directiveMenu();return;
  }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createEngine} from '../src/engine.mjs';
 import {mechanismRosters} from '../test-support/mechanism-rosters.mjs';
-import {coachSkillCatalog,playerSkillCatalog,initializeTactics,tacticalView,queueCoachSkill,setTacticalMode,coachEffects} from '../src/tactical-skills.mjs';
+import {coachSkillCatalog,playerSkillCatalog,initializeTactics,tacticalView,queueCoachSkill,cancelCoachSkill,setTacticalMode,coachEffects} from '../src/tactical-skills.mjs';
 import {COACH_POOL,GM_DIRECTIVES} from '../src/expedition-coaches.mjs';
 import {advanceGame} from '../src/simulate.mjs';
 import {createExpedition,expeditionAction,expeditionView} from '../src/expedition.mjs';
@@ -32,7 +32,7 @@ test('manual skill uses actual possessions, survives mode changes, does not muta
  w=world(0);coachEffects(s,w,cards);s.poss[0]++;
  assert.equal(tacticalView(s).active,null);assert.equal(tacticalView(s).skills.find(x=>x.id==='triangle').remaining,10);
  assert.throws(()=>queueCoachSkill(s,'triangle'));assert.throws(()=>queueCoachSkill(s,'elevator'));assert.deepEqual(plans,before);
- s.poss[0]+=10;queueCoachSkill(s,'triangle');assert.equal(tacticalView(s).pending,'triangle');
+ s.poss[0]+=10;queueCoachSkill(s,'triangle');assert.equal(tacticalView(s).pending,'triangle');cancelCoachSkill(s);assert.equal(tacticalView(s).pending,null);assert.ok(tacticalView(s).skills.find(x=>x.id==='triangle').available);
 });
 test('manual defensive skill affects the actual court, not the opponent offensive plan',()=>{
  const s=G.make(7);s.ball=1;initializeTactics(s,'nelson','manual');queueCoachSkill(s,'switch');
