@@ -895,3 +895,15 @@ dialog::backdrop{background:#070c0de0}
  .expedition #exp-run.compact-draft .draft-card .pick-buttons{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
  .expedition #exp-run.compact-draft .draft-card .pick-buttons button{font-size:11px;min-width:0;padding-inline:0;white-space:nowrap}
 }
+
+/* At the shortest portrait size, use compact spacing for the evidence and
+   next lineup before the decision cards. Preserve their text and controls. */
+@media (max-width:360px) and (max-height:720px){
+ .compact-live-page .making-decision .exp-top{margin-bottom:4px}
+ .compact-live-page .making-decision .gm-event{padding:6px;margin:3px 0}
+ .compact-live-page .gm-event .decision-chart{margin:3px 0 4px;padding:4px 6px}
+ .compact-live-page .gm-event .compare-row{margin:3px 0}
+ .compact-live-page .gm-event .lineup-overview{margin:4px 0;padding:4px}
+ .compact-live-page .gm-event .lineup-players{margin-top:4px;gap:3px}
+ .compact-live-page .gm-event .lineup-players>span{padding-block:3px;gap:1px}
+}
