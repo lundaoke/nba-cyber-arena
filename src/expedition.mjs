@@ -813,7 +813,7 @@ export function expeditionView(s){
   cards:clone(s.cards),restBoost:s.restBoost,shielded:s.shielded,realLock:s.realLock,mirrors:pairs,reward:[...s.reward],rewardKind:s.rewardKind,activeEvents:activeEvents(s),style:s.style,rules:s.rules,recruitOffer,
   top15:s.top15??[],starRound:starRound(s),draftedStar:s.draftedStar??null,draftPath:draftPath(s),coreSlot:s.coreSlot??s.template?.slot??null,singleRefreshes:singleRefreshes(s),
   template:s.template?publicCard(s.pool[s.template.id]):null,draftSlot:s.phase==='draft'?draftSlot(s):null,
-  simulation:normalizeSimulation(s.simulation),live:liveView(s.live,s.simulation,s.gmDecision),review:s.phase==='review'?reviewView(s):null,aiBoost,opponentBoostEnabled:s.opponentBoostEnabled===true,
+  simulation:normalizeSimulation(s.simulation),live:liveView(s.live,s.simulation,decisionOptionView(s)),review:s.phase==='review'?reviewView(s):null,aiBoost,opponentBoostEnabled:s.opponentBoostEnabled===true,
   postOffer:s.postOffer?.map(candidate)??null,canSummon:canSummon(s),scout,
   opponent:op?{...op,players:op.players.map((p,i)=>preview?{...publicCard(preview[i]),id:p.n}:publicCard(p))}:null,lastNotice:s.lastNotice,
   campaignMvp:campaignMvp(s.matches),matches:s.matches.map((m,i)=>({index:i,round:m.round,opponent:m.opponent,score:m.result.score,winner:m.result.winner,seed:m.result.seed,teamStats:m.teamStats,mvp:m.mvp,coachReport:m.coachReport,scoutingReview:m.scoutingReview??reviewMatch(m),events:m.events,eliminated:m.eliminated,eliminatedPlayers:m.eliminatedPlayers,seatLoss:m.seatLoss,departed:m.departed,aiBoost:m.aiBoost,hidden:m.hidden,...(m.gmDecisions?{gmDecisions:m.gmDecisions}:{}),...(m.storyReply?{storyReply:m.storyReply}:{}),...(m.warmup?{warmup:true}:{}),...(m.seriesGame?{seriesGame:m.seriesGame,seriesBestOf:m.seriesBestOf,seriesScore:m.seriesScore,seriesComplete:m.seriesComplete,seriesWinner:m.seriesWinner,heartLoss:m.heartLoss,trainingCard:m.trainingCard,heartRevived:!!m.heartRevived}:{}),...(m.challengeEvidence?{challengeEvidence:clone(m.challengeEvidence)}:{})}))};
@@ -838,18 +838,23 @@ function battleRoster(s){
  if(!s.guest)return p;
  p.splice(2,0,s.guest);return p;
 }
+// Shared pure coach-plan builder for both preview and actual legal decision.
+function journeyHomePlan(s,match,view,review,requested=s.directive,request=s.live?.pendingLineup){
+ const id=s.coachId??defaultCoachId,star=s.matches.length===0?match.teams[0].find(p=>p.n===s.draftedStar)?.n:null;
+ const directive=review?.effective??requested,cv=match.coreRoles?{...view,teamCores:match.coreRoles[0]}:view;
+ let plan=createExpeditionCoach(id,directive,star,undefined,request?{...request,force:true}:match.opening).preview(cv);
+ if(request)plan.reason+=' · 经理本次轮换：'+(OPENING_STRATEGIES.find(x=>x.id===request.strategy)?.name??'指定阵容');
+ if(match.coreRoles)plan=applyTeamCorePlan(plan,cv,{preferTactics:['trust','star','offensive'].includes(directive)});
+ const suffix=' · 专属羁绊：',at=plan.reason.indexOf(suffix);
+ if(review?.note)plan.reason=at<0?plan.reason+' · '+review.note:plan.reason.slice(0,at)+' · '+review.note+plan.reason.slice(at);
+ return plan;
+}
 function matchOptions(s,match){
  const star=s.matches.length===0?match.teams[0].find(p=>p.n===s.draftedStar)?.n:null;
  const id=s.coachId??defaultCoachId;
  const coach=match.adaptiveCoach?async(view,review)=>{
-  const directive=review?.effective??s.directive,cv=match.coreRoles?{...view,teamCores:match.coreRoles[0]}:view;
-  const request=s.live?.pendingLineup;
-  let plan=await createExpeditionCoach(id,directive,star,undefined,request?{...request,force:true}:match.opening)(cv);
-  if(request){delete s.live.pendingLineup;plan.reason+=' · 经理本次轮换：'+(OPENING_STRATEGIES.find(x=>x.id===request.strategy)?.name??'指定阵容');}
-  if(match.coreRoles)plan=applyTeamCorePlan(plan,cv,{preferTactics:['trust','star','offensive'].includes(directive)});
-  // Keep the existing bond suffix intact for report counting.
-  const suffix=' · 专属羁绊：',at=plan.reason.indexOf(suffix);
-  if(review?.note)plan.reason=at<0?plan.reason+' · '+review.note:plan.reason.slice(0,at)+' · '+review.note+plan.reason.slice(at);
+  const plan=journeyHomePlan(s,match,view,review);
+  if(s.live?.pendingLineup)delete s.live.pendingLineup;
   return plan;
  }:createExpeditionCoach(id,s.directive,star);
  const rival=npcCoach(s.difficulty,s.opponent.style);
@@ -904,6 +909,32 @@ function pendingDirective(live){
  const order=live.orders?.at(-1),game=live.snapshot.s;
  return order?.q===game.q&&order.clock===game.clock;
 }
+// Preview exactly the same coach builder at the next legal stopping point.
+ // Do not invoke the simulation, advance the clock or consume a queued lineup.
+function decisionOptionView(s){
+ const e=s.gmDecision,live=s.live,snapshot=live?.snapshot;
+ if(!e||!snapshot)return e;
+ const match=live.match,id=s.coachId??defaultCoachId;
+ const view=publicView(snapshot.s,match.teams,0,snapshot.pending??'gm-directive');
+ if(view.eligibleOwnNames.length<5)return e;
+ const preview=o=>{
+  const directive=o.directive??'trust';
+  const review=match.adaptiveCoach?createJourneyReview(id,directive).resolve(view,snapshot.s.poss,snapshot.homeReviewState,true):null;
+  const openingStar=s.matches.length===0?match.teams[0].find(p=>p.n===s.draftedStar)?.n:null;
+  const plan=match.adaptiveCoach?journeyHomePlan(s,match,view,review,directive):createExpeditionCoach(id,directive,openingStar).preview(view);
+  return {...o,preview:coachPlanView([plan],true)[0]};
+ };
+ const options=e.options.map(preview),current=coachPlanView([snapshot.plans?.[0]],true)[0];
+ // Plans may be identical for different preferences on this particular roster.
+ // Make that limitation explicit rather than representing an imaginary change.
+ const fingerprint=p=>JSON.stringify([p.lineup,p.handler,p.secondary,p.pace,p.emphasis,p.playFocus,p.defense,p.doubleTarget,p.crash,p.matchups,p.playerTactics,p.timeoutRun,p.timeoutDeficit,p.timeoutCooldown,p.lateFoul]);
+ const seen=new Map(),annotated=options.map(o=>{
+  const k=fingerprint(o.preview),same=seen.get(k);seen.set(k,same??o.label);
+  return {...o,...(same?{samePlanAs:same}:{})};
+ });
+ const prior=s.gmDecisionLog?.at(-1),previous=prior?{label:prior.label,scoreDelta:e.score.map((n,i)=>n-prior.score[i]),possDelta:prior.poss?snapshot.s.poss.map((n,i)=>n-prior.poss[i]):null,applied:prior.applied??null,current:prior.current??null}:null;
+ return {...e,options:annotated,currentPlan:current,previous,manualLineup:!!live.pendingLineup};
+}
 function decisionLineupView(s){
  const live=s.live;
  if(s.phase!=='live'||!live?.snapshot||!(s.gmDecision||live.intermission))return null;
@@ -933,7 +964,7 @@ function playerStatus(s){
   pts:p.pts,reb:p.orb+p.drb,orb:p.orb,drb:p.drb,ast:p.ast,stl:p.stl,blk:p.blk,to:p.to,fgm:p.fgm,fga:p.fga,tpm:p.tpm,tpa:p.tpa,ftm:p.ftm,fta:p.fta
  })));
 }
-function coachPlanView(plans){return (plans??[]).map(p=>p?Object.fromEntries(Object.entries({pace:p.pace,emphasis:p.emphasis,playFocus:p.playFocus??'auto',defense:p.defense,doubleTarget:p.doubleTarget,crash:p.crash,handler:p.handler,secondary:p.secondary,lineup:p.lineup,matchups:p.matchups,reason:p.reason}).filter(([,value])=>value!==undefined)):null);}
+function coachPlanView(plans,detailed=false){return (plans??[]).map(p=>p?Object.fromEntries(Object.entries({pace:p.pace,emphasis:p.emphasis,playFocus:p.playFocus??'auto',defense:p.defense,doubleTarget:p.doubleTarget,crash:p.crash,handler:p.handler,secondary:p.secondary,lineup:p.lineup,matchups:p.matchups,...(detailed?{playerTactics:p.playerTactics,timeoutRun:p.timeoutRun,timeoutDeficit:p.timeoutDeficit,timeoutCooldown:p.timeoutCooldown,lateFoul:p.lateFoul}:{}),reason:p.reason}).filter(([,value])=>value!==undefined)):null);}
 function pendingGMCheckpoint(s,snapshot){
  if(s.gmDecisionMode!=='interactive'||s.gmDecisionAuto)return null;
  const cp=decisionCheckpoint(snapshot);return cp&&!(s.gmDecisionLog??[]).some(e=>e.key===cp.key)?cp:null;
@@ -1121,10 +1152,16 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
   const e=s.gmDecision,option=e.options.find(x=>x.id===action.choice);insist(option||['skip','auto'].includes(action.choice),'无效事件选项');
   const chosen=option?.directive??(action.choice==='auto'||option&&option.directive===null?'trust':s.directive);
   if(option?.directive)insist(GM_DIRECTIVES.some(d=>d.id===chosen),'未支持的总经理方向');
-  s.gmDecisionLog??=[];s.gmDecisionLog.push({key:e.key,id:e.id,title:e.title,quarter:e.quarter,clock:e.clock,stage:e.stage,score:e.score,choice:option?.id??action.choice,label:option?.label??(action.choice==='auto'?'本场托管':'跳过'),directive:chosen});
+  const priorActions=s.live.snapshot.actions?.length??0,choiceView=decisionOptionView(s),preview=choiceView?.options.find(x=>x.id===option?.id)?.preview;
+  s.gmDecisionLog??=[];s.gmDecisionLog.push({key:e.key,id:e.id,title:e.title,quarter:e.quarter,clock:e.clock,stage:e.stage,score:e.score,choice:option?.id??action.choice,label:option?.label??(action.choice==='auto'?'本场托管':'跳过'),directive:chosen,poss:[...s.live.snapshot.s.poss],current:choiceView?.currentPlan??null,...(preview?{preview}:{})});
   if(action.choice==='auto')s.gmDecisionAuto=true;
   s.gmDecision=null;
-  return expeditionAction(s,{revision:s.revision,type:'liveNext',directive:chosen,reissueDirective:!!option||action.choice==='auto'},{runner});
+  const next=await expeditionAction(s,{revision:s.revision,type:'liveNext',directive:chosen,reissueDirective:!!option||action.choice==='auto'},{runner});
+  const log=next.gmDecisionLog?.find(x=>x.key===e.key)??next.matches.at(-1)?.gmDecisions?.find(x=>x.key===e.key);
+  const actions=next.live?.snapshot?.actions??next.live?.result?.decisions??next.matches.at(-1)?.result?.decisions??[];
+  const applied=actions[priorActions];
+  if(log&&applied?.plans?.[0])log.applied=coachPlanView(applied.plans,true)[0];
+  return next;
  }else if(['play','liveStart','liveNext'].includes(k)){
   insist(k==='liveNext'?s.phase==='live':s.phase==='ready','当前无法推进比赛');
   if(heartMode(s))insist(s.hearts>0&&!seriesStatus(s).complete,'当前对手已结束或生命耗尽');

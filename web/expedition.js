@@ -477,13 +477,68 @@ function decisionTactics(plans){
  const own=plans?.[0];if(!own)return '';
  return coachPlanMarkup(plans,state.live.names,'当前教练战术');
 }
+function planChanges(before,after,names={}){
+ if(!after)return [];
+ before??={};
+ const n=id=>names[id]??id??'未指定',fmt=(map,value)=>map[value]??value??'未指定';
+ const kind={balanced:'均衡',perimeter:'外线',post:'低位',rim:'冲筐'},speed={'-1':'慢',0:'常规',1:'快'},crash={balanced:'均衡',crash:'冲抢',retreat:'回防'};
+ const out=[],on=after.lineup??[],old=before.lineup??[];
+ const off=old.filter(x=>!on.includes(x)),added=on.filter(x=>!old.includes(x));
+ if(off.length||added.length)out.push('换人：'+(off.length?'下 '+off.map(n).join('、'):'')+(added.length?'；上 '+added.map(n).join('、'):''));
+ else if(on.some((x,i)=>old[i]!==x))out.push('调整场上位置：'+on.map(n).join('、'));
+ const change=(label,key,map)=>{if(after[key]!=null&&before[key]!==after[key])out.push(label+'：'+fmt(map,before[key])+' → '+fmt(map,after[key]))};
+ if(after.handler&&before.handler!==after.handler)out.push('主控：'+n(before.handler)+' → '+n(after.handler));
+ if(after.secondary&&before.secondary!==after.secondary)out.push('副控：'+n(before.secondary)+' → '+n(after.secondary));
+ change('进攻','emphasis',kind);change('战术','playFocus',tactics);change('防守','defense',defenses);change('节奏','pace',speed);change('篮板','crash',crash);
+ if(after.doubleTarget&&before.doubleTarget!==after.doubleTarget)out.push('包夹 '+n(after.doubleTarget));
+ const roles={balanced:'均衡',organize:'组织',spacer:'拉开空间',cutter:'空切',roller:'顺下',post:'低位'};
+ const usage={low:'减少球权',normal:'正常球权',high:'增加球权'};
+ for(const [id,z] of Object.entries(after.playerTactics??{})){
+  const prior=before.playerTactics?.[id]??{};
+  if(z.role!==prior.role||z.usage!==prior.usage)out.push(n(id)+'：'+fmt(roles,z.role)+' · '+fmt(usage,z.usage));
+  if(z.playbook&&JSON.stringify(z.playbook)!==JSON.stringify(prior.playbook))out.push(n(id)+' 战术本：'+z.playbook.map(k=>fmt(tactics,k)).join('、'));
+ }
+ for(const [id,z] of Object.entries(before.playerTactics??{}))if(on.includes(id)&&!after.playerTactics?.[id])out.push(n(id)+'：取消此前个别战术职责');
+ for(const [o,p] of Object.entries(after.matchups??{}))if(before.matchups?.[o]!==p)out.push(n(p)+' 防 '+n(o));
+ for(const o of Object.keys(before.matchups??{}))if(!after.matchups?.[o])out.push('取消对 '+n(o)+' 的指定对位');
+ if(after.timeoutRun!==undefined&&after.timeoutRun!==before.timeoutRun)out.push('暂停触发：对手连得 '+after.timeoutRun+' 分（仍受暂停条件约束）');
+ if(after.timeoutDeficit!==undefined&&after.timeoutDeficit!==before.timeoutDeficit)out.push('分差暂停阈值：'+after.timeoutDeficit+' 分');
+ if(after.timeoutCooldown!==undefined&&after.timeoutCooldown!==before.timeoutCooldown)out.push('暂停间隔：'+after.timeoutCooldown+' 秒');
+ if(after.lateFoul!==before.lateFoul&&after.lateFoul!==undefined)out.push('末段追分犯规：'+(after.lateFoul?'允许':'不主动采用'));
+ return out;
+}
+function chosenPlanMarkup(row,names={}){
+ if(!row?.applied)return '';
+ const p=row.applied,n=id=>names[id]??id??'自动';
+ const changes=planChanges(row.current,p,names);
+ return '<small class="gm-applied">实际采用：'+esc((tactics[p.playFocus]??p.playFocus??'自动')+' · '+(defenses[p.defense]??p.defense??'自动')+' · 主控 '+n(p.handler))+'</small>'+(row.current?changes.slice(0,4).map(t=>'<small>'+esc(t)+'</small>').join(''):'');
+}
 function gmEventMarkup(event){
  const head=event.stage==='end'?'第 '+event.quarter+' 节结束':'第 '+event.quarter+' 节 · '+elapsed(event.clock);
- return '<section class="gm-event"><div class="gm-decision-head"><h3>'+esc(event.title)+'</h3><small>'+esc(head)+'</small></div>'+(!state.live?.brief?'<strong class="gm-event-score">'+event.score.join(' : ')+'</strong>':'')+'<p class="decision-problem">'+esc(event.description)+'</p>'+decisionChart(state.live.brief,event,state.opponent?.name)+
- '<div class="gm-event-options">'+event.options.map(o=>'<article>'+button(o.label,'gmEventChoice','class="'+(o.directive==='trust'?'quiet':'primary')+'" data-key="'+esc(event.key)+'" data-choice="'+esc(o.id)+'"')+'<small>'+esc(o.tradeoff)+'</small></article>').join('')+'</div><div class="actions">'+button('延续当前指令','gmEventChoice','data-key="'+esc(event.key)+'" data-choice="skip"')+button('本场托管教练','gmEventChoice','data-key="'+esc(event.key)+'" data-choice="auto"')+'</div></section>';
+ const names=state.live?.names??{},e=event.evidence,prior=event.previous;
+ const evidence=e?'<div class="gm-evidence"><b>'+esc(e.kind)+'</b><div class="gm-facts">'+e.facts.map(f=>'<div><span>'+esc(f.label)+'</span><strong>'+esc(f.value)+'</strong></div>').join('')+'</div><small>'+esc(e.note)+'</small></div>':'<small>此存档没有结构化诊断，以下为策略建议。</small>';
+ const priorMarkup=prior?'<details class="gm-prior"><summary>上次决策 · '+esc(prior.label)+' · 此后比分 '+esc(prior.scoreDelta.join(':'))+'</summary>'+chosenPlanMarkup(prior,names)+(prior.possDelta?'<small>双方各 '+esc(prior.possDelta.join('/'))+' 球权；结果与多种因素有关。</small>':'')+'</details>':'';
+ return '<section class="gm-event"><div class="gm-decision-head"><h3>'+esc(event.title)+'</h3><small>'+esc(head)+'</small></div><strong class="gm-event-score">我方 '+event.score.join(' : ')+' 对方</strong><p class="decision-problem">'+esc(event.description)+'</p>'+evidence+priorMarkup+
+ '<div class="gm-event-heading"><b>怎么调整？</b><small>拟执行方案 · 非胜负保证。'+(event.manualLineup?' 已保留你的手动轮换。':'')+'</small>'+(state.decisionLineup?button('手动/预设调整本次阵容','lineupMenu','class="quiet gm-lineup-shortcut"'):'')+'</div>'+
+ '<div class="gm-event-options">'+event.options.map(o=>{
+  const changes=planChanges(event.currentPlan,o.preview,names),limit=2;
+  const priorities={rest:/^换人|^节奏|^篮板/,depth:/^换人|^调整场上/,win:/^换人|^调整场上/,star:/增加球权|^主控/,teamwork:/^战术|空切|拉开空间|战术本/,defensive:/^防守| 防 |包夹/,arc:/^防守| 防 |包夹/,offensive:/^进攻|^战术/,adaptive:/^进攻|^战术|^防守/,paint:/^进攻|^战术/,three:/^进攻|^战术/,control:/^节奏|^暂停/,tempo:/^节奏/,morale:/暂停/,rebound:/^篮板|^换人/};
+  const pr=priorities[o.directive];if(pr)changes.sort((a,b)=>Number(pr.test(b))-Number(pr.test(a)));
+  const summary=o.directive==='star'&&o.preview?Object.entries(o.preview.playerTactics??{}).filter(([,z])=>z.usage==='high').map(([id])=>names[id]??id).join('、'):'';
+  if(summary)changes.unshift('重点球权：'+summary);
+
+  const same=o.samePlanAs?'<small class="gm-no-change">与“'+esc(o.samePlanAs)+'”本次拟定策略一致，后续侧重不同。</small>':'';
+  const visible=changes.slice(0,limit).map(t=>{
+   if(!t.startsWith('换人：')||t.length<47)return t;
+   const old=event.currentPlan?.lineup??[],next=o.preview?.lineup??[],n=id=>names[id]??id,off=old.filter(x=>!next.includes(x)),added=next.filter(x=>!old.includes(x)),short=xs=>xs.slice(0,1).map(n).join('、')+(xs.length>1?' 等'+xs.length+'人':'');
+   return '换人：下 '+short(off)+'；上 '+short(added)+'（展开明细）';
+  });
+  const details=o.preview?'<details class="gm-preview"><summary>完整拟执行方案</summary><small>五人：'+esc((o.preview.lineup??[]).map(id=>names[id]??id).join('、'))+'</small>'+changes.map(t=>'<small>'+esc(t)+'</small>').join('')+'<small>自动防守识别和后续教练复查仍可能调整。</small></details>':'';
+  return '<article>'+button(o.label,'gmEventChoice','class="'+(o.directive==='trust'?'quiet':'primary')+'" data-key="'+esc(event.key)+'" data-choice="'+esc(o.id)+'"')+(changes.length?'<div class="gm-plan-diff">'+visible.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'<small class="gm-no-change">'+(o.preview?'本次拟定阵容与战术不变，仍可按选择方向继续观察。':'暂无可计算的方案预览。')+'</small>')+same+'<small class="gm-tradeoff">取舍：'+esc(o.tradeoff)+'</small>'+details+'</article>';
+ }).join('')+'</div><div class="actions">'+button('延续当前指令','gmEventChoice','data-key="'+esc(event.key)+'" data-choice="skip"')+button('本场托管教练','gmEventChoice','data-key="'+esc(event.key)+'" data-choice="auto"')+'</div>'+decisionChart(state.live.brief,event,state.opponent?.name)+'</section>';
 }
 function gmEventLog(rows){
- return rows?.length?'<details class="inline-help"><summary>总经理决策 · '+rows.length+' 次</summary>'+rows.map(e=>'<p>第 '+esc(e.quarter)+' 节 '+(e.stage==='end'?'节末':elapsed(e.clock))+' · '+esc(e.title)+' · '+esc(e.label)+'</p>').join('')+'</details>':'';
+ return rows?.length?'<details class="inline-help"><summary>总经理决策 · '+rows.length+' 次</summary>'+rows.map(e=>'<p>第 '+esc(e.quarter)+' 节 '+(e.stage==='end'?'节末':elapsed(e.clock))+' · '+esc(e.title)+' · '+esc(e.label)+'</p>'+chosenPlanMarkup(e,state.live?.names??Object.fromEntries((state.review?.teams??[]).flat().map(p=>[p.id,p.name])))).join('')+'</details>':'';
 }
 function summary(){
  const m=state.matches.at(-1);if(!m)return '';
@@ -551,7 +606,7 @@ function render(){
  if(p==='coach')html=coachChoices();
  else if(draft)html=rosterCharts(rosterChartData(state.roster))+(state.fullDraft&&state.draftRound>=5?'':compactDraftBudget(state.draftBudget))+choices(state.offer,'draft')+'<div class="actions">'+button(state.refreshes?'更换剩余 '+state.refreshes+' 人 · 每位限一次':'本轮已全部更换','refresh',state.refreshes?'':'disabled')+'</div>';
  else if(p==='ready')html=pregameEventMarkup(state)+(state.recruitOffer&&!deferred?rosterCharts(rosterChartData(state.roster)):'')+preparation();
- else if(decision)html=lineupSummary()+gmEventMarkup(decision)+decisionTactics(state.live.coachPlans);
+ else if(decision)html=gmEventMarkup(decision)+lineupSummary()+decisionTactics(state.live.coachPlans);
  else if(interval)html=lineupSummary()+intermission(interval);
  else if(match)html=liveBoard();
  else if(p==='review'){
@@ -698,9 +753,10 @@ function playbackControls(){
  directives()+button('快进完成本节','finish')+coachAutoControl()+'</div><small class="note" id="order"></small>';
 }
 function liveBoard(){
- if(usesTracking())return '<section class="live spatial-live"><div id="exp-tracking"></div><div class="spatial-plan" id="coach-current"><p class="muted">等待主教练赛前布置…</p></div></section>'+playbackControls();
+ const last=state.gmDecisionLog?.at(-1),feedback=last?.applied?'<details class="gm-feedback"><summary>上次决定 · '+esc(last.label)+'</summary>'+chosenPlanMarkup(last,state.live.names)+(last.preview?'<small>教练实际方案可能受自动防守调整影响。</small>':'')+'</details>':'';
+ if(usesTracking())return feedback+ '<section class="live spatial-live"><div id="exp-tracking"></div><div class="spatial-plan" id="coach-current"><p class="muted">等待主教练赛前布置…</p></div></section>'+playbackControls();
  const half='<rect x="16" y="124" width="136" height="112" fill="#b67b472b"/><circle cx="152" cy="180" r="42"/><path d="M16 124H152V236H16M16 30H85A166 166 0 0 1 85 330H16M43 157V203"/><circle cx="54" cy="180" r="8" stroke="#ffb35b" stroke-width="4"/>';
- return '<section class="live"><div class="scoreline"><strong class="team-name-scroll"><span>我的球队</span></strong><b id="score-a"></b><span id="game-clock"></span><b id="score-b"></b><strong class="team-name-scroll" title="'+esc(state.opponent.name)+'"><span>'+esc(state.opponent.name)+'</span></strong></div>'+
+ return feedback+'<section class="live"><div class="scoreline"><strong class="team-name-scroll"><span>我的球队</span></strong><b id="score-a"></b><span id="game-clock"></span><b id="score-b"></b><strong class="team-name-scroll" title="'+esc(state.opponent.name)+'"><span>'+esc(state.opponent.name)+'</span></strong></div>'+
  '<svg viewBox="0 0 680 360" id="floor" aria-label="五对五战术动画"><defs><pattern id="wood" width="104" height="24" patternUnits="userSpaceOnUse"><path d="M0 0H104V12H0ZM51 12V24" stroke="#ffde9d0d" fill="#ffffff03"/></pattern></defs>'+
  '<rect width="680" height="360" fill="url(#wood)"/><g fill="none" stroke="#ddc6a574" stroke-width="2"><rect x="16" y="15" width="648" height="330"/><path d="M340 15V345"/><circle cx="340" cy="180" r="44"/>'+half+'<g transform="translate(680 0) scale(-1 1)">'+half+'</g></g>'+
  Array.from({length:10},(_,i)=>'<g id="dot'+i+'"><title></title><circle r="16" fill="'+(i<5?'#ffbd69':'#79d5d4')+'" stroke="#131b1b" stroke-width="3"/><text y="6" text-anchor="middle">'+(i%5+1)+'</text></g>').join('')+
