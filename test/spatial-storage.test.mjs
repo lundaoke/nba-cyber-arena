@@ -84,7 +84,8 @@ test('historical duels save the full spatial replay once, omitting it from subse
   }
   const body={ids:['celtics-1986','bulls-1996'],seats};
   await api('/api/historical-sessions',{...body,simulation:'unknown'},400);
-  const run=await api('/api/historical-sessions',{...body,simulation:'spatial'},201);
+  const run=await api('/api/historical-sessions',{...body,simulation:'classic'},201);
+  assert.equal(run.config.simulation,'spatial');
   const path='/api/sessions/'+run.id;
   await api(path+'/start',{seed:41},202);
   const {matches:[match]}=await until(()=>api(path),'finished');
@@ -106,7 +107,8 @@ test('Android session adapter drops tracking from polls only after a successful 
   const api=createSessions({getPool:()=>database.players,catalogItem});
   const options={teamCount:2,rosterSize:5,seats};
   await assert.rejects(api('/api/sessions','POST',{...options,simulation:null}),/simulation/);
-  const s=await api('/api/sessions','POST',{...options,simulation:'spatial'});
+  const s=await api('/api/sessions','POST',{...options,simulation:'classic'});
+  assert.equal(s.config.simulation,'spatial');
   const path='/api/sessions/'+s.id;
   await until(()=>api(path),'ready');
   await api(path+'/start','POST',{seed:89});
@@ -129,7 +131,8 @@ test('Android session adapter drops tracking from polls only after a successful 
 
 test('expedition resumes a spatial checkpoint, exposes only the current segment and reopens the final recording',async t=>{
   const directory=temporary(t),open=()=>createExpeditionStore({directory});
-  let store=open(),run=store.create({seed:42,simulation:'spatial'});
+  let store=open(),run=store.create({seed:42,simulation:'classic'});
+  assert.equal(run.simulation,'spatial');
   const step=async(type,extra={})=>run=await store.action(run.id,{revision:run.revision,type,...extra});
   await step('hireCoach',{id:run.coachOffer.find(c=>c.id!=='grandma').id});
   for(let i=0;i<15;i++)await step('draft',{id:run.offer[0].id});

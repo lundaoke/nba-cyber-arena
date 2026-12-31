@@ -96,7 +96,7 @@ function trendSvg(trend){
 export function decisionChart(brief,event,opponent){
  if(!brief)return '';
  const score=event.score??[0,0],period=event.stage==='end'?'第 '+event.quarter+' 节结束':'第 '+event.quarter+' 节 '+Math.floor(event.clock/60)+':'+String(Math.floor(event.clock%60)).padStart(2,'0');
- return '<button type="button" data-act="decisionCharts" class="decision-chart" aria-label="展开比赛技术统计"><span class="decision-meta">'+esc(period)+'　·　'+(score[0]===score[1]?'持平':score[0]>score[1]?'领先 '+(score[0]-score[1])+' 分':'落后 '+(score[1]-score[0])+' 分')+'　›</span><span class="decision-score"><span>我方</span><b>'+score[0]+' <em>:</em> '+score[1]+'</b><span class="team-name-scroll" title="'+esc(opponent)+'"><span>'+esc(opponent||'对方')+'</span></span></span>'+(brief.recent?'<span class="recent-score">近 '+brief.recent.count+' 个球权 · '+brief.recent.score.join(' : ')+' 分</span>':'')+comparisonMetrics(brief,event.id).map(compareBar).join('')+'<span class="chart-hint">完整技术统计与比分走势 ›</span></button>';
+ return '<div class="decision-chart" role="group" aria-label="比赛技术统计摘要"><span class="decision-meta">'+esc(period)+'　·　'+(score[0]===score[1]?'持平':score[0]>score[1]?'领先 '+(score[0]-score[1])+' 分':'落后 '+(score[1]-score[0])+' 分')+'</span><span class="decision-score"><span>我方</span><b>'+score[0]+' <em>:</em> '+score[1]+'</b><span class="team-name-scroll" title="'+esc(opponent)+'"><span>'+esc(opponent||'对方')+'</span></span></span>'+(brief.recent?'<span class="recent-score">近 '+brief.recent.count+' 个球权 · '+brief.recent.score.join(' : ')+' 分</span>':'')+comparisonMetrics(brief,event.id).map(compareBar).join('')+'<span class="chart-hint">完整技术统计：顶部「双方状态」</span></div>';
 }
 export function decisionChartDetails(brief,event){
  if(!brief)return '';

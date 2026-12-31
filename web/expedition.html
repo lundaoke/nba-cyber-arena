@@ -32,9 +32,7 @@
   <select id="exp-challenge"><option value="none">自由征途 · 不设挑战</option></select>
   <details id="exp-challenge-info" hidden></details>
   <label>难度<select id="difficulty"><option value="easy">轻松</option><option value="normal" selected>标准</option><option value="hard">挑战</option></select></label>
-  <label for="exp-simulation">比赛引擎</label>
-  <select id="exp-simulation" aria-describedby="exp-simulation-help"><option value="spatial">空间 · 全场追踪</option><option value="classic">经典 · 回合模拟</option></select>
-  <small id="exp-simulation-help">空间模式记录十人跑位和球路，回放可查看战术目标。每场占用更多本机存储空间。</small>
+  <small id="exp-simulation-help">新征途统一使用空间全场追踪，可回看跑位、球路与战术目标。</small>
   <label for="exp-series-format">系列赛制</label>
   <select id="exp-series-format"><option value="auto">自动（普通 BO5 / Boss BO7）</option><option value="5">统一 BO5（五局三胜）</option><option value="7">统一 BO7（七局四胜）</option></select>
   
@@ -49,7 +47,7 @@
 </section>
 <section id="exp-run" hidden>
  <div class="exp-top"><div><div id="exp-sub" class="kicker"></div><h2 id="exp-title"></h2></div>
-  <div class="tools"><button id="exp-team" data-act="team">球队</button><button data-act="history" id="exp-records">战绩</button><button id="exp-home-btn">存档</button><button type="button" data-act="help" class="exp-run-help" aria-label="征途玩法帮助">?</button></div>
+  <div class="tools"><button id="exp-team" data-act="team">球队管理</button><button data-act="history" id="exp-records">战绩</button><button id="exp-home-btn">存档</button><button type="button" data-act="help" class="exp-run-help" aria-label="征途玩法帮助">?</button></div>
  </div>
  <div id="exp-route" class="track"></div>
  <section id="exp-heart-series" hidden></section>
@@ -59,7 +57,7 @@
  <section id="exp-decision"></section>
 </section>
 <div id="exp-action-dock" class="fixed-action-dock" role="toolbar" aria-label="当前操作" hidden></div>
-<template id="exp-help-template"><div class="help-content"><h4>开局</h4><p>选年代池、难度、教练和核心，再按位置逐轮三选一，亲自选满15人（教练赠送球员占1席）。前五轮为75大及同等级球星，TOP15核心统一占用8分，建队核心默认单核。赛前点“首发与倾向”可改选核心，并为五人设置组织到终结、协防到盯人的五档倾向。打法和参与点数分开设置。每人攻守各 0–10 点，共用个人上限，可以留点。少参与防守省体力，仍需基本对位。主核和辅助核心低于70%体力会自动减少参与，连续两个低强度回合开始缓慢恢复，最多恢复至70%。教练从15人中安排8–10人常规轮换，出现体力、犯规或位置缺口可启用预备球员。临场仍能手动调入预备球员。兼任球员自动补缺，每人只占一个位置。签约前，三个教练候选位各可更换一次。球员选秀每轮每个候选位也可换一次，整批更换只换本轮尚未换过的位置。候选卡直接列出可组成羁绊的队友。能力为游戏估计，等级从顶尖到一般，+ / − 表示档内边缘。</p><h4>三心与系列赛</h4><p>15组对手，前3组单场；之后普通BO5、Boss BO7，或统一5/7局。首组为热身赛，不扣心、不计挑战或连胜连败事件；之后输完整对手扣1心，不删人、不减席。每组内累计体力消耗，结束后恢复满。S复活卡恢复1心（最多3）；非最终对手输至0心且有卡会自动救援。最终Boss必须赢。</p><h4>奖励与夺将</h4><p>非终局结束后2名球员和1张技能卡三选一；第3、5、9、11组另赠一张卡。名单满员必须换人，教练绑定奖励不可替换。每赢一场（含热身及系列赛单场）累计1次赛后候选随机换人机会。可选夺将：第4组后赢整组系列，从对方合法球员综合评价前三随机1人，可签约或放弃。系列赛途中不换阵容。</p><h4>技能卡</h4><p>C/B/A/S权重10/6/3/1。休整恢复当场体力，招募、刷新、球探、传奇征召提供不同建队机会。B专项训练全队对应能力+3%，A全能+2%，每场最多1张，赛后失效。真身印记锁定当场真身，S复活卡恢复生命。S顶级搭档随机抽不同主位置TOP15；A故友重逢抽取核心真实昔日队友。确认签约才消耗，不可免费重抽。</p><h4>冠军队与镜像</h4><p>第2、6、10组冠军队；第4、8、15组Boss。前12组遇同名球员会调整对手，最后3组允许同名镜像，随机一个真身；分身戴墨镜、能力逐项±5%。随机事件只在前9场常规比赛出现，隐藏加赛另计。</p><h4>对抗与复盘</h4><p>可指定首发和临场换人，由教练执行战术与后续轮换。前三节节末和每节中段安全停点最多7次随机事件，可调整、延续或本场托管。托管后比赛控制区显示取消托管，恢复后续安全停点的临场决策，不回放已处理事件。每个新对手赛前有核心虚构剧情回应，不改变球员基础能力。实况为战术示意，阶段文字来自真实引擎回合记录；不代表真实球员坐标。顶部音效按钮可静音。羁绊需要实际同场动作或师徒战术，不永久加属性。赛前球探和赛后复盘可按需展开，统计、MVP、回放和名人堂保存在本机。</p><h4>其他设置</h4><p>默认对手无属性加成。可选连胜强化只在开局设置，每次合格常规胜利+1%，上限5%，失败归零。旧12关存档仍按原减席、淘汰和体力规则继续，不强制迁移。</p></div></template>
+<template id="exp-help-template"><div class="help-content"><h4>开局</h4><p>选年代池、难度、教练和核心，再按位置逐轮三选一，亲自选满15人（教练赠送球员占1席）。前五轮为75大及同等级球星，TOP15核心统一占用8分，建队核心默认单核。赛前进入“球队管理”，分别设置球队核心、首发轮换及球员职责。为五人设置组织到终结、协防到盯人的五档倾向。打法和参与点数分开设置。每人攻守各 0–10 点，共用个人上限，可以留点。少参与防守省体力，仍需基本对位。主核和辅助核心低于70%体力会自动减少参与，连续两个低强度回合开始缓慢恢复，最多恢复至70%。教练从15人中安排8–10人常规轮换，出现体力、犯规或位置缺口可启用预备球员。临场仍能手动调入预备球员。兼任球员自动补缺，每人只占一个位置。签约前，三个教练候选位各可更换一次。球员选秀每轮每个候选位也可换一次，整批更换只换本轮尚未换过的位置。候选卡直接列出可组成羁绊的队友。能力为游戏估计，等级从顶尖到一般，+ / − 表示档内边缘。</p><h4>三心与系列赛</h4><p>15组对手，前3组单场；之后普通BO5、Boss BO7，或统一5/7局。首组为热身赛，不扣心、不计挑战或连胜连败事件；之后输完整对手扣1心，不删人、不减席。每组内累计体力消耗，结束后恢复满。S复活卡恢复1心（最多3）；非最终对手输至0心且有卡会自动救援。最终Boss必须赢。</p><h4>奖励与夺将</h4><p>非终局结束后2名球员和1张技能卡三选一；第3、5、9、11组另赠一张卡。名单满员必须换人，教练绑定奖励不可替换。每赢一场（含热身及系列赛单场）累计1次赛后候选随机换人机会。可选夺将：第4组后赢整组系列，从对方合法球员综合评价前三随机1人，可签约或放弃。系列赛途中不换阵容。</p><h4>技能卡</h4><p>C/B/A/S权重10/6/3/1。休整恢复当场体力，招募、刷新、球探、传奇征召提供不同建队机会。B专项训练全队对应能力+3%，A全能+2%，每场最多1张，赛后失效。真身印记锁定当场真身，S复活卡恢复生命。S顶级搭档随机抽不同主位置TOP15；A故友重逢抽取核心真实昔日队友。确认签约才消耗，不可免费重抽。</p><h4>冠军队与镜像</h4><p>第2、6、10组冠军队；第4、8、15组Boss。前12组遇同名球员会调整对手，最后3组允许同名镜像，随机一个真身；分身戴墨镜、能力逐项±5%。随机事件只在前9场常规比赛出现，隐藏加赛另计。</p><h4>对抗与复盘</h4><p>可指定首发和临场换人，由教练执行战术与后续轮换。前三节节末和每节中段安全停点最多7次随机事件，可调整、延续或本场托管。托管后比赛控制区显示取消托管，恢复后续安全停点的临场决策，不回放已处理事件。每个新对手赛前有核心虚构剧情回应，不改变球员基础能力。实况为战术示意，阶段文字来自真实引擎回合记录；不代表真实球员坐标。顶部音效按钮可静音。羁绊需要实际同场动作或师徒战术，不永久加属性。赛前球探和赛后复盘可按需展开，统计、MVP、回放和名人堂保存在本机。</p><h4>其他设置</h4><p>默认对手无属性加成。可选连胜强化只在开局设置，每次合格常规胜利+1%，上限5%，失败归零。旧12关存档仍按原减席、淘汰和体力规则继续，不强制迁移。</p></div></template>
 <dialog id="exp-dialog" aria-labelledby="exp-dialog-title">
  <div class="dialog-head"><h3 id="exp-dialog-title"></h3><button data-act="close" aria-label="关闭">关闭</button></div>
  <div id="exp-detail"></div>

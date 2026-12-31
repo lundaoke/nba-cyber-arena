@@ -6,6 +6,12 @@ export function normalizeSimulation(value='classic'){
  if(value!=='classic'&&value!=='spatial')throw Error('Invalid simulation mode');
  return value;
 }
+// Product creation is spatial-only. Classic remains usable by the internal
+// analysis runner, but a stale client cannot create a new classic match.
+export function newPlayerSimulation(value){
+ normalizeSimulation(value===undefined?'spatial':value);
+ return 'spatial';
+}
 /** Public orchestration: independent agents receive identical checkpoint time, private team perspective. */
 export async function playGame(options){
  return (await advanceGame(options)).result;

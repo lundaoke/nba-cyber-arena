@@ -45,7 +45,7 @@ test('every round uses the pre-draft rules, including in local history',async t=
  const api=await serve(t,dir),rules={handCheck:true,defensiveContact:'strict',strictInitiation:true};
  const session=await api('/api/sessions',{...config,rounds:2,rules},201),path='/api/sessions/'+session.id;
  async function until(phase){
-  for(let i=0;i<200;i++){
+  for(let i=0;i<1200;i++){
    const s=await api(path);
    assert.ok(!s.error,s.error);
    if(s.phase===phase)return s;
@@ -64,7 +64,12 @@ test('every round uses the pre-draft rules, including in local history',async t=
   assert.deepEqual(saved.config.rules,rules);
   assert.deepEqual(saved.result.rules,rules);
   assert.match(historyRules(saved.result.rules),/允许 Hand-check.*严格.*严判进攻方主动造接触/);
-  assert.deepEqual(saved.result.history,match.result.history);
+  assert.equal(saved.result.simulation,'spatial');
+  assert.ok(saved.result.history.some(row=>row.spatial?.frames.length));
+  // Archives sanitize internal simulation fields; compare the complete public
+  // chronological identity, scores, lineups and all event identities.
+  const publicRows=history=>history.map(({team,q,start,clock,score,before,lineup,events,event})=>({team,q,start,clock,score,before,lineup,event,events:events?.map(({event,team,p,tick,text,reason,points,made})=>({event,team,p,tick,text,reason,points,made}))}));
+  assert.deepEqual(publicRows(saved.result.history),publicRows(match.result.history));
  }
 });
 
