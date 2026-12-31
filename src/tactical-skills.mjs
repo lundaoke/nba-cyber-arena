@@ -150,16 +150,28 @@ export function coachEffects(s,w,cards){
  const details=[],n=count(s),active=[0,1].map(t=>cards.slice(t*5,t*5+5).map((card,i)=>({card,energy:w.players[t*5+i].energy})));
  for(let t=0;t<2;t++){
   const side=current(s,t),auto=t===1||s.tacticalSkills.mode==='auto';
+  // The actual five can change between a manager's request and formation.
+  // A Shaq-only skill must not monopolize the shared skill slot while he rests
+  // or is disqualified. Unspent requests cost nothing; spent effects cool down
+  // from the last completed possession. No fake activation or ratings boost.
+  const hasShark=active[t].some(p=>isShaq(p.card));
+  if(!hasShark&&side.queue==='shaq'){
+   side.queue=null;
+   details.push({event:'coachSkillEnd',team:t,skill:'shaq',text:'奥尼尔离场 · 把球给鲨鱼取消（未消耗冷却）'});
+  }
+  if(!hasShark&&side.active?.id==='shaq'){
+   side.active=null;side.ready.shaq=n+byId.get('shaq').cooldown;side.next=n+4;
+   details.push({event:'coachSkillEnd',team:t,skill:'shaq',text:'奥尼尔离场 · 把球给鲨鱼提前结束（进入冷却）'});
+  }
   let starting=false;
   if(!side.active){
    const id=side.queue??(auto?autoChoice(s,t,w.team,w.transition,w.plans,active):null),x=byId.get(id);
-   if(x&&(x.id!=='shaq'||active[t].some(p=>isShaq(p.card)))&&eligible(x,t,w.team,w.transition)&&n>=Math.max(side.ready[id]??0,side.next)){
+   if(x&&(x.id!=='shaq'||hasShark)&&eligible(x,t,w.team,w.transition)&&n>=Math.max(side.ready[id]??0,side.next)){
     side.active={id,remaining:x.duration};side.queue=null;starting=true;
    }
   }
   if(!side.active)continue;
   const x=byId.get(side.active.id);
-  if(x.id==='shaq'&&!active[t].some(p=>isShaq(p.card)))continue;
   if(!eligible(x,t,w.team,w.transition))continue;
   const plan=w.plans[t];
   (w.skillBoosts??=[])[t]=x.id;

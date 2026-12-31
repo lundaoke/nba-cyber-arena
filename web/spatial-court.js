@@ -112,6 +112,7 @@ export function describeCourtEvent(e,name=id=>id){
   const line=(...parts)=>parts.filter(Boolean).join(' · ');
   const marker=e.def?'对位 '+name(e.def):'';
   switch(e.event){
+    case 'coachSkillEnd':
     case 'coachSkill':return line(e.team===0?'我方':'对方',e.text);
     case 'playerSkill':return line(who,e.text);
     case 'adjustDefense':return line('防守调整',e.text,e.target&&'针对 '+name(e.target));

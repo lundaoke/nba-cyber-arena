@@ -221,7 +221,7 @@ try{
    await page.locator('#exp-dialog').waitFor({state:'hidden'});assert.match(await page.locator('#exp-decision .core-overview').innerText(),/教练推荐/);
    // Ready-mode custom two-tier picker uses existing IDs, not a native dropdown.
    await page.locator('#exp-directive').click();
-   assert.equal(await page.locator('[data-act=chooseDirective]').count(),5);
+   assert.deepEqual(await page.locator('[data-act=chooseDirective]').evaluateAll(xs=>xs.map(x=>x.dataset.directive)),['trust','rest','control','tempo']);
    await page.locator('[data-act=directiveCategory][data-advanced="1"]').click();
    assert.equal(await page.locator('[data-act=chooseDirective]').count(),8);
    await page.locator('[data-act=chooseDirective][data-directive=paint]').click();
@@ -281,6 +281,7 @@ try{
     if(await review.isVisible())break;
     const finish=page.locator('[data-act=finish]'),next=page.locator('[data-act=nextPeriod]'),event=page.locator('.gm-event');
     if(await event.isVisible()){
+     assert.equal(await event.locator('.gm-event-options button').first().getAttribute('data-key'),'q'+(decisions+1)+'-end');
      const choices=await event.locator('.gm-event-options button').allTextContents();
      assert.ok([2,3].includes(choices.length));
      if(choices.length===2){
@@ -313,7 +314,7 @@ try{
     await page.waitForTimeout(350);
    }
    await page.locator('[data-act=reviewContinue]').waitFor();
-   assert.equal(decisions,7,'four mid-quarter and three intermission decisions');
+   assert.equal(decisions,3,'only three intermission decisions, no mid-quarter interruption');
    assert.match(await page.locator('[data-act=reviewContinue]').innerText(),/结束本轮/);
    assert.ok(await page.locator('[data-act=reviewContinue]').evaluate(e=>{const d=e.closest('#exp-action-dock');return d&&getComputedStyle(d).position==='fixed'&&e.getBoundingClientRect().bottom<=innerHeight+1}));
    assert.equal(await page.locator('.heart-icons').getAttribute('aria-label'),'3 / 3 颗心');

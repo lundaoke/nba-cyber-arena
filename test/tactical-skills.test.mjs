@@ -124,3 +124,57 @@ test('automatic defense maps five distinct current defenders and chooses current
  assert.equal(result.doubleTarget,teams[1][2].n);
  assert.equal(automaticDefense(view,plans[0].lineup,'stay').doubleTarget,undefined);
 });
+
+test('Shaq skill cannot lock coaching after real rotation or disqualification',()=>{
+ const roster=mechanismRosters();roster[0][4].n='Shaq';
+ const g=createEngine(roster,undefined,{simulation:'spatial',halfCourt:true});
+ const first=roster.map((t,i)=>({...plans[i],lineup:t.slice(0,5).map(p=>p.n),handler:t[0].n}));
+ const bench=structuredClone(first);bench[0].lineup[4]=roster[0][9].n;
+ for(const started of [false,true])for(const reason of ['rotation','six-foul','ejected'])for(const auto of [false,true]){
+  const s=g.make(42);initializeTactics(s,'grandma','manual',roster);
+  g.play(s,first);assert.ok(s.lastLineups[0].includes('Shaq'));
+  queueCoachSkill(s,'shaq');
+  if(started){
+   for(let j=0;j<8&&!tacticalView(s).active;j++)g.play(s,first);
+   assert.equal(tacticalView(s).active?.id,'shaq');
+   assert.equal(tacticalView(s).active.remaining,1);
+  }
+  // A genuine dead-ball substitution window; the engine selects the five.
+  assert.ok(g.timeout(s,s.ball,'test substitution'));
+  if(reason==='six-foul')s.stats[0][4].pf=6;
+  if(reason==='ejected')s.stats[0][4].ejected=true;
+  const requested=reason==='rotation'?bench:first;
+  if(auto)setTacticalMode(s,'auto');
+  const n=s.poss[0]+s.poss[1];
+  const w=g.begin(s,requested);
+  assert.ok(!w.lineup[0].includes('Shaq'));
+  assert.notEqual(w.skillBoosts?.[0],'shaq');
+  assert.equal(tacticalView(s).pending,null);
+  assert.notEqual(tacticalView(s).active?.id,'shaq');
+  assert.ok(w.events.some(e=>e.event==='coachSkillEnd'&&e.skill==='shaq'));
+  const side=s.tacticalSkills.teams[0];
+  if(started){assert.equal(side.ready.shaq,n+14);assert.equal(side.next,n+4);}
+  else assert.equal(side.ready.shaq,undefined);
+  while(s.spatial.world)g.step(s,requested);
+  const cooldown=tacticalView(s).skills.find(x=>x.id==='shaq').remaining;
+  if(started)assert.equal(cooldown,13);
+  if(!started&&!auto)assert.ok(tacticalView(s).skills.find(x=>x.id==='spread').available);
+  let other=0;
+  for(let i=0;i<24&&s.clock>0;i++){
+   const r=g.play(s,requested);
+   assert.ok(!r.events.some(e=>e.event==='coachSkill'&&e.skill==='shaq'&&e.team===0));
+   other+=r.events.filter(e=>e.team===0&&e.event==='coachSkill').length;
+  }
+  if(auto)assert.ok(other>0,'automatic coaching must recover '+reason+' '+started);
+  g.validate(s);
+ }
+ // Control: with Shaq on the actual floor, both eligible possessions apply.
+ const s=g.make(42);initializeTactics(s,'grandma','manual',roster);
+ g.play(s,first);queueCoachSkill(s,'shaq');
+ let used=0;
+ for(let j=0;j<12&&used<2;j++){
+  const r=g.play(s,first);used+=r.events.filter(e=>e.event==='coachSkill'&&e.skill==='shaq'&&e.team===0).length;
+  assert.ok(!r.events.some(e=>e.event==='coachSkillEnd'&&e.skill==='shaq'));
+ }
+ assert.equal(used,2);assert.equal(tacticalView(s).active,null);g.validate(s);
+});

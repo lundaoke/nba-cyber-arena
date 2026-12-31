@@ -292,7 +292,7 @@ export function spatialMode(K){
    w.flight=arc(w.ball,endpoint,Math.max(.4,distance(w.ball,endpoint)/12),.8);
   }
   announce(w);
-  for(const e of tacticalEvents)emit(w,'coachSkill',e);
+  for(const e of tacticalEvents)emit(w,e.event??'coachSkill',e);
   const defense=s.coverage?.[1-t],off=t*5;
   if(defense){
    if(defense.wing&&defense.stage===w.defense)
