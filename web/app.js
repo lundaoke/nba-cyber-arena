@@ -1,5 +1,5 @@
 import { gameMvpCard } from './mvp-ui.js';
-import {coreSummary,corePicker,readCorePicker} from './core-ui.js';
+import {coreSummary,corePicker,readCorePicker,automaticDefense} from './core-ui.js';
 import { mountReplay,hasTracking,isSpatial,describeCourtEvent } from './spatial-court.js';
 import {initSound,soundEffect} from './sound-ui.js';
 import { initHistoryUI, historyRules as ruleSummary } from './history-ui.js';
@@ -357,7 +357,7 @@ const defenseLabels={stay:'盯防',help:'协防',drop:'沉退',switch:'挡拆换
 const defenseHelp={
  switch:'遇到挡拆和手递手时换防。',
  switchAll:'遇到挡拆、手递手和无球掩护都换防，同一活球内沿用新对位。',
- double:'请指定一名对手。第二名防守人可能漏掉原对位球员。目标不在场时恢复盯防。',
+ double:'教练自动选择场上主要得分威胁；第二名防守人可能暂时放空原对位。',
  hedge:'先上前延误持球人，再回到原对位。掩护人可能趁机顺下或外弹。',
  under:'从掩护下方绕过，优先防突破，给持球人留下投篮空间。',
  zone23:'两人在前、三人在后，重点保护内线。高位和外线更容易出现空当，防守篮板也更难保护。',
@@ -517,9 +517,7 @@ function renderConquest(){
  $('transfers').innerHTML=s.transfers?.length?'<section class="panel"><h3>夺将结果</h3><div class="table-scroll">'+table(['胜方','败方','夺取','释放','补员'],s.transfers.map(t=>[s.config.seats[t.winner].name,s.config.seats[t.loser].name,t.skipped?'放弃':name(t.stolen),name(t.released),name(t.refill)]))+'</div><details><summary>当前阵容</summary>'+s.currentTeams.map((r,i)=>'<p><b>'+escape(s.config.seats[i].name)+'</b>：'+r.map(x=>playerLabel(x)).join(' ')+'</p>').join('')+'</details></section>':'';
 }
 function syncDefense(form){
- const defense=form.elements.defense.value,target=form.elements.doubleTarget;
- target.closest('label').hidden=target.disabled=defense!=='double';
- target.required=!target.disabled;
+ const defense=form.elements.defense.value;
  const help=form.querySelector('[data-defense-help]');
  help.textContent=defenseHelp[defense]??'';
  help.hidden=!help.textContent;
@@ -568,8 +566,8 @@ function renderCoach(){const s=session,ids=s.pending.map(x=>x.id).join(',');if(i
  $('coach-requests').innerHTML=s.pending.map(req=>{const v=req.view,p=formPlan(s,req);return '<section class="panel"><div class="panel-title"><h3>等待 '+escape(s.config.seats[req.team].name)+' 教练决策</h3><span class="tag">'+escape(v.reason)+' · Q'+v.quarter+' '+clock(v.clock)+'</span></div><form class="coach-form" data-request="'+req.id+'"><p class="muted">本场保留手动选择的教练战术、防守策略和球员个人安排。球场大脑按等级可选 2、3 或 4 套战术，清空后执行教练安排。</p><div class="coach-grid">'+positions.map((pos,i)=>choice('lineup',pos,v.ownRoster.filter((pl,j)=>v.eligibleOwnNames?v.eligibleOwnNames.includes(pl.n):v.ownStats[j].pf<6&&!v.ownStats[j].ejected).map(pl=>{const j=v.ownRoster.indexOf(pl);return [pl.n,name(pl.n)+' | 体能 '+Math.round(v.ownEnergy[j])+' | '+v.ownStats[j].pts+'分 '+v.ownStats[j].pf+'犯'];}),p.lineup[i])).join('')+'</div><div data-synergy-preview aria-live="polite"></div><div class="coach-grid">'+choice('pace','进攻节奏',[['-1','缓慢'],['0','正常'],['1','快速']],String(p.pace))+choice('emphasis','进攻重点',Object.entries(emphasisLabels),p.emphasis)+
  choice('playFocus','教练战术',Object.entries(playFocusLabels),p.playFocus??'auto')+
  choice('defense','防守策略',Object.entries(defenseLabels),p.defense)+
- choice('doubleTarget','包夹目标',[['','请选择对方球员'],...v.opponentRoster.map(x=>[x.n,name(x.n)])],p.doubleTarget??'')+choice('crash','篮板策略',[['balanced','均衡'],['crash','冲抢'],['retreat','退防']],p.crash)+choice('handler','主控球员',[['','自动'],...v.ownRoster.map(pl=>[pl.n,name(pl.n)])],p.handler??'')+choice('secondary','第二控球员',[['','自动'],...v.ownRoster.map(pl=>[pl.n,name(pl.n)])],p.secondary??'')+'<label>连失分暂停阈值<input name="timeoutRun" type="number" value="'+(p.timeoutRun??8)+'" min="0" max="30"></label><label>落后分数暂停阈值<input name="timeoutDeficit" type="number" value="'+(p.timeoutDeficit??12)+'" min="0" max="50"></label><label>暂停最短间隔（秒）<input name="timeoutCooldown" type="number" value="'+(p.timeoutCooldown??150)+'" min="0" max="720"></label></div><p class="muted">阵地战执行教练指定的打法。给球场大脑按等级勾选允许的战术后，他持球时可根据防守临场选择。清空即可取消授权。快攻另计。</p><p class="muted" data-defense-help aria-live="polite"></p>'+
- playbookControls(v,p)+'<details><summary>独立防守对位（可选）</summary><p class="muted">为对方球员指定五名场上球员中的防守人，可与进攻位置不同。自动分配未指定对位。</p><div class="coach-grid">'+v.opponentRoster.map(pl=>choice('matchup:'+pl.n,'防 '+name(pl.n),[['','自动'],...v.ownRoster.map(x=>[x.n,name(x.n)])],p.matchups?.[pl.n]??'')).join('')+'</div></details><details><summary>球员个人战术（可选）</summary><p class="muted">战术只影响本次场上五人；进攻目标是尝试寻找该防守人的错位机会，并非保证。</p>'+v.ownRoster.map(pl=>'<div class="coach-grid"><div><strong>'+escape(name(pl.n))+'</strong></div>'+choice('role:'+pl.n,'角色',[['balanced','均衡'],['organize','组织'],['spacer','拉开空间'],['cutter','空切'],['roller','顺下'],['post','低位']],p.playerTactics?.[pl.n]?.role??'balanced')+choice('usage:'+pl.n,'进攻使用率',[['low','低'],['normal','正常'],['high','高']],p.playerTactics?.[pl.n]?.usage??'normal')+choice('target:'+pl.n,'进攻错位目标',[['','自动'],...v.opponentRoster.map(x=>[x.n,name(x.n)])],p.playerTactics?.[pl.n]?.attackTarget??'')+'</div>').join('')+'</details><label class="check"><input type="checkbox" name="lateFoul" '+(p.lateFoul?'checked':'')+'> 比赛末段允许战术犯规</label><div class="inline"><button type="submit" class="primary">提交战术并继续</button><button type="button" data-auto="'+req.id+'" class="secondary">采用推荐战术</button></div></form></section>'}).join('');
+ choice('crash','篮板策略',[['balanced','均衡'],['crash','冲抢'],['retreat','退防']],p.crash)+choice('handler','主控球员',[['','自动'],...v.ownRoster.map(pl=>[pl.n,name(pl.n)])],p.handler??'')+choice('secondary','第二控球员',[['','自动'],...v.ownRoster.map(pl=>[pl.n,name(pl.n)])],p.secondary??'')+'<label>连失分暂停阈值<input name="timeoutRun" type="number" value="'+(p.timeoutRun??8)+'" min="0" max="30"></label><label>落后分数暂停阈值<input name="timeoutDeficit" type="number" value="'+(p.timeoutDeficit??12)+'" min="0" max="50"></label><label>暂停最短间隔（秒）<input name="timeoutCooldown" type="number" value="'+(p.timeoutCooldown??150)+'" min="0" max="720"></label></div><p class="muted">阵地战执行教练指定的打法。给球场大脑按等级勾选允许的战术后，他持球时可根据防守临场选择。清空即可取消授权。快攻另计。</p><p class="muted" data-defense-help aria-live="polite"></p>'+
+ playbookControls(v,p)+'<p class="muted">防守对位、包夹目标和错位识别由教练自动安排。</p><details><summary>球员个人战术（可选）</summary><p class="muted">战术只影响本次场上五人，具体对位由教练自动安排。</p>'+v.ownRoster.map(pl=>'<div class="coach-grid"><div><strong>'+escape(name(pl.n))+'</strong></div>'+choice('role:'+pl.n,'角色',[['balanced','均衡'],['organize','组织'],['spacer','拉开空间'],['cutter','空切'],['roller','顺下'],['post','低位']],p.playerTactics?.[pl.n]?.role??'balanced')+choice('usage:'+pl.n,'进攻使用率',[['low','低'],['normal','正常'],['high','高']],p.playerTactics?.[pl.n]?.usage??'normal')+'</div>').join('')+'</details><label class="check"><input type="checkbox" name="lateFoul" '+(p.lateFoul?'checked':'')+'> 比赛末段允许战术犯规</label><div class="inline"><button type="submit" class="primary">提交战术并继续</button><button type="button" data-auto="'+req.id+'" class="secondary">采用推荐战术</button></div></form></section>'}).join('');
  $('coach-requests').querySelectorAll('form').forEach(form=>{syncDefense(form);syncPlaybooks(form)});
 }
 function reset(destination='home'){reviewingRoster=false;manualSettings.clear();const old=session?.id;session=null;players=new Map((catalog?.players??[]).map(p=>[p.id??p.n,p]));auctionKey='';tradeKey='';lastScoutTeam=null;resetScoutFilters();$('recommend-list').hidden=false;$('toggle-recommend').setAttribute('aria-expanded','true');$('toggle-recommend').textContent='收起推荐';if($('scout-dialog').open)$('scout-dialog').close();if(old)void api('/api/sessions/'+old+'/cancel',{}).catch(()=>{});lastDraft='';lastMatches=-1;coachIds='';conquestId='';expansionId='';expansionSetup='';notice('');$('interview-answer').hidden=true;$('interview-answer').textContent='';$('interview-question').value='';show(destination==='lobby'?'lobby':'home')}
@@ -651,19 +649,18 @@ $('coach-requests').addEventListener('click',e=>{
  for(const el of clear.closest('[data-playbook]').querySelectorAll('input'))el.checked=false;
  syncPlaybooks(clear.form);
 });
-$('coach-requests').addEventListener('submit',e=>{e.preventDefault();const form=e.target,req=session.pending.find(x=>x.id===form.dataset.request);if(!req)return;action(async()=>{const f=new FormData(form),p={...req.defaultPlan,lineup:f.getAll('lineup'),pace:Number(f.get('pace')),emphasis:f.get('emphasis'),playFocus:f.get('playFocus'),defense:f.get('defense'),crash:f.get('crash'),handler:f.get('handler')||undefined,timeoutRun:Number(f.get('timeoutRun')),timeoutDeficit:Number(f.get('timeoutDeficit')),timeoutCooldown:Number(f.get('timeoutCooldown')),matchups:Object.fromEntries([...f.entries()].filter(([k,v])=>k.startsWith('matchup:')&&v).map(([k,v])=>[k.slice(8),v])),secondary:f.get('secondary')||undefined,lateFoul:f.has('lateFoul'),reason:'human coach'};
- if(p.defense==='double')p.doubleTarget=f.get('doubleTarget');
- else delete p.doubleTarget;
+$('coach-requests').addEventListener('submit',e=>{e.preventDefault();const form=e.target,req=session.pending.find(x=>x.id===form.dataset.request);if(!req)return;action(async()=>{const f=new FormData(form),p={...req.defaultPlan,lineup:f.getAll('lineup'),pace:Number(f.get('pace')),emphasis:f.get('emphasis'),playFocus:f.get('playFocus'),defense:f.get('defense'),crash:f.get('crash'),handler:f.get('handler')||undefined,timeoutRun:Number(f.get('timeoutRun')),timeoutDeficit:Number(f.get('timeoutDeficit')),timeoutCooldown:Number(f.get('timeoutCooldown')),matchups:{},secondary:f.get('secondary')||undefined,lateFoul:f.has('lateFoul'),reason:'human coach'};
+ Object.assign(p,automaticDefense(req.view,p.lineup,p.defense));
+ if(p.defense!=='double')delete p.doubleTarget;
  p.playerTactics=Object.fromEntries(p.lineup.map(id=>{
   const z={role:f.get('role:'+id)||'balanced',usage:f.get('usage:'+id)||'normal'};
-  const target=f.get('target:'+id),book=f.getAll('playbook:'+id);
-  if(target)z.attackTarget=target;
+  const book=f.getAll('playbook:'+id);
   if(book.length)z.playbook=book;
   return [id,z];
  }));
  const key=settingsKey(session,req);
  session=await api('/api/sessions/'+session.id+'/coach',{requestId:req.id,plan:p});
- manualSettings.set(key,{playFocus:p.playFocus,defense:p.defense,doubleTarget:p.doubleTarget,
+ manualSettings.set(key,{playFocus:p.playFocus,defense:p.defense,
    playerTactics:{...manualSettings.get(key)?.playerTactics,...p.playerTactics}});
  render()})});
 $('coach-requests').addEventListener('click',e=>{const id=e.target.closest('button[data-auto]')?.dataset.auto;if(id)action(async()=>{

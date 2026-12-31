@@ -41,15 +41,15 @@ test('event catalog is varied, legal, deterministic, uses actual safe game check
  assert.ok(GM_EVENT_CATALOG.length>=20);
  for(const row of GM_EVENT_CATALOG){assert.equal(row.options.length,3);assert.ok(row.options.every(o=>o.directive===null||GM_DIRECTIVES.some(d=>d.id===o.directive)));}
  const game={q:1,clock:355,dead:true,score:[26,36],stats:[[],[]],energy:[[],[]],seconds:[[],[]],run:[0,8]},snapshot={s:game,quarters:[]};
- assert.deepEqual(decisionCheckpoint(snapshot),{key:'q1-mid',quarter:1,clock:355,stage:'mid'});
+ assert.equal(decisionCheckpoint(snapshot),null);
  assert.equal(decisionCheckpoint({s:{...game,dead:false}}),null);assert.equal(decisionCheckpoint({s:{...game,q:5}}),null);
  assert.equal(decisionCheckpoint({s:{...game,clock:0}}),null);
- const args={seed:42,game,teams:[[],[]],checkpoint:decisionCheckpoint(snapshot),used:[]};
+ const args={seed:42,game,teams:[[],[]],checkpoint:{key:'q1-mid',quarter:1,clock:355,stage:'mid'},used:[]};
  const event=drawGMEvent(args);assert.deepEqual(event,drawGMEvent(args));
  assert.notEqual(drawGMEvent({...args,used:[event.id]}).id,event.id);
  const lottery=new Set(Array.from({length:100},(_,i)=>drawGMEvent({...args,seed:1000+i*7919}).id));assert.deepEqual([...lottery].sort(),['chase','insideout','pressure','rally','rhythm']);
 });
-test('actual fast-forward stops at seven GM decisions, choice affects legal subsequent plan and survives resume',async()=>{
+test('actual fast-forward stops at three quarter-end GM decisions, choice affects legal subsequent plan and survives resume',async()=>{
  let s=await draft({gmDecisionMode:'interactive'});
  await assert.rejects(act(s,'liveStart'),/剧情/);
  const chapter=expeditionView(s).story;
@@ -64,8 +64,8 @@ test('actual fast-forward stops at seven GM decisions, choice affects legal subs
    s=JSON.parse(JSON.stringify(s));s=await act(s,'gmEventChoice',{key:event.key,choice:event.options[0].id});
   }else s=await act(s,'liveNext',{fast:!s.live.intermission});
  }
- assert.equal(s.phase,'review');assert.deepEqual(keys,['q1-mid','q1-end','q2-mid','q2-end','q3-mid','q3-end','q4-mid']);
- assert.equal(s.matches[0].gmDecisions.length,7);assert.equal(new Set(s.matches[0].gmDecisions.map(e=>e.id)).size,7);
+ assert.equal(s.phase,'review');assert.deepEqual(keys,['q1-end','q2-end','q3-end']);
+ assert.equal(s.matches[0].gmDecisions.length,3);assert.equal(new Set(s.matches[0].gmDecisions.map(e=>e.id)).size,3);
  assert.equal(s.matches[0].storyReply.id,'respect');
  assert.ok(s.matches[0].coachReport.orders.some(o=>GM_DIRECTIVES.some(d=>d.id===o.directive)));
 });
@@ -93,7 +93,7 @@ test('S other-position TOP15 and A real teammate are random legal candidates, ca
   let a=await act(s,'legendRecruitOpen',{card:'oldAlly'});assert.ok(formerTeammates(a.pool.Jordan,a.pool).includes(a.recruitOffer[0]));assert.equal(a.cards.oldAlly,1);
  }
 });
-test('spatial journey preserves checkpoints, tracking replay and seven GM decisions across resume',async()=>{
+test('spatial journey preserves checkpoints, tracking replay and three quarter-end GM decisions across resume',async()=>{
  let s=await draft({simulation:'spatial',gmDecisionMode:'interactive'});
  s=await act(s,'storyReply',{key:expeditionView(s).story.key,choice:'skip'});
  s=await act(s,'liveStart');
@@ -112,10 +112,10 @@ test('spatial journey preserves checkpoints, tracking replay and seven GM decisi
   }else s=await act(s,'liveNext',{fast:!s.live.intermission});
  }
  assert.equal(s.phase,'review');
- assert.deepEqual(keys,['q1-mid','q1-end','q2-mid','q2-end','q3-mid','q3-end','q4-mid']);
+ assert.deepEqual(keys,['q1-end','q2-end','q3-end']);
  assert.equal(s.matches[0].result.simulation,'spatial');
  assert.ok(s.matches[0].result.history.some(r=>r.spatial));
- assert.equal(s.matches[0].gmDecisions.length,7);
+ assert.equal(s.matches[0].gmDecisions.length,3);
 });
 
 test('quarter-end story uses the preserved run, without changing the advanced game state',()=>{
@@ -149,7 +149,7 @@ test('each GM event offers distinct tactical intents; rest and depth never compe
   assert.equal(new Set(options.map(o=>o.label)).size,3,id);
  }
  const catalog=Object.fromEntries(GM_EVENT_CATALOG.map(e=>[e.id,e.options.map(o=>o.directive)]));
- assert.deepEqual(catalog.tired,['rest','win','trust']);
+ assert.deepEqual(catalog.tired,['rest','star','trust']);
  assert.deepEqual(catalog.bench,['rest','star','trust']);
  assert.equal(catalog.freshlegs,undefined);
  // The assist and mamba stories would offer the same three tactics.
@@ -165,7 +165,7 @@ for(const [simulation,atIntermission] of [['classic',false],['spatial',false],['
   s=await act(s,'liveStart',{storyKey:expeditionView(s).story.key,storyChoice:'skip'});
   await assert.rejects(act(s,'gmCancelAuto'),/没有可取消/);
   for(let i=0;!s.gmDecision&&i<60;i++)s=await act(s,'liveNext',{fast:!s.live.intermission});
-  assert.equal(s.gmDecision.key,'q1-mid');
+  assert.equal(s.gmDecision.key,'q1-end');
   s=await act(s,'gmEventChoice',{key:s.gmDecision.key,choice:'auto'});
   assert.equal(expeditionView(s).gmDecisionAuto,true);
   if(atIntermission){
@@ -175,19 +175,20 @@ for(const [simulation,atIntermission] of [['classic',false],['spatial',false],['
   s=JSON.parse(JSON.stringify(s));const before=structuredClone(s);
   const next=await act(s,'gmCancelAuto');
   assert.equal(expeditionView(next).gmDecisionAuto,false);
+  if(before.live.snapshot.s.tacticalSkills){assert.equal(next.live.snapshot.s.tacticalSkills.mode,'manual');before.live.snapshot.s.tacticalSkills.mode='manual';}
   assert.deepEqual(next.live,before.live);assert.deepEqual(next.gmDecisionLog,before.gmDecisionLog);
   assert.deepEqual(next.cards,before.cards);assert.equal(next.directive,before.directive);
-  assert.equal(next.revision,before.revision+1);assert.deepEqual(s,before);
+  assert.equal(next.revision,before.revision+1);if(before.live.snapshot.s.tacticalSkills)before.live.snapshot.s.tacticalSkills.mode='auto';assert.deepEqual(s,before);
   await assert.rejects(act(next,'gmCancelAuto'),/没有可取消/);
   await assert.rejects(expeditionAction(next,{type:'gmCancelAuto',revision:s.revision}),/刷新/);
   s=JSON.parse(JSON.stringify(next));
   for(let i=0;!s.gmDecision&&i<60;i++)s=await act(s,'liveNext',{fast:!s.live.intermission});
-  assert.equal(s.gmDecision.key,'q1-end');assert.equal(s.gmDecisionLog.length,1);
+  assert.equal(s.gmDecision.key,'q2-end');assert.equal(s.gmDecisionLog.length,1);
   s=await act(s,'gmEventChoice',{key:s.gmDecision.key,choice:'auto'});
   assert.equal(s.gmDecisionAuto,true);
   s=await act(s,'gmCancelAuto');assert.equal(s.gmDecisionAuto,false);
   for(let i=0;s.phase==='live'&&!s.gmDecision&&i<60;i++)s=await act(s,'liveNext',{fast:!s.live.intermission});
-  assert.equal(s.gmDecision.key,'q2-mid');
-  assert.deepEqual(s.gmDecisionLog.map(e=>e.key),['q1-mid','q1-end']);
+  assert.equal(s.gmDecision.key,'q3-end');
+  assert.deepEqual(s.gmDecisionLog.map(e=>e.key),['q1-end','q2-end']);
  });
 }

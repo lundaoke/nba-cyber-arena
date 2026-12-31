@@ -13,6 +13,7 @@ import { npcCoach } from './npc.mjs';
 import { playerTraits,potentialSynergies,synergyCatalog } from './traits.mjs';
 import {scoutOpponent,reviewMatch} from './expedition-scout.mjs';
 import {recruitEvaluator,recommendRecruits} from './recruit-fit.mjs';
+import {initializeTactics,tacticalView,queueCoachSkill,cancelCoachSkill,setTacticalMode,playerSkillCatalog} from './tactical-skills.mjs';
 import { canCallPlays, courtBrain } from './playbook.mjs';
 import { normalizeRules } from './officiating.mjs';
 import { database } from './data.mjs';
@@ -83,7 +84,7 @@ function year(p){return p.yearEnd||seatYear(p.season)}
 function publicCard(p){
  p={...projectedShooter(p),pos:positionOrder(p)};
  const skills=p.r&&p.d?{rim:p.r[0],mid:p.r[1],three:p.r[2],post:p.r[3],pass:p.pass,reb:p.reb,perimeter:p.d[0],rimDefense:p.d[2]}:null;
- return {id:p.n,canonicalId:identity(p),name:p.cn||p.fullName||p.n,fullName:p.fullName||p.n,season:p.season,positions:p.pos,role:p.profile?.role||p.role||'',ageAtEvent:p.ageAtEvent??null,valueScore:p.valueScore??.5,skills,handle:p.handle,playmaker:canCallPlays(p),courtBrain:courtBrain(p),traits:playerTraits(p),ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,profile:p.profile?{...p.profile}:null,nickname:p.nickname?{...p.nickname}:null,nba75:p.nba75===true,awardHonors:(p.awardHonors??[]).map(h=>({season:h.season,kind:h.kind})),nationalities:[...(p.nationalities??[])],mirrorRole:p.mirrorRole??null,portraitId:p.portraitId??null,coachPerk:p.coachPerk??null}
+ return {id:p.n,canonicalId:identity(p),name:p.cn||p.fullName||p.n,fullName:p.fullName||p.n,season:p.season,positions:p.pos,role:p.profile?.role||p.role||'',ageAtEvent:p.ageAtEvent??null,valueScore:p.valueScore??.5,skills,handle:p.handle,playmaker:canCallPlays(p),courtBrain:courtBrain(p),tacticalSkills:playerSkillCatalog(p),traits:playerTraits(p),ratingNotice:p.ratingNotice??null,sourceSeason:p.sourceSeason??null,profile:p.profile?{...p.profile}:null,nickname:p.nickname?{...p.nickname}:null,nba75:p.nba75===true,awardHonors:(p.awardHonors??[]).map(h=>({season:h.season,kind:h.kind})),nationalities:[...(p.nationalities??[])],mirrorRole:p.mirrorRole??null,portraitId:p.portraitId??null,coachPerk:p.coachPerk??null}
 }
 function validatePlayers(array,easter=false,extra=false){
  const guest=array.filter(p=>p.n==='favor-lebron-michael-curry').length;
@@ -868,7 +869,7 @@ function matchOptions(s,match){
  }:createExpeditionCoach(id,s.directive,star);
  const rival=npcCoach(s.difficulty,s.opponent.style);
  const opponentCoach=match.coreRoles?async view=>{const cv={...view,teamCores:match.coreRoles[1]};return automaticPoints(applyTeamCorePlan(await rival(cv),cv,{journey:true,preferTactics:s.opponent.style==='balanced'}),cv)}:rival;
- return {...match,rules:s.rules,simulation:normalizeSimulation(s.simulation),
+ return {...match,rules:s.rules,simulation:normalizeSimulation(s.simulation),tacticalCoach:{id,mode:s.directive==='trust'?'auto':'manual'},
   responseLevels:[createExpeditionCoach(id,match.adaptiveCoach?'trust':s.directive,star).responseLevel,s.difficulty],
   ...(match.adaptiveCoach?{homeReview:createJourneyReview(id,s.directive)}:{}),coaches:[coach,opponentCoach]};
 }
@@ -989,9 +990,10 @@ function liveView(live,simulation,gmDecision=null){
  if(!live)return null;
  const names=Object.fromEntries(live.match.teams.flat().map(p=>[p.n,p.cn||p.n]));
  const playmakers=live.match.teams.flat().filter(canCallPlays).map(p=>p.n);
+ const tactical=tacticalView(live.snapshot?.s);
  const courtBrains=Object.fromEntries(live.match.teams.flat().map(p=>[p.n,courtBrain(p)]));
- if(gmDecision)return {decision:gmDecision,brief:decisionBrief(live.snapshot,gmDecision),intermission:live.intermission?live.snapshot.quarters:null,finished:false,frames:[],names,playmakers,courtBrains,coachPlans:coachPlanView(live.snapshot.plans),lineup:live.snapshot.s.lastLineups,status:playerStatus(gameAtDecision(live.snapshot,gmDecision))};
- if(live.intermission)return {intermission:live.snapshot.quarters,finished:false,frames:[],names,
+ if(gmDecision)return {tactical,decision:gmDecision,brief:decisionBrief(live.snapshot,gmDecision),intermission:live.intermission?live.snapshot.quarters:null,finished:false,frames:[],names,playmakers,courtBrains,coachPlans:coachPlanView(live.snapshot.plans),lineup:live.snapshot.s.lastLineups,status:playerStatus(gameAtDecision(live.snapshot,gmDecision))};
+ if(live.intermission)return {tactical,intermission:live.snapshot.quarters,finished:false,frames:[],names,
   playmakers,courtBrains,coachPlans:coachPlanView(live.snapshot.plans),lineup:live.snapshot.s.lastLineups,status:live.timeline?.at(-1)??playerStatus(live.snapshot.s)};
  const history=live.snapshot?.s.history??live.result.history,decisions=live.snapshot?.actions??live.result?.decisions??[];
  // Keep engine state and random rolls server-side. Resume replays just this segment.
@@ -1008,7 +1010,7 @@ function liveView(live,simulation,gmDecision=null){
     trace,response,contest,def,screener,screenWon,helper,doubleTarget,switchFrom,switchTo,receiver,passRoute,...(project?spatialEvent(e):{})};
   })
  }));
- return {frames,finished:!!live.result,names,playmakers,courtBrains,timeline:live.timeline};
+ return {tactical,frames,finished:!!live.result,names,playmakers,courtBrains,timeline:live.timeline};
 }
 function reviewView(s){
  const {teams,result:{quarters,stats,seconds}}=s.matches.at(-1);
@@ -1170,11 +1172,20 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
  }else if(k==='skipHidden'){
   insist(s.phase==='ready'&&s.route[s.round].hidden,'只能跳过隐藏加赛');
   s.route.splice(s.round,1);s.opponent=null;if(s.round===s.route.length)s.phase=s.mainWon?'won':'lost';else ready(s);
+  }else if(k==='tacticalMode'||k==='coachSkill'||k==='cancelCoachSkill'){
+   insist(s.phase==='live'&&s.live?.snapshot&&!s.live.result&&s.simulation==='spatial','当前不能下达临场技能');
+   const g=s.live.snapshot.s;
+   initializeTactics(g,s.coachId??defaultCoachId,s.directive==='trust'?'auto':'manual',s.live.match.teams);
+   if(k==='tacticalMode'){setTacticalMode(g,action.mode);if(action.mode==='manual')s.gmDecisionAuto=false;}
+   else if(k==='cancelCoachSkill')cancelCoachSkill(g);
+   else queueCoachSkill(g,action.id);
+   s.revision++;return s;
   }else if(k==='gmCancelAuto'){
    // Re-enable prompts only. Do not advance the simulation, consume a
    // checkpoint, reconsider an answered event, or reset coach/lineup state.
    insist(s.phase==='live'&&s.gmDecisionMode==='interactive'&&s.gmDecisionAuto===true&&s.live?.snapshot&&!s.live.result&&!s.gmDecision,'当前没有可取消的本场托管');
    s.gmDecisionAuto=false;
+   if(s.live.snapshot.s.tacticalSkills)setTacticalMode(s.live.snapshot.s,'manual');
    s.revision++;return s;
   }else if(k==='gmEventChoice'){
   insist(s.phase==='live'&&s.gmDecision&&action.key===s.gmDecision.key,'当前没有待决策事件');
@@ -1182,7 +1193,7 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
   const chosen=journeyDirective(option?.directive)??(action.choice==='auto'||option&&option.directive===null?'trust':s.directive);
   if(option?.directive)insist(GM_DIRECTIVES.some(d=>d.id===chosen),'未支持的总经理方向');
   s.gmDecisionLog??=[];s.gmDecisionLog.push({key:e.key,id:e.id,title:e.title,quarter:e.quarter,clock:e.clock,stage:e.stage,score:e.score,choice:option?.id??action.choice,label:option?.label??(action.choice==='auto'?'本场托管':'跳过'),directive:chosen});
-  if(action.choice==='auto')s.gmDecisionAuto=true;
+  if(action.choice==='auto'){s.gmDecisionAuto=true;if(s.live.snapshot.s.tacticalSkills)setTacticalMode(s.live.snapshot.s,'auto');}
   s.gmDecision=null;
   return expeditionAction(s,{revision:s.revision,type:'liveNext',directive:chosen,reissueDirective:!!option||action.choice==='auto'},{runner});
  }else if(['play','liveStart','liveNext'].includes(k)){
@@ -1206,6 +1217,7 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
    if(explicit){
     insist(snapshot&&GM_DIRECTIVES.some(d=>d.id===action.directive),'未知临场指令');
     s.directive=action.directive;s.live.pendingCoachReset=true;
+    if(action.directive==='trust'&&snapshot.s.tacticalSkills)setTacticalMode(snapshot.s,'auto');
     orders.push({q:snapshot.s.q,clock:snapshot.s.clock,directive:s.directive});
    }
    // A manager request can be queued when a GM event/horn interrupts playback.
@@ -1229,21 +1241,9 @@ export async function expeditionAction(previous,action,{runner=playGame}={}){
    const onFrame=game=>{
     if(!finishPeriod||game.clock===0)timeline.push(playerStatus(game));
    };
-   // A fast finish cannot leap over an unhandled mid-quarter checkpoint.
-   // Use ordinary engine checkpoints until the next event or horn; never
-   // alter engine clock, RNG, possessions or outcome from the mode layer.
-   const midKey='q'+snapshot?.s.q+'-mid';
-   const stopAtMiddle=finishPeriod&&s.gmDecisionMode==='interactive'&&!s.gmDecisionAuto&&snapshot?.s.q<=4&&!(s.gmDecisionLog??[]).some(e=>e.key===midKey);
-   let step;
-   if(stopAtMiddle){
-    let cursor=snapshot,first=true;
-    for(let i=0;i<400;i++){
-     step=await advanceGame(matchOptions(s,match),cursor,{interactive:true,finishPeriod:false,changed:first&&changed,onFrame:g=>{timeline[0]=playerStatus(g)}});
-     first=false;cursor=step.snapshot;
-     if(!cursor||pendingGMCheckpoint(s,cursor)||cursor.pending==='period-break')break;
-    }
-    insist(step?.result||step?.snapshot&&(pendingGMCheckpoint(s,step.snapshot)||step.snapshot.pending==='period-break'),'快速推进未到合法停点');
-   }else step=await advanceGame(matchOptions(s,match),snapshot,{interactive:true,finishPeriod,changed,onFrame});
+   // Coaching reviews and substitutions still occur inside the engine.
+   // No mid-period user prompt interrupts either normal or fast playback.
+   const step=await advanceGame(matchOptions(s,match),snapshot,{interactive:true,finishPeriod,changed,onFrame});
    if(!finishPeriod||step.snapshot){
     const intermission=finishPeriod&&step.snapshot?.pending==='period-break';
     s.phase='live';s.live={match,orders,...step,timeline,intermission,...(s.live?.pendingLineup?{pendingLineup:s.live.pendingLineup}:{})};

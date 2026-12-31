@@ -20,8 +20,9 @@ async function mirrorDetails(page,base,dir,mobile=false){
   s=await act(s,'hireCoach',{id:s.coachOffer.find(id=>id!=='grandma')});
   for(let i=0;i<5;i++)s=await act(s,'draft',{id:s.offer[0]});
   if(!s.roster.includes('Kobe'))s.roster.push('Kobe');
-  for(let i=0;i<14;i++){s=await act(s,'play',{}, {runner:fake});while(s.phase==='reward')s=await act(s,'reward',{card:s.reward.includes('recruit')?'recruit':s.reward[0]});}
-  assert.equal(s.round,11);const before=structuredClone(s),v=expeditionView(s);
+  // The legacy route has 12 stages: stop before its final (round index 11).
+  for(let i=0;i<11;i++){assert.equal(s.phase,'ready');s=await act(s,'play',{}, {runner:fake});while(s.phase==='reward')s=await act(s,'reward',{card:s.reward.includes('recruit')?'recruit':s.reward[0]});}
+  assert.equal(s.phase,'ready');assert.equal(s.round,11);const before=structuredClone(s),v=expeditionView(s);
   assert.deepEqual(s,before);assert.equal(v.mirrors.find(p=>p.ownId==='Kobe')?.trueSide,trueSide);
   const own=v.roster.find(p=>p.id==='Kobe'),opp=v.opponent.players.find(p=>p.id==='Kobe'),control=v.opponent.players.find(p=>!v.roster.some(q=>q.canonicalId===p.canonicalId));
   assert.equal(own.mirrorRole,trueSide===0?'real':'clone');assert.equal(opp.mirrorRole,trueSide===1?'real':'clone');
@@ -221,7 +222,7 @@ try{
    await page.locator('#exp-dialog').waitFor({state:'hidden'});assert.match(await page.locator('#exp-decision .core-overview').innerText(),/教练推荐/);
    // Ready-mode custom two-tier picker uses existing IDs, not a native dropdown.
    await page.locator('#exp-directive').click();
-   assert.equal(await page.locator('[data-act=chooseDirective]').count(),5);
+   assert.deepEqual(await page.locator('[data-act=chooseDirective]').evaluateAll(xs=>xs.map(x=>x.dataset.directive)),['trust','rest','control','tempo']);
    await page.locator('[data-act=directiveCategory][data-advanced="1"]').click();
    assert.equal(await page.locator('[data-act=chooseDirective]').count(),8);
    await page.locator('[data-act=chooseDirective][data-directive=paint]').click();
@@ -281,6 +282,7 @@ try{
     if(await review.isVisible())break;
     const finish=page.locator('[data-act=finish]'),next=page.locator('[data-act=nextPeriod]'),event=page.locator('.gm-event');
     if(await event.isVisible()){
+     assert.equal(await event.locator('.gm-event-options button').first().getAttribute('data-key'),'q'+(decisions+1)+'-end');
      const choices=await event.locator('.gm-event-options button').allTextContents();
      assert.ok([2,3].includes(choices.length));
      if(choices.length===2){
@@ -300,7 +302,10 @@ try{
        assert.ok(choiceBounds.choices.every(x=>x.bottom<=choiceBounds.dock+1&&x.height>=39),'临场决策选项未同屏 '+JSON.stringify(choiceBounds));
        if(process.env.SCREEN_DIR)await page.screenshot({path:join(process.env.SCREEN_DIR,'decision-'+width+'.png')});
       }
-      await page.locator('.decision-chart').click();
+      // The comparison chart is a read-only summary; details have one canonical entry.
+      assert.equal(await page.locator('.decision-chart').getAttribute('role'),'group');
+      assert.match(await page.locator('.decision-chart .chart-hint').innerText(),/顶部「双方状态」/);
+      await page.locator('#exp-team').click();
       await page.locator('#exp-dialog').waitFor();
       assert.match(await page.locator('#exp-detail').innerText(),/双方累计数据/);
       assert.match(await page.locator('#exp-detail').innerText(),/场上五人/);
@@ -313,7 +318,7 @@ try{
     await page.waitForTimeout(350);
    }
    await page.locator('[data-act=reviewContinue]').waitFor();
-   assert.equal(decisions,7,'four mid-quarter and three intermission decisions');
+   assert.equal(decisions,3,'only three intermission decisions, no mid-quarter interruption');
    assert.match(await page.locator('[data-act=reviewContinue]').innerText(),/结束本轮/);
    assert.ok(await page.locator('[data-act=reviewContinue]').evaluate(e=>{const d=e.closest('#exp-action-dock');return d&&getComputedStyle(d).position==='fixed'&&e.getBoundingClientRect().bottom<=innerHeight+1}));
    assert.equal(await page.locator('.heart-icons').getAttribute('aria-label'),'3 / 3 颗心');

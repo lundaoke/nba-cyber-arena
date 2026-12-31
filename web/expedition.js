@@ -310,7 +310,7 @@ function coachChoices(){
   const used=state.coachRefreshUsed[i];
   const swap=button(used?'已更换':'换此教练','refreshCoach','data-id="'+esc(c.id)+'" aria-label="'+(used?'该位置已换为':'更换教练 ')+esc(c.name)+'" '+(used?'disabled':''));
   const cue=coachDecisionCue(c);
-  const evidence='<div class="coach-choice-evidence"><div class="coach-strengths">'+cue.strengths.map(a=>'<span>'+esc(a.name)+' <b>'+esc(a.grade)+'</b></span>').join('')+'</div>'+(cue.weak?'<small>相对弱项 · '+esc(cue.weak.name)+' '+esc(cue.weak.grade)+'</small>':'')+(cue.special?'<div class="coach-special"><b>'+esc(cue.special.name)+'</b><small>'+esc(cue.special.description)+'</small></div>':'')+'</div>';
+  const evidence='<div class="coach-choice-evidence"><div class="coach-strengths">'+cue.strengths.map(a=>'<span>'+esc(a.name)+' <b>'+esc(a.grade)+'</b></span>').join('')+'</div>'+(c.tacticalSkills?.length>4?'<small class="coach-signatures">特色技能 · '+esc(c.tacticalSkills.slice(4).map(x=>x.name).join(' / '))+'</small>':'')+(cue.weak?'<small>相对弱项 · '+esc(cue.weak.name)+' '+esc(cue.weak.grade)+'</small>':'')+(cue.special?'<div class="coach-special"><b>'+esc(cue.special.name)+'</b><small>'+esc(cue.special.description)+'</small></div>':'')+'</div>';
   return '<article class="pick coach-choice" tabindex="-1"><div class="coach-choice-title"><h3>'+esc(c.name)+'</h3><small>'+esc(c.tag)+' · '+esc(c.rotation)+'</small></div>'+evidence+
    '<div class="coach-choice-actions">'+button('签约','hireCoach','data-id="'+esc(c.id)+'" class="primary"')+swap+button('详情','coachOfferDetail','data-id="'+esc(c.id)+'" class="quiet"')+'</div></article>';
  });
@@ -318,7 +318,7 @@ function coachChoices(){
 }
 function coachSkills(coach){
  if(!coach?.abilities?.length)return '';
- return '<details class="coach-abilities"><summary>主教练详情</summary>'+(coach.description?'<p>'+esc(coach.description)+'</p>':'')+(coach.specialAbility?'<p>'+esc(coach.specialAbility.name)+' · '+esc(coach.specialAbility.description)+'</p>':'')+'<div>'+coach.abilities.map(a=>'<span title="'+esc(a.description)+'">'+esc(a.name)+' <b>'+esc(a.grade)+'</b>'+(a.focused?' <em>机动加强'+(a.baseGrade!==a.grade?'（'+esc(a.baseGrade)+'→'+esc(a.grade)+'）':'')+'</em>':'')+'</span>').join('')+'</div>'+coachBondMarkup(coach.bonds)+'</details>';
+ return '<details class="coach-abilities"><summary>主教练详情</summary>'+(coach.description?'<p>'+esc(coach.description)+'</p>':'')+(coach.specialAbility?'<p>'+esc(coach.specialAbility.name)+' · '+esc(coach.specialAbility.description)+'</p>':'')+'<div>'+coach.abilities.map(a=>'<span title="'+esc(a.description)+'">'+esc(a.name)+' <b>'+esc(a.grade)+'</b>'+(a.focused?' <em>机动加强'+(a.baseGrade!==a.grade?'（'+esc(a.baseGrade)+'→'+esc(a.grade)+'）':'')+'</em>':'')+'</span>').join('')+'</div>'+(coach.tacticalSkills?.length?'<h4>临场技能</h4>'+coach.tacticalSkills.map(x=>'<p><b>'+esc(x.name)+'</b> · '+esc(x.description)+'（冷却 '+x.cooldown+' 球权）</p>').join(''):'')+coachBondMarkup(coach.bonds)+'</details>';
 }
 function coreControl(){return state.teamCores?.primary?.length?'<div class="core-overview"><small>'+esc(state.teamCores.automatic?'教练推荐':'经理指定')+'</small><strong>'+esc(coreSummary(state.teamCores,state.roster))+'</strong></div>':'';}
 function teamOverviewMarkup(){
@@ -372,7 +372,7 @@ function compareSigning(mode,id,release){
 }
 // Each menu choice maps to a single coach directive.
 const directiveGroups=[
- {title:'常用方向',ids:['trust','win','rest','control','tempo']},
+ {title:'常用方向',ids:['trust','rest','control','tempo']},
  {title:'进攻',ids:['star','paint','three','adaptive']},
  {title:'防守',ids:['defensive','arc']},
  {title:'团队',ids:['teamwork','morale']}
@@ -383,11 +383,19 @@ function directives(){
  const value=currentDirective(),d=state.gmDirectives.find(x=>x.id===value);
  return '<button type="button" class="directive-trigger" id="exp-directive" data-act="directiveMenu" value="'+esc(value)+'" aria-haspopup="dialog" aria-label="教练指令：'+esc(d?.name??'信任主教练')+'">'+esc(d?.name??'信任主教练')+' ▾</button>';
 }
-function directiveMenu(advanced=false){
+function tacticalMarkup(){
+ const t=state.live?.tactical;
+ if(!t)return '';
+ const skill=x=>'<button type="button" data-act="coachSkill" data-id="'+esc(x.id)+'" '+(t.mode!=='manual'||!x.available?'disabled':'')+'><b>'+esc(x.name)+'</b><small>'+esc(x.description)+' · '+esc(x.bonusLabel??('专项能力+'+x.bonus))+' · '+x.duration+' 球权 / 冷却 '+x.cooldown+' 球权</small><small>'+esc(t.pending===x.id?'已排队':t.active?.id===x.id?'生效中，剩 '+t.active.remaining+' 球权':x.blocked?x.blocked:x.remaining?'冷却 '+x.remaining+' 球权':x.available?'可释放':'等待现有技能结束')+'</small></button>';
+ const groups=[['进攻','attack'],['防守','defense'],['激励','support']];
+ return '<section class="directive-group"><h4>教练临场技能 · '+(t.mode==='auto'?'自动':'手动')+'</h4><div class="directive-tabs">'+button('手动释放','tacticalMode','data-mode="manual" aria-pressed="'+(t.mode==='manual')+'"')+button('教练自动','tacticalMode','data-mode="auto" aria-pressed="'+(t.mode==='auto')+'"')+'</div>'+(t.pending?button('取消待释放技能','cancelCoachSkill','class="quiet"'):'')+'<small class="directive-note">下段首个适用球权生效，已生成的画面不重算。释放后持续指定球权，冷却不随播放倍速改变；球员技能自动触发。</small>'+groups.map(([label,kind])=>{const xs=t.skills.filter(x=>x.kind===kind);return xs.length?'<h4>'+label+'</h4><div class="directive-grid">'+xs.map(skill).join('')+'</div>':''}).join('')+'</section>';
+}
+function directiveMenu(advanced=state.live?.tactical?'skills':false){
  const value=currentDirective();
  const group=g=>'<section class="directive-group"><h4>'+esc(g.title)+'</h4><div class="directive-grid">'+g.ids.map(id=>state.gmDirectives.find(x=>x.id===id)).filter(Boolean).map(d=>'<button type="button" data-act="chooseDirective" data-directive="'+esc(d.id)+'" aria-pressed="'+(d.id===value)+'"><b>'+esc(d.name)+'</b><small>'+esc(d.description)+'</small></button>').join('')+'</div></section>';
  const known=new Set(directiveGroups.flatMap(g=>g.ids)),extra=state.gmDirectives.filter(d=>!known.has(d.id));
- show('总经理指令','<div class="directive-tabs">'+button('常用方向','directiveCategory','data-advanced="0" aria-pressed="'+!advanced+'"')+button('进阶攻防','directiveCategory','data-advanced="1" aria-pressed="'+advanced+'"')+'</div>'+(advanced?directiveGroups.slice(1).map(group).join('')+(extra.length?group({title:'其他指令',ids:extra.map(d=>d.id)}):''):group(directiveGroups[0]))+'<small class="directive-note">单次只设一个方向，由主教练安排具体战术；临场指令从下一安全决策点生效。</small>');
+ if(state.live?.decision)return show('教练临场技能',tacticalMarkup());
+ show('教练指令与技能','<div class="directive-tabs'+(state.live?.tactical?' three':'')+'">'+(state.live?.tactical?button('临场技能','directiveCategory','data-advanced="skills" aria-pressed="'+(advanced==='skills')+'"'):'')+button('通用策略','directiveCategory','data-advanced="0" aria-pressed="'+(advanced===false)+'"')+button('攻防侧重','directiveCategory','data-advanced="1" aria-pressed="'+(advanced===true)+'"')+'</div>'+(advanced==='skills'?tacticalMarkup():advanced?directiveGroups.slice(1).map(group).join('')+(extra.length?group({title:'其他指令',ids:extra.map(d=>d.id)}):''):group(directiveGroups[0]))+'<small class="directive-note">临场指令从下段首个适用球权生效；球员技能只能自动触发。</small>');
 }
 function heartMarkup(){
  const limit=Number(state.heartLimit??3),hearts=Number(state.hearts??limit),series=state.series;
@@ -548,7 +556,7 @@ function decisionTactics(plans){
 }
 function gmEventMarkup(event){
  const head=event.stage==='end'?'第 '+event.quarter+' 节结束':'第 '+event.quarter+' 节 · '+elapsed(event.clock);
- return '<section class="gm-event"><div class="gm-decision-head"><h3>'+esc(event.title)+'</h3><small>'+esc(head)+'</small></div>'+(!state.live?.brief?'<strong class="gm-event-score">'+event.score.join(' : ')+'</strong>':'')+'<p class="decision-problem">'+esc(event.description)+'</p>'+decisionChart(state.live.brief,event,state.opponent?.name)+lineupSummary()+
+ return '<section class="gm-event"><div class="gm-decision-head"><h3>'+esc(event.title)+'</h3><small>'+esc(head)+'</small></div>'+(!state.live?.brief?'<strong class="gm-event-score">'+event.score.join(' : ')+'</strong>':'')+'<p class="decision-problem">'+esc(event.description)+'</p>'+decisionChart(state.live.brief,event,state.opponent?.name)+lineupSummary()+(state.live.tactical?'<div class="actions">'+directives()+'</div>':'')+
  '<div class="gm-event-options">'+event.options.filter(o=>o.directive!=='trust'||state.directive!=='trust').map(o=>'<article>'+button(o.label,'gmEventChoice','class="'+(o.directive==='trust'?'quiet':'primary')+'" data-key="'+esc(event.key)+'" data-choice="'+esc(o.id)+'"')+'<small>'+esc(o.tradeoff)+'</small></article>').join('')+'</div><div class="actions">'+button(state.directive==='trust'?'继续由教练判断':'延续当前指令','gmEventChoice','data-key="'+esc(event.key)+'" data-choice="skip"')+button('本场托管教练','gmEventChoice','data-key="'+esc(event.key)+'" data-choice="auto"')+'</div></section>';
 }
 function gmEventLog(rows){
@@ -800,7 +808,7 @@ function restoreCursor(b){
 }
 window.addEventListener('pagehide',rememberCursor);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberCursor()});
-function stopPlayback(){if(playback){rememberCursor();cancelAnimationFrame(playback.raf)}playback=null}
+function stopPlayback(){if(playback){rememberCursor();playback.holdCleanup?.();cancelAnimationFrame(playback.raf)}playback=null}
 function describe(f,e){
  if(!e)return (f.team?'对方':'我方')+'暂停';
  const name=state.live.names[e.p]??e.p??'';
@@ -915,9 +923,35 @@ function orderStatus(){
  if(!b)return;
  const d=state.gmDirectives.find(d=>d.id===b.directive);
  const cancel=document.querySelector('[data-act=gmCancelAuto]');if(cancel)cancel.disabled=state.live.finished;
- const trigger=$('exp-directive');trigger.disabled=state.live.finished;trigger.value=b.directive;trigger.textContent=(b.directive===state.directive&&!b.reissue?'':'待执行 · ')+(d?.name??'信任主教练')+' ▾';trigger.setAttribute('aria-label','教练指令：'+(d?.name??'信任主教练'));
+ const trigger=$('exp-directive');trigger.disabled=state.live.finished;trigger.value=b.directive;trigger.textContent=(b.directive!==state.directive||b.reissue?'待执行 · '+(d?.name??'教练指令'):state.live.tactical?(state.live.tactical.mode==='auto'?'战术 · 自动':'战术 · 手动'):(d?.name??'信任主教练'))+' ▾';trigger.setAttribute('aria-label','教练指令：'+(d?.name??'信任主教练'));
  $('order').textContent=state.live.finished?'最后一段 · 指令已截止':b.directive===state.directive&&!b.reissue?'已建议 · '+d.name:'待执行 · '+d.name+'（下一段开始）';
 }
+// Temporary short-video-style fast forward. Never alter the saved speed.
+function bindCourtHold(b){
+ const surface=$('exp-tracking')?.querySelector('svg')??$('floor');
+ if(!surface)return;
+ surface.classList.add('hold-speed-surface');surface.setAttribute('aria-label','比赛球场，长按临时快进');
+ const badge=document.createElement('div');badge.className='hold-speed-badge';badge.hidden=true;
+ surface.parentElement.append(badge);
+ let pointer=null,timer=null,x=0,y=0;
+ const stop=()=>{if(timer!==null)clearTimeout(timer);timer=null;b.holdFast=false;badge.hidden=true;pointer=null;};
+ const down=e=>{
+  if(e.button!==0||pointer!==null||b.paused||dialog.open)return;
+  pointer=e.pointerId;x=e.clientX;y=e.clientY;
+  try{surface.setPointerCapture(pointer)}catch{}
+  timer=setTimeout(()=>{if(pointer!==null&&playback===b&&!b.paused&&!dialog.open){b.holdFast=true;badge.textContent='快进 '+holdMultiplier(b)+'×';badge.hidden=false;}},280);
+ };
+ const move=e=>{if(e.pointerId===pointer&&!b.holdFast&&Math.hypot(e.clientX-x,e.clientY-y)>12)stop()};
+ const up=e=>{if(e.pointerId===pointer)stop()};
+ const menu=e=>e.preventDefault();
+ surface.addEventListener('pointerdown',down);surface.addEventListener('pointermove',move);
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(name,up);
+ surface.addEventListener('contextmenu',menu);window.addEventListener('blur',stop);
+ b.holdCleanup=()=>{stop();surface.removeEventListener('pointerdown',down);surface.removeEventListener('pointermove',move);
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])surface.removeEventListener(name,up);
+  surface.removeEventListener('contextmenu',menu);window.removeEventListener('blur',stop);badge.remove();};
+}
+const holdMultiplier=b=>Math.min(32,Math.max(8,playbackSpeed[b.mode]*3));
 function startPlayback(){
  const b=playback={paused:false,last:null,elapsed:0,index:0,previous:[],current:[],directive:state.directive};
  b.mode=usesTracking()?'spatial':'classic';
@@ -927,18 +961,18 @@ function startPlayback(){
  if(b.paint)restoreCursor(b);
  $('speed').value=String(playbackSpeed[b.mode]);
  animateFrame(state.live.frames[b.index],0,b);
- orderStatus();b.raf=requestAnimationFrame(tick);
+ bindCourtHold(b);orderStatus();b.raf=requestAnimationFrame(tick);
 }
 function tick(now){
  const b=playback;if(!b)return;
  const delta=Math.min(100,now-(b.last??now));
  b.last=now;
  if(b.paused||dialog.open||document.hidden){b.raf=requestAnimationFrame(tick);return}
- b.elapsed+=delta*playbackSpeed[b.mode];
+ b.elapsed+=delta*(b.holdFast?holdMultiplier(b):playbackSpeed[b.mode]);
  const f=state.live.frames[b.index],duration=b.paint?durationMs(f,true):f.lineup&&f.events?.some(e=>e.trace?.length)?2400:durationMs(f,false);
  animateFrame(f,Math.min(1,b.elapsed/duration),b);
  if(b.elapsed>=duration){
-  b.previous=b.current.slice();b.elapsed=0;b.index++;
+  b.previous=b.current.slice();b.elapsed=b.paint?Math.max(0,b.elapsed-duration):0;b.index++;
   if(!b.paint){b.frame=null;b.scored=false}
   if(b.index>=state.live.frames.length){void advance(false);return}
  }
@@ -965,6 +999,7 @@ async function action(type,extra={},segment=false){
   state=await api('/api/expeditions/'+state.id+'/action',{type,revision:state.revision,...extra});
   if(state.matches.length>oldMatchCount)soundEffect(state.matches.at(-1).winner===0?'win':'loss');else if(type==='draft')soundEffect(wasStar?'legend':'pick');else if(['hireCoach','refreshCoach','refreshOne','refresh','postPick','postCard','conquestClaim','train'].includes(type))soundEffect('pick');
   if(!state.recruitOffer)deferred=false;
+  if(type==='coachSkill'||type==='tacticalMode'||type==='cancelCoachSkill'){if(playback)playback.revision=state.revision;if(!state.gmDecisionAuto)document.querySelector('[data-act=gmCancelAuto]')?.remove();dockMeasure();return;}
   if(type==='gmCancelAuto'){
    if(playback)playback.revision=state.revision;
    document.querySelector('[data-act=gmCancelAuto]')?.remove();
@@ -1029,7 +1064,7 @@ document.addEventListener('click',async e=>{
   const source=d.source,rows=source==='opponent'?state.opponent?.players:source==='roster'?[...state.roster,...(state.guest?[state.guest]:[])]:['offer','postOffer','recruitOffer','eliminated','conquestOffer'].includes(source)?state[source]:null;
   const p=(Array.isArray(rows)?rows:rows?[rows]:[]).find(p=>p?.id===d.id);
   const back=source==='roster'&&!!$('exp-detail').querySelector('.team-management');
-  if(p)return show((source==='opponent'?'对方 · ':source==='roster'?'我方 · ':'')+p.name+' · 球员详情',(back?button('返回球队管理','returnTeam','class="quiet"'):'')+'<div class="detail-player-head">'+avatar(p)+'<div><strong>'+esc(p.name)+'</strong><p>'+esc(p.positions.map(i=>positions[i]).join('/')+' · '+(p.season??''))+'</p>'+valueBadge(p)+(p.effortPool?'<small> · 攻防共用 '+p.effortPool+' 点</small>':'')+(p.mirrorRole?'<span class="brain">'+(p.mirrorRole==='clone'?'🕶 分身':'真身')+'</span>':'')+'</div></div>'+(source!=='opponent'&&lastSwapRevision===state.revision&&lastSwap?.[1]?.id===p.id?button('对比换前换后','compareSwap','class="quiet swap-details"'):'')+playerBio(p)+'<div class="skills">'+playerSkills(p)+'</div><p>控球 '+esc(matchAbility(p.handle).label)+'</p><div class="traits">'+badges(p)+'</div>'+rosterChartDetails(rosterChartData([p]),true)+(source==='opponent'?'':pairHint(p)));
+  if(p)return show((source==='opponent'?'对方 · ':source==='roster'?'我方 · ':'')+p.name+' · 球员详情',(back?button('返回球队管理','returnTeam','class="quiet"'):'')+'<div class="detail-player-head">'+avatar(p)+'<div><strong>'+esc(p.name)+'</strong><p>'+esc(p.positions.map(i=>positions[i]).join('/')+' · '+(p.season??''))+'</p>'+valueBadge(p)+(p.effortPool?'<small> · 攻防共用 '+p.effortPool+' 点</small>':'')+(p.mirrorRole?'<span class="brain">'+(p.mirrorRole==='clone'?'🕶 分身':'真身')+'</span>':'')+'</div></div>'+(source!=='opponent'&&lastSwapRevision===state.revision&&lastSwap?.[1]?.id===p.id?button('对比换前换后','compareSwap','class="quiet swap-details"'):'')+playerBio(p)+'<div class="skills">'+playerSkills(p)+'</div><p>控球 '+esc(matchAbility(p.handle).label)+'</p><div class="traits">'+badges(p)+'</div>'+(p.tacticalSkills?.length?'<section class="directive-group"><h4>球员自主技能（自动）</h4>'+p.tacticalSkills.map(x=>'<p><b>'+esc(x.name)+'</b> · '+esc(x.description)+' · 冷却 '+x.cooldown+' 球权</p>').join('')+'</section>':'')+rosterChartDetails(rosterChartData([p]),true)+(source==='opponent'?'':pairHint(p)));
   return;
  }
  if(a==='draftCharts')return show('阵容能力与位置配比',rosterChartDetails(rosterChartData(state.roster))+pairingMarkup(state.roster)+(state.challenge?challengeMarkup(state.challenge):'')+(state.story?storyMarkup(state.story):'')+(state.lastNotice?'<small>'+esc(state.lastNotice)+'</small>':''));
@@ -1062,8 +1097,15 @@ document.addEventListener('click',async e=>{
   if(ids.length!==5||ids.some(x=>!x)||new Set(ids).size!==5){$('lineup-error').textContent='请为五个位置选择不同球员。';return;}
   return action('decisionLineup',{strategy:'manual',lineup:ids});
  }
- if(a==='directiveMenu')return directiveMenu(directiveGroups.slice(1).some(g=>g.ids.includes(currentDirective())));
- if(a==='directiveCategory')return directiveMenu(d.advanced==='1');
+ if(a==='directiveMenu')return directiveMenu(state.live?.tactical?'skills':directiveGroups.slice(1).some(g=>g.ids.includes(currentDirective())));
+ if(a==='directiveCategory')return directiveMenu(d.advanced==='skills'?'skills':d.advanced==='1');
+ if(a==='coachSkill'||a==='tacticalMode'||a==='cancelCoachSkill'){
+  const b=playback;if(b)cancelAnimationFrame(b.raf);
+  // Commit only the order/mode. Do not advance or replay the visible segment.
+  await action(a,a==='coachSkill'?{id:d.id}:a==='tacticalMode'?{mode:d.mode}:{},true);
+  if(b&&playback===b){b.last=null;orderStatus();rememberCursor();b.raf=requestAnimationFrame(tick);}
+  if(dialog.open)directiveMenu();return;
+ }
  if(a==='chooseDirective'){
   if(!state.gmDirectives.some(x=>x.id===d.directive))return;
   dialog.close();

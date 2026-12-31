@@ -42,6 +42,7 @@ with sync_playwright() as p:
         pause.click()
     expect(pause).to_have_text('继续')
     page.locator('#exp-directive').click()
+    page.locator('[data-act=directiveCategory][data-advanced=0]').click()
     page.locator('[data-act=chooseDirective][data-directive=rest]').click()
     expect(page.locator('#exp-directive')).to_contain_text('待执行')
     with page.expect_response(lambda r: '/action' in r.url and r.request.post_data_json.get('type') == 'gmCancelAuto') as result:
@@ -55,7 +56,7 @@ with sync_playwright() as p:
     expect(page.locator('#exp-directive')).to_contain_text('待执行')
     page.locator('[data-act=finish]').click()
     expect(page.locator('.gm-event')).to_be_visible()
-    assert after['gmDecisionLog'][0]['key'] == 'q1-mid'
+    assert after['gmDecisionLog'][0]['key'] == 'q1-end'
     # Return to auto at the horn, then resume from the actual saved state.
     page.locator('[data-act=gmEventChoice][data-choice=auto]').click()
     expect(cancel).to_be_visible()

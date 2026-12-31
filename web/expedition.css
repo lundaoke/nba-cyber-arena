@@ -870,3 +870,40 @@ dialog::backdrop{background:#070c0de0}
 .pregame-resources .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .pregame-resources .actions button{flex:1 1 40%;min-width:0;white-space:normal}
 .gm-event .lineup-overview{margin:8px 0}
+.tactical-live{background:#2a352e;color:#ffce88;padding:7px 10px;border-top:1px solid #476057;font-size:.8rem;line-height:1.35;overflow-wrap:anywhere}
+.tactical-live[hidden]{display:none}
+
+.directive-tabs.three{grid-template-columns:repeat(3,minmax(0,1fr))}.directive-tabs.three button{min-width:0;padding:6px;font-size:.8rem}
+.hold-speed-surface{touch-action:pan-y;user-select:none;-webkit-touch-callout:none}.hold-speed-badge{position:absolute;pointer-events:none;top:12px;left:50%;transform:translateX(-50%);z-index:2;background:#101b1aea;color:#ffcb80;padding:5px 12px;border-radius:14px;font-weight:700}.hold-speed-badge[hidden]{display:none}.tracking{position:relative}
+
+/* 390px portrait devices with status/navigation insets have less room than
+   their nominal height. Keep all candidate controls within the viewport
+   without reducing their 40px tap targets or hiding the decision content. */
+@media (max-width:600px) and (min-height:721px) and (max-height:820px){
+ .compact-draft .draft-chart-grid{grid-template-columns:76px minmax(0,1fr)}
+ .compact-draft .draft-chart-grid>.roster-radar{width:76px;height:65px;max-height:65px}
+ .expedition #exp-run.compact-draft .draft-card{padding:4px 3px;gap:2px}
+ .compact-draft .draft-card .draft-player-meta{min-height:0}
+ .compact-draft .draft-card .player-radar-button .roster-radar{max-height:56px}
+ .compact-draft .draft-card .candidate-cue{gap:1px;padding:2px 0}
+ .compact-draft .compact-pair{min-height:20px}
+}
+
+/* On the shortest portrait screens, keep both actions together as in
+   desktop cards. Two ~41px-wide targets fit a 320px three-card row. */
+@media (max-width:360px) and (max-height:720px){
+ .expedition #exp-run.compact-draft .draft-card .pick-buttons{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+ .expedition #exp-run.compact-draft .draft-card .pick-buttons button{font-size:11px;min-width:0;padding-inline:0;white-space:nowrap}
+}
+
+/* At the shortest portrait size, use compact spacing for the evidence and
+   next lineup before the decision cards. Preserve their text and controls. */
+@media (max-width:360px) and (max-height:720px){
+ .compact-live-page .making-decision .exp-top{margin-bottom:4px}
+ .compact-live-page .making-decision .gm-event{padding:6px;margin:3px 0}
+ .compact-live-page .gm-event .decision-chart{margin:3px 0 4px;padding:4px 6px}
+ .compact-live-page .gm-event .compare-row{margin:3px 0}
+ .compact-live-page .gm-event .lineup-overview{margin:4px 0;padding:4px}
+ .compact-live-page .gm-event .lineup-players{margin-top:4px;gap:3px}
+ .compact-live-page .gm-event .lineup-players>span{padding-block:3px;gap:1px}
+}

@@ -295,7 +295,7 @@ test('saved live segments equal uninterrupted play, no future score exposed, man
  let s=await act(start,'liveStart'),count=0;
  const view=expeditionView(s);
  assert.equal(view.matches.length,0);assert.ok(view.live.frames.length>0);
- assert.deepEqual(Object.keys(view.live).sort(),['courtBrains','finished','frames','names','playmakers','timeline']);
+ assert.deepEqual(Object.keys(view.live).sort(),['courtBrains','finished','frames','names','playmakers','tactical','timeline']);
  assert.equal(view.live.timeline.length,view.live.frames.length+1);
  for(const [i,frame] of view.live.frames.entries()){
   assert.deepEqual(view.live.timeline[i+1].map(team=>team.reduce((sum,p)=>sum+p.pts,0)),frame.score);

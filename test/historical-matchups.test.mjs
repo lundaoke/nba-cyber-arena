@@ -4,6 +4,9 @@ import {database} from '../src/data.mjs';
 import {historicalCatalog,historicalMatchups,historicalDuelRosters,createExpedition,identity} from '../src/expedition.mjs';
 import {COACH_POOL} from '../src/expedition-coaches.mjs';
 import {createArenaServer} from '../server.mjs';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 
 test('all quick duels resolve legal distinct rosters; age, era, nationalities and base data stay correct',()=>{
  const base=structuredClone(database.players),catalog=historicalCatalog({duels:true});
@@ -44,7 +47,8 @@ test('all quick duels resolve legal distinct rosters; age, era, nationalities an
 });
 
 async function runLocal(fn){
- const app=createArenaServer({models:{}});
+ const directory=mkdtempSync(join(tmpdir(),'historical-replay-'));
+ const app=createArenaServer({models:{},historyDirectory:directory});
  await new Promise(r=>app.listen(0,'127.0.0.1',r));
  const base='http://127.0.0.1:'+app.address().port;
  const call=async(path,input,status=200)=>{
@@ -55,7 +59,7 @@ async function runLocal(fn){
   for(let n=0;n<500;n++){const s=await call(path);assert.notEqual(s.phase,'error',s.error);if(phases.includes(s.phase))return s;await new Promise(r=>setTimeout(r,25));}
   throw Error('比赛等待超时');
  }
- try{await fn(call,awaitPhase)}finally{await new Promise(r=>app.close(r))}
+ try{await fn(call,awaitPhase)}finally{await new Promise(r=>app.close(r));rmSync(directory,{recursive:true,force:true})}
 }
 
 test('historical presets actually start and finish; named NPC tactics and series clinches are applied',async()=>runLocal(async(call,awaitPhase)=>{
@@ -67,7 +71,8 @@ test('historical presets actually start and finish; named NPC tactics and series
   const path='/api/sessions/'+r.id;
   await call(path+'/start',{seed:177,manual:false},202);
   const s=await awaitPhase(path,['finished']);assert.equal(s.matches.length,1,p.id);
-  assert.ok(s.matches[0].mvp);assert.ok(s.matches[0].result.decisions.length>0);
+  assert.ok(s.matches[0].mvp);assert.ok(s.matches[0].result.decisions.length>0);assert.ok(s.matches[0].historyId);
+  if(p.id==='finals-2016'){const archived=await call('/api/history/'+s.matches[0].historyId);assert.ok(archived.result.history.some(r=>r.spatial?.frames?.length));assert.deepEqual(archived.result.score,s.matches[0].result.score);}
   assert.deepEqual(s.draft.teams,r.draft.teams);
   if(p.id==='finals-2016'){
    assert.equal(r.coachCards[0].rosterBonds[0].id,'lue-lebron');

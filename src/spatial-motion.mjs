@@ -85,6 +85,21 @@ function offense(w,m,p,attack,cards,owner,target,events){
   }
   const bringUp=clamp(.65/(w.patience??1),.50,.92);
   aim(p[h],play==='transition'?25.8:19.1,C,'advance',play==='transition'?1.08:bringUp);
+  // Screeners can approach during the final part of advance / landing.
+  // Advance directly into the entry lane instead of stopping at the centre.
+  if(w.continuousEntry&&stage==='set'&&owner===h&&!w.transition){
+    // Flow around the arc into the screening angle: distinct waypoints,
+    // each reached physically, never a stationary countdown at the spot.
+    m.entryStage??=1;
+    const entry=[[18.05,C+side*4.85],[19.6,C+side*4.1],[19.35,C+side*2.45]];
+    let at=entry[m.entryStage-1];
+    if(m.entryStage<3&&length(p[h].x-at[0],p[h].y-at[1])<.65){m.entryStage++;at=entry[m.entryStage-1];}
+    aim(p[h],at[0],at[1],'advance',w.pattern==='rush'?.96:clamp(.48/(w.patience??1),.39,.83));
+  }
+  if(w.continuousEntry&&(stage==='advance'||stage==='set')&&p[h].x>=15.5&&screen){
+    if(play==='offball'){aim(p[runner],22.55,C+side*5.5,'offball');aim(p[screener],22.72,C+side*4.12,'screen')}
+    else if(play!=='handoff')aim(p[screener],20.05,C+side*1.58,'screen');
+  }
   if(live){
     if(set){
       if(play==='offball'){
@@ -94,7 +109,8 @@ function offense(w,m,p,attack,cards,owner,target,events){
         aim(p[h],20.1,C+side*2.6,'screen');
         aim(p[runner],19.4,C+side*3.35,'handoff');
       }else{
-        aim(p[screener],20.05,C+side*.83,'screen');
+        if(w.continuousEntry)aim(p[h],19.35,C+side*2.45,'advance',.7);
+        aim(p[screener],20.05,C+side*(w.continuousEntry?1.58:.83),'screen');
       }
     }else if(screen){
       if(play==='offball'){
@@ -119,6 +135,43 @@ function offense(w,m,p,attack,cards,owner,target,events){
         (w.phaseAge>=.25||m.cut===m.cutter)&&owner!==m.cutter){
       aim(p[m.cutter],25.95,C-side*1.5,'cut');
       if(m.cut<0){m.cut=m.cutter;events.push({event:'cut',runner:m.cut});}
+    }
+  }
+  if(w.pattern==='spread'&&['set','initiate','screen','read'].includes(stage)&&!w.drove){
+    for(const i of free.filter(i=>i!==partner)){
+      const wing=p[i].slot%2?-1:1;
+      aim(p[i],p[i].slot>=3?25.2:20.6,C+wing*(p[i].slot>=3?6.85:5.6),'space',.9);
+    }
+  }
+  if(w.pattern==='insideout'&&['set','initiate','read'].includes(stage)&&owner===h){
+    aim(p[partner],24.9,C+side*2.3,'post');
+    for(const i of free.filter(i=>i!==partner)){
+      const wing=p[i].slot%2?-1:1;
+      aim(p[i],p[i].slot>=3?26.1:20.75,C+wing*(p[i].slot>=3?6.8:5.4),'space',.9);
+    }
+  }
+  if(w.pattern==='princeton'&&owner===h&&['set','initiate','screen','read'].includes(stage)){
+    const hub=partner;
+    aim(p[hub],21.65,C+side*2.0,'handoff');
+    aim(p[h],20.25,C+side*2.6,'handoff');
+    if(m.cutter>=0&&stage==='read')aim(p[m.cutter],25.55,C-side*1.7,'cut',1.05);
+  }
+  if(w.pattern==='triangle'&&owner===h&&['set','initiate','read'].includes(stage)){
+    const corner=free.filter(i=>i!==partner).sort((a,b)=>cards[b].r[2]-cards[a].r[2])[0];
+    aim(p[partner],24.8,C+side*2.2,'post');
+    if(corner!=null)aim(p[corner],26.25,C+side*6.65,'space',.92);
+    aim(p[h],20.8,C+side*4.65,'advance',.9);
+  }
+  if(w.pattern==='elevator'&&owner===h&&['set','initiate','screen','read'].includes(stage)){
+    const other=free.filter(i=>i!==runner&&i!==screener).sort((a,b)=>cards[b].reb-cards[a].reb)[0];
+    if(other!=null){
+     m.elevatorOther=other;
+     aim(p[screener],22.3,C+side*2.7,'screen');
+     aim(p[other],22.3,C+side*4.2,'screen');
+     // Keep the gate stationary and sufficiently wide; only run through
+     // after both screeners have reached it. Contact is still adjudicated.
+     const open=[screener,other].every(i=>distance(p[i],{x:p[i].tx,y:p[i].ty})<.6&&length(p[i].vx,p[i].vy)<1.05);
+     aim(p[runner],open||w.screened?19.75:24.0,C+side*3.45,'offball',1.08);
     }
   }
   if(m.seal&&live&&stage!=='drive'){
@@ -209,6 +262,10 @@ function checkScreen(w,m,p,off,def,events){
   if(!pickPlays.includes(w.action)||!['initiate','screen'].includes(w.phase))return;
   const {screener,runner}=m;
   if(!p[screener]||!p[runner]||screener===runner)return;
+  if(w.pattern==='elevator'){
+    const gate=p[m.elevatorOther];
+    if(!gate||distance(gate,{x:gate.tx,y:gate.ty})>=.6||length(gate.vx,gate.vy)>=1.05)return;
+  }
   const a=p[screener],r=p[runner],rs=runner-off,ss=screener-off;
   const defender=def+w.map[rs],other=def+w.map[ss],d=p[defender];
   // A screen requires planted feet and the chased defender at the screener's
@@ -299,6 +356,10 @@ function defenseTargets(w,m,p,attack,defense,cards,owner,events){
       ?Math.min(speed*anticipation,Math.max(0,range-2.5)):0;
     const loading=loadingPaint&&!guarding&&j===m.lowMan;
     const mark=between(a,rim,radius+lead+(loading?2:0));
+    if(w.defensePattern==='ice'&&guarding&&!recovering&&Math.abs(a.y-C)>2.4){
+      // Force the sideline rather than a middle drive, paired with drop.
+      mark.y=a.y-Math.sign(a.y-C)*.8;
+    }
     if(recovering&&!press){
       // Crashers pay for turning back up court after chasing the previous miss.
       const late=w.crash==='crash'&&w.age<1.2&&(b.x<9||b.slot>=2);
@@ -544,7 +605,7 @@ function integrate(p,phase){
     const fitness=clamp(a.energy/100,0,1);
     const mobility=clamp((a.card.handle+a.card.d[0])/200,.30,1);
     a.maxSpeed=(4.1+2.1*mobility)*(.61+.39*fitness)*Math.max(1,a.pace);
-    a.acceleration=(5.4+4.3*mobility)*(.64+.36*fitness);
+    a.acceleration=(5.4+4.3*mobility)*(.64+.36*fitness)*(a.burst?1.12:1);
     const speed=Math.min(a.maxSpeed*Math.min(a.pace,1),Math.sqrt(d*a.acceleration*1.45),d*4);
     const f=speed/Math.max(.001,d);
     a.ux=dx*f;a.uy=dy*f;
@@ -639,6 +700,7 @@ export function movePlayers(world,cards,size){
       else aim(a,a.x,C+sign*2.97,'clear');
     }
   }
+  for(const a of p)if((w.rallied?.includes(a.team)||w.playerBoost?.[a.id]>=w.tick)&&a.action!=='idle'&&a.action!=='shoot'){a.pace*=1.12;a.burst=true}
   integrate(p,w.phase);
   for(const [i,a] of p.entries()){
     const b=w.players[i];

@@ -152,7 +152,7 @@ test('offline live checkpoints survive restart, settle once and retain the entir
   assert.equal(run.phase,'live');
   assert.equal(run.matches.length,0);
   assert.ok(run.live.frames.length);
-  assert.deepEqual(Object.keys(run.live).sort(),['courtBrains','finished','frames','names','playmakers','timeline']);
+  assert.deepEqual(Object.keys(run.live).sort(),['courtBrains','finished','frames','names','playmakers','tactical','timeline']);
   const reopened=createStores(db).expedition;
   assert.deepEqual(await reopened.get(id),run);
   assert.equal((await reopened.list()).runs[0].phase,'live');

@@ -34,4 +34,6 @@ jobs:
       - name: Desktop and mobile browser checks
         env:
           NODE_PATH: /tmp/arena-ui-deps/node_modules
-        run: node scripts/validate-compact-ui-browser.mjs
+        run: |
+          node scripts/validate-compact-ui-browser.mjs
+          node scripts/check-tactical-browser.mjs
