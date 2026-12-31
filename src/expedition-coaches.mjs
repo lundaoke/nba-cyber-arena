@@ -40,6 +40,7 @@ export const GM_DIRECTIVES=Object.freeze([
  {id:'trust',name:'教练自主判断',description:'解除当前经理建议，由教练根据场面调整打法'},
  {id:'rest',name:'保护体力',description:'扩大轮换，优先体力充足球员，合理控制节奏'},
  {id:'paint',name:'发挥内线优势',description:'优先内线阵容，增加低位和顺下机会'},
+ {id:'rebound',name:'加强篮板与冲抢',description:'优先篮板能力、增加进攻篮板冲抢，可能牺牲回防速度'},
  {id:'three',name:'加强三分',description:'优先安排射手，利用无球掩护和挡拆外弹创造三分机会'},
  {id:'arc',name:'限制对方三分',description:'优先外线防守与适合换防的球员'},
  {id:'tempo',name:'加快节奏',description:'更多转换、主动抢机会'},
@@ -48,10 +49,10 @@ export const GM_DIRECTIVES=Object.freeze([
  {id:'win',name:'全力争胜',description:'关键阶段优先当前场上最佳可用阵容'},
  {id:'star',name:'加强巨星使用',description:'提升教练核心使用能力，优先合适的核心攻坚，不改变球员能力'},
  {id:'morale',name:'稳定球队士气',description:'更及时识别对方得分势头并使用合法暂停'},
- {id:'teamwork',name:'加强团队配合',description:'优先位置互补、传切及角色参与'},
+ {id:'teamwork',name:'加强传切配合',description:'优先位置互补；条件满足时增加无球掩护或手递手，安排空切与拉开空间'},
  {id:'defensive',name:'加强防守布置',description:'提升对手攻击方式识别与防守调整'},
- {id:'adaptive',name:'加强临场应变',description:'提高发现错位与落后情况下的调整意识'},
- {id:'offensive',name:'加强进攻构建',description:'根据阵容和对手防守选择合理进攻侧重点'}
+ {id:'adaptive',name:'复查攻防对位',description:'提高教练识别不利对位的敏感性；有明确依据才调整既定打法'},
+ {id:'offensive',name:'寻找内外线得分优势',description:'比较己方五人进攻与对手防守能力，有优势时改变主攻区域和战术'}
 ]);
 export const OPENING_STRATEGIES=Object.freeze([
  {id:'coach',name:'教练推荐',description:'按教练风格、核心和当前战术匹配首发'},
@@ -94,6 +95,7 @@ function selectFive(view,coach,directive,openingStar,a,focus,opening=null){
    const pos=(fit?19*fit:p.pos.some(k=>Math.abs(k-slot)===1)?3:-9)*(1+(a.teamwork.effective-80)*.006);
    let v=quality(p)*.52+specialty(p,coach.fit)*.48+pos+(energy-80)*fatigue-time*minutes*(urgency&&coach.rotation!=='equal'?.4:1)+(current.has(p.n)?continuity:0);
    if(pf>=5&&!late)v-=14;if(directive==='paint'&&slot>=3)v+=.3*(r(p,3)+p.reb-150);
+   if(directive==='rebound')v+=.85*(numeric(p.reb)-75)+(slot>=3?.15*(d(p,2)-75):0);
    if(directive==='arc')v+=(d(p,0)-75)*.5;
    if(directive==='three')v+=(r(p,2)-75)*.5;
    v+=Math.max(0,quality(p)-78)*Math.max(0,a.stars.effective-70)*.013;
@@ -141,7 +143,7 @@ export function recommendOpeningFive(view,id,directive='trust',openingStar=null,
 export function createExpeditionCoach(id,directive='trust',openingStar=null,focusOverride=undefined,opening=null){
  const c=coachProfile(id);if(!GM_DIRECTIVES.some(x=>x.id===directive))throw Error('未知总经理指令');
  const focus=focusOverride===undefined?DIRECTIVE_FOCUS[directive]:focusOverride,a=coachAbilities(c.id,focus);
- const choose=async view=>{
+ const choose=view=>{
   const lineup=selectFive(view,c,directive,openingStar,a,focus,opening),line=lineup.map(n=>view.ownRoster.find(p=>p.n===n));
   const ball=[...line].sort((a,b)=>b.pass*.6+b.handle*.4-(a.pass*.6+a.handle*.4));
   const lead=view.score[view.side]-view.score[1-view.side],late=view.quarter>=4&&view.clock<=360;
@@ -153,6 +155,7 @@ export function createExpeditionCoach(id,directive='trust',openingStar=null,focu
    if(options[0][1]>threshold){emphasis=options[0][0];playFocus=emphasis==='perimeter'?'offball':emphasis==='post'?'post':'roll'}
   }
   if(directive==='paint'){emphasis='post';playFocus=c.focus==='roll'?'roll':'post'}
+  if(directive==='rebound')crash='crash';
   if(directive==='rest'){pace=Math.min(0,pace);crash='retreat'}
   if(directive==='tempo')pace=1;
   if(directive==='control')pace=-1;
@@ -197,6 +200,8 @@ export function createExpeditionCoach(id,directive='trust',openingStar=null,focu
    const star=[...line].sort((a,b)=>quality(b)-quality(a))[0];tactics[star.n]={...(tactics[star.n]??{role:'balanced'}),usage:'high'};
   }
   if((directive==='teamwork'||focus==='teamwork')&&a.teamwork.effective>=85){
+   // A concrete preference for off-ball movement rather than only an ability label.
+   if(directive==='teamwork'){playFocus=line.some(p=>p!==organizer&&r(p,2)>=82)?'offball':'handoff';emphasis='balanced';if(tactics[organizer.n]?.playbook)tactics[organizer.n].playbook=authorizedBook(organizer,[playFocus,...book]);}
    const partner=line.filter(p=>p.n!==organizer.n&&!tactics[p.n]).sort((x,y)=>y.r[2]-x.r[2])[0];
    if(partner)tactics[partner.n]={role:partner.r[2]>=82?'spacer':'cutter',usage:'normal'};
   }
@@ -219,5 +224,5 @@ export function createExpeditionCoach(id,directive='trust',openingStar=null,focu
   }
   return validatePlan(final,view);
  }
- return Object.assign(choose,{responseLevel:directive==='arc'?null:defenseLevel(a)});
+ return Object.assign(async view=>choose(view),{preview:choose,responseLevel:directive==='arc'?null:defenseLevel(a)});
 }

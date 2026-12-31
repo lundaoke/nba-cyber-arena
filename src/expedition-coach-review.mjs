@@ -18,7 +18,7 @@ function replacement(view,old,delta){
  const options=[];
  if(energy>0&&energy<51&&!late)options.push('rest');
  if(delta.oppThree>=2&&delta.defense>1.15)options.push('arc');
- if(delta.reb< -2)options.push('paint');
+ if(delta.reb< -2)options.push('rebound');
  if(delta.to>=2)options.push('control');
  if(delta.defense>1.45)options.push('defensive');
  if(delta.offense<.9){
