@@ -1,3 +1,4 @@
+import {newPlayerSimulation} from './simulate.mjs';
 import {expeditionHistorySummaries,expeditionHistoryRecord} from './expedition-history.mjs';
 /** Server-owned local Expedition saves. Atomic, revision-checked replacements. */
 import {randomUUID} from 'node:crypto';
@@ -117,7 +118,7 @@ export function createExpeditionStore({directory=null,stock}={}){
   },
   create(input){
    const now=new Date().toISOString(),id=randomUUID();
-   const x={id,createdAt:now,updatedAt:now,state:createExpedition({seed:input.seed,difficulty:input.difficulty,rules:input.rules,simulation:input.simulation,stock,template:input.template,poolPreset:input.poolPreset,challenge:input.challenge,opponentBoostEnabled:input.opponentBoostEnabled,heartMode:true,fullDraft:true,legendStories:input.legendStories??false,gmDecisionMode:input.gmDecisionMode??'off',seriesFormat:input.seriesFormat??'auto',conquestEnabled:input.conquestEnabled??false})};
+   const x={id,createdAt:now,updatedAt:now,state:createExpedition({seed:input.seed,difficulty:input.difficulty,rules:input.rules,simulation:newPlayerSimulation(input.simulation),stock,template:input.template,poolPreset:input.poolPreset,challenge:input.challenge,opponentBoostEnabled:input.opponentBoostEnabled,heartMode:true,fullDraft:true,legendStories:input.legendStories??false,gmDecisionMode:input.gmDecisionMode??'off',seriesFormat:input.seriesFormat??'auto',conquestEnabled:input.conquestEnabled??false})};
    commit(x);return view(x)
   },
   get(id){return view(read(id))},

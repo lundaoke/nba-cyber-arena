@@ -63,7 +63,8 @@ function memory(){
  return {get,list:name=>structuredClone([...table(name).values()]),update(names,id,fn){const writes=[];function put(name,id,value){assert.ok(names.includes(name));const copy=structuredClone(value);writes.push(()=>table(name).set(key(id),copy))}const result=fn(get(names[0],id),{put,add:put});for(const write of writes)write();return result},close(){}};
 }
 async function play(store){
- let r=await store.create({seed:41,challenge:'underdog'});
+ let r=await store.create({seed:41,challenge:'underdog',simulation:'classic'});
+ assert.equal(r.simulation,'spatial');
  assert.equal(r.challenge.id,'underdog');
  r=await store.action(r.id,{revision:r.revision,type:'hireCoach',id:r.coachOffer.find(x=>x.id!=='grandma').id});
  while(r.phase==='draft')r=await store.action(r.id,{revision:r.revision,type:'draft',id:r.offer[0].id});

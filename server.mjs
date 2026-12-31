@@ -10,7 +10,7 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { createLocalAvatars } from './src/avatars.mjs';
 import { database } from './src/data.mjs';
-import { playGame, summarize, normalizeSimulation } from './src/simulate.mjs';
+import { playGame, summarize, newPlayerSimulation } from './src/simulate.mjs';
 import { normalizeRules } from './src/officiating.mjs';
 import { ruleCoach, validatePlan } from './src/coach.mjs';
 import { createDraft, getDraftView, pickPlayer, countryEligibility } from './src/draft.mjs';
@@ -105,7 +105,7 @@ function normalizeConfig(input, models, fixedRoster=false) {
  });
  if(input.conquest===true&&seats.some(x=>x.countryPool!=='all'))throw err('国籍限定阵容不支持跨队夺将');
  if(mode==='auction'&&(decades.length||seats.some(x=>x.era||x.countryPool!=='all')||input.conquest===true))throw err('拍卖选秀暂只支持不限制年代或国籍的全球池，且不支持夺将');
- return {teamCount,rosterSize,rounds,seriesBestOf,pauseBetween,draftSeconds,mode,budget:['budget','auction'].includes(mode)?budget:undefined,decades,groupCounts,seats,conquest:input.conquest===true,rules:normalizeRules(input.rules),simulation:normalizeSimulation(input.simulation)};
+ return {teamCount,rosterSize,rounds,seriesBestOf,pauseBetween,draftSeconds,mode,budget:['budget','auction'].includes(mode)?budget:undefined,decades,groupCounts,seats,conquest:input.conquest===true,rules:normalizeRules(input.rules),simulation:newPlayerSimulation(input.simulation)};
 }
 export function createArenaServer({pool=database.players,models=modelConfig(),planFactory,customPlayerFile=null,historyDirectory=null,expeditionDirectory=null,avatarDir,avatarOverrideDir=fileURLToPath(new URL('./web/custom-avatars/',import.meta.url))}={}) {
  models={...models};

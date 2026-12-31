@@ -67,9 +67,9 @@ try{
    assert.match(await page.locator('.draft-budget').innerText(),/达到规划范围/);
    await page.locator('.scout-panel').waitFor();assert.ok(await page.locator('.scout-panel .insight').count()>0);
    assert.ok(await page.locator('.scout-panel .insight').count()<=3);
-   const command=page.locator('[data-act=scoutDirective]:not([disabled])').first();
+   const command=page.locator('[data-recommended-directive]').first();
    if(await command.count()){
-    const desired=await command.getAttribute('data-directive');await command.click();await page.waitForFunction(x=>document.querySelector('#exp-directive')?.value===x,desired);
+    const desired=await command.getAttribute('data-recommended-directive');await page.locator('#exp-directive').click();if(!await page.locator('[data-act=chooseDirective][data-directive="'+desired+'"]').count())await page.locator('[data-act=directiveCategory][data-advanced="1"]').click();await page.locator('[data-act=chooseDirective][data-directive="'+desired+'"]').click();await page.waitForFunction(x=>document.querySelector('#exp-directive')?.value===x,desired);
    }
    await shot('scouting');
    await click('play');await page.locator('#floor').waitFor();

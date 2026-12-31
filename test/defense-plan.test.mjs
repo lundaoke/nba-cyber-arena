@@ -124,8 +124,11 @@ test('manual coaches submit play focus, double and switchAll through HTTP after 
   assert.equal(s.phase,'finished',s.error);
   const {decisions,history}=s.matches[0].result;
   const events=history.flatMap(h=>h.events??[]);
-  assert.ok(events.some(e=>e.team===1&&e.response==='double'&&e.doubleTarget===s.draft.teams[1][0]&&e.helper&&e.leftOpen));
-  assert.ok(events.some(e=>e.team===0&&e.response==='switchAll'&&e.switchFrom&&e.switchTo));
+  assert.equal(s.matches[0].result.simulation,'spatial');
+  // Spatial records actual trap and screen-switch motion events rather than
+  // classic's abstract response markers. Verify the real participants.
+  assert.ok(events.some(e=>e.team===1&&e.event==='double'&&e.p===s.draft.teams[1][0]&&e.helper&&e.leftOpen));
+  assert.ok(events.some(e=>e.team===0&&e.event==='switch'&&e.p&&e.screener&&e.def));
   assert.equal(submitted,decisions.length*2);
   for(const {plans:[home,away]} of decisions){
     assert.equal(home.playFocus,'offball');

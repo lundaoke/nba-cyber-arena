@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { createStores } from '../runtime/stores.mjs';
 import { generateCustomPlayer } from '../../src/custom-player.mjs';
 import { playGame } from '../../src/simulate.mjs';
+import {spatialMatchReplay} from '../../src/history-store.mjs';
+import {createHash} from 'node:crypto';
+const replayDigest=match=>createHash('sha256').update(JSON.stringify(spatialMatchReplay(match))).digest('hex');
 import { createExpedition, expeditionAction } from '../../src/expedition.mjs';
 import { mechanismRosters } from '../../test-support/mechanism-rosters.mjs';
 
@@ -144,7 +147,7 @@ test('offline live checkpoints survive restart, settle once and retain the entir
   const db=memory(),first=createStores(db).expedition;
   const ready=await draftRoster(first,await startDraft(first));
   const {id}=ready;
-  const expected=await expeditionAction(db.get('runs',id).state,{revision:ready.revision,type:'play'});
+  const expected=replayDigest((await expeditionAction(db.get('runs',id).state,{revision:ready.revision,type:'play'})).matches[0]);
   let run=await act(first,ready,'liveStart');
   assert.equal(run.phase,'live');
   assert.equal(run.matches.length,0);
@@ -157,17 +160,18 @@ test('offline live checkpoints survive restart, settle once and retain the entir
   assert.equal(race.filter(x=>x.status==='fulfilled').length,1);
   assert.equal(race.find(x=>x.status==='rejected').reason.status,409);
   run=await reopened.get(id);
-  for(let n=0;!run.live.finished;n++){
-    assert.ok(n<200,'live progression must terminate');
-    run=await act(reopened,run,'liveNext');
-  }
-  // The last visible segment is resumable but has not yet been settled.
+  // Spatial replays carry thousands of frame rows. Finish each remaining
+  // period through the normal UI fast path after proving the resumable
+  // checkpoint above; avoid cloning a full running replay for every tick.
+  let last;
   const final=createStores(db).expedition;
-  assert.deepEqual(await final.get(id),run);
-  assert.equal((await final.list()).runs[0].played,0);
-  await assert.rejects(final.match(id,0),{status:404});
-  const last=run;
-  run=await act(final,last,'liveNext');
+  for(let n=0;run.phase==='live';n++){
+    assert.ok(n<30,'live progression must terminate');
+    last=run;
+    assert.equal((await final.list()).runs[0].played,0);
+    await assert.rejects(final.match(id,0),{status:404});
+    run=await act(final,run,'liveNext',{fast:!run.live.intermission&&!run.live.finished});
+  }
   await assert.rejects(act(reopened,last,'liveNext'),{status:409});
   assert.equal(run.phase,'review');
   assert.deepEqual(await reopened.get(id),run);
@@ -175,7 +179,7 @@ test('offline live checkpoints survive restart, settle once and retain the entir
   assert.equal(run.phase,'postgame');
   assert.equal(run.matches.length,1);
   assert.equal(run.postOffer.length,2);assert.ok(run.postCard);
-  assert.deepEqual(await final.match(id,0),expected.matches[0]);
+  assert.equal(replayDigest(await final.match(id,0)),expected);
   const offer=run.postOffer,card=run.postCard;
   assert.equal(run.singleRefreshes,Number(run.matches[0].winner===0));
   if(run.singleRefreshes){
@@ -192,7 +196,7 @@ test('offline live checkpoints survive restart, settle once and retain the entir
   assert.equal(run.roster.filter(p=>p.id===signed).length,1);
   assert.equal(run.postOffer,null);
   assert.deepEqual(await final.get(id),run);
-  assert.deepEqual(await final.match(id,0),expected.matches[0]);
+  assert.equal(replayDigest(await final.match(id,0)),expected);
 });
 
 test('legacy version-1 run resumes without redrafting and its old replay survives the next game',async()=>{

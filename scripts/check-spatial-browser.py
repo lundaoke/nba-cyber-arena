@@ -67,7 +67,7 @@ def run_lab():
     trace('lab ok')
 def run_game():
     p.goto(url,wait_until='domcontentloaded')
-    L('#exp-simulation').select_option('spatial')
+    expect(L('#exp-simulation')).to_have_count(0)
     L('#exp-gm-events').uncheck()
     p.get_by_text('指定种子',exact=True).click()
     L('#exp-seed').fill(str(args.seed))

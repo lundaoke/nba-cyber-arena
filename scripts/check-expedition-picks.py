@@ -143,6 +143,7 @@ def check(page, base, temp, width, seed):
         expect(locate('#exp-dialog')).not_to_be_visible()
         return updated
 
+    locate('.pregame-resources summary').click()
     opened = post(locate('[data-act=recruitOpen]:not([data-scout])'))
     assert opened['cards']['recruit'] == 2
     old = verify_recruits(opened, 3)
@@ -156,11 +157,13 @@ def check(page, base, temp, width, seed):
     after = verify_recruits(shuffled, 3)
     assert not set(new).intersection(after)
     action('defer').click()
+    locate('.pregame-resources summary').click()
     expect(action('recruitOpen')).to_be_visible()
     action('recruitOpen').click()
     verify_recruits(shuffled, 3)
     sign(shuffled)
 
+    locate('.pregame-resources summary').click()
     scouted = post(locate('[data-act=recruitOpen][data-scout="1"]'))
     assert scouted['cards']['scout'] == 0
     verify_recruits(scouted, 5)

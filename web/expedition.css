@@ -443,7 +443,7 @@ dialog::backdrop{background:#070c0de0}
 /* Compact, actionable panels; the chart itself opens accessible details. */
 .making-decision #exp-route,.making-decision #exp-heart-series,.making-decision #exp-challenge-progress,.making-decision #exp-notice{display:none!important}
 .making-decision .exp-top{margin-bottom:8px;gap:6px}.making-decision .exp-top h2{font-size:20px;margin:2px 0}.making-decision #exp-sub{font-size:12px;letter-spacing:0}
-.expedition button.draft-charts,.expedition button.decision-chart{display:block;width:100%;text-align:left;white-space:normal;padding:10px 12px;border:1px solid #405452;border-radius:12px;background:#1b2627;color:var(--text);margin:8px 0;box-shadow:none}
+.expedition button.draft-charts,.expedition .decision-chart{display:block;width:100%;text-align:left;white-space:normal;padding:10px 12px;border:1px solid #405452;border-radius:12px;background:#1b2627;color:var(--text);margin:8px 0;box-shadow:none}
 .chart-heading,.decision-score,.decision-meta{display:flex;justify-content:space-between;align-items:center;gap:8px}.chart-heading strong{font-size:15px}.chart-heading small,.chart-hint{font-size:11px!important;line-height:1.3;color:var(--muted)}
 .draft-chart-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;gap:10px;max-width:490px;margin:auto}
 .roster-radar{width:100%;max-height:146px;display:block}.roster-radar text{font:9.5px system-ui;fill:#c3d3cf}
@@ -558,7 +558,7 @@ dialog::backdrop{background:#070c0de0}
 .watching-live #exp-title{display:none}
 .compact-live-page :is(#exp-route,#exp-heart-series,#exp-challenge-progress,#exp-notice){display:none!important}
 #exp-live-status{margin:0 0 5px}
-.expedition button.live-status-strip{display:grid;width:100%;margin:0;padding:5px 6px;border:1px solid #435759;border-radius:9px;background:#1c2829;gap:4px;text-align:left;white-space:normal}
+.expedition .live-status-strip{display:grid;width:100%;margin:0;padding:5px 6px;border:1px solid #435759;border-radius:9px;background:#1c2829;gap:4px;text-align:left;white-space:normal}
 .live-status-side{display:grid;grid-template-columns:27px repeat(5,minmax(0,1fr));gap:4px;align-items:center;min-width:0}
 .live-status-side>b{font-size:11px;white-space:nowrap;color:#ffbd69}
 .live-status-side.side-1>b{color:#86d7cb}
@@ -630,7 +630,7 @@ dialog::backdrop{background:#070c0de0}
    tracking controls when the user asks to display routes. */
 .compact-live-page .tracking:not(.show-routes) .tracking-players{display:none}
 .compact-live-page #exp-live-status{margin-bottom:3px}
-.compact-live-page button.live-status-strip{padding-block:4px;gap:3px}
+.compact-live-page .live-status-strip{padding-block:4px;gap:3px}
 .compact-live-page .exp-top{margin-bottom:3px}
 .compact-live-page .spatial-plan>summary{min-height:36px;display:flex;align-items:center}
 @media(max-width:600px){
@@ -833,3 +833,40 @@ dialog::backdrop{background:#070c0de0}
  .starter-setup .point-allocation{gap:5px}
  .starter-setup .starter-row{row-gap:0}
 }
+
+/* One team-management workspace: section tabs are stable, controls stay
+   scoped to their object, and the single commit is available from every tab. */
+.team-management-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:4px 0 12px;padding:5px;border:1px solid #405454;border-radius:10px;background:#1c292b}
+.team-management-tabs button{min-width:0;min-height:42px;padding:6px 4px;font-size:clamp(12px,3.3vw,15px);white-space:normal}
+.team-management-tabs button[aria-pressed=true]{border-color:#ffb35b;color:#ffcf8c;background:#403529}
+.team-management [data-team-content][hidden]{display:none!important}
+.team-management [data-team-content] h3{margin:5px 0 10px;color:#ffbd69}
+.team-management .starter-top label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;width:100%}
+.team-management .starter-top select{width:100%;max-width:none}
+#starter-lineup-rows{display:grid;gap:7px;margin:9px 0}
+.team-management .starter-slot{display:grid;grid-template-columns:minmax(80px,.75fr) minmax(0,1.6fr);align-items:center;gap:8px;margin:0;padding:5px 0;border-bottom:1px solid #354949}
+.team-management .starter-slot span{font-size:13px;color:#ffbd69}
+.team-management .starter-identity{min-width:0;overflow-wrap:anywhere}
+.team-management .starter-identity small{display:block;color:#a8d4ca;font-size:11px}
+.team-management .starter-identity strong{display:block;line-height:1.3;font-size:13px}
+.team-management .starter-role-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.team-management .starter-role-top button{font-size:12px;white-space:normal}
+.team-management-save{flex:none;background:#151d1f;padding:8px 0 3px;border-top:1px solid #405454;margin-top:8px}
+.team-management-save small{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}
+.team-management-save button{width:100%;min-height:42px}
+#starter-rotation p{margin:5px 0;overflow-wrap:anywhere}
+@media(max-width:420px){.team-management-tabs{gap:3px;padding:4px}.team-management-tabs button{font-size:12px;padding:4px 3px}.team-management .starter-slot{grid-template-columns:82px minmax(0,1fr)}.team-management .starter-slot select{font-size:13px}}
+
+/* Fixed dialog header, tabs and commit row; scroll only the selected panel.
+   They must not cover the final player's input or reserve text. */
+#exp-dialog.team-management-dialog[open]{height:min(86vh,780px);display:flex;flex-direction:column;overflow:hidden;padding-bottom:10px}
+.team-management-dialog .dialog-head{flex:none;position:static}
+.team-management-dialog #exp-detail{min-height:0;flex:1;display:flex;overflow:hidden}
+.team-management-dialog .team-management{display:flex;flex-direction:column;min-height:0;width:100%;max-width:720px;margin:0 auto}
+.team-management-dialog .team-management-tabs{flex:none}
+.team-management-dialog [data-team-content]{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding-bottom:8px;overscroll-behavior:contain}
+.pregame-resources{border:1px solid #405454;border-radius:10px;background:#1c292b;margin:8px 0;padding:9px}
+.pregame-resources summary{color:#a8d4ca;font-weight:700;cursor:pointer;padding:4px}
+.pregame-resources .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pregame-resources .actions button{flex:1 1 40%;min-width:0;white-space:normal}
+.gm-event .lineup-overview{margin:8px 0}

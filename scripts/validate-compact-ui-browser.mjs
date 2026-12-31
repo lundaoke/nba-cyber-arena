@@ -47,6 +47,7 @@ async function mirrorDetails(page,base,dir,mobile=false){
   for(const [source,card,open] of [['opponent',opp,'[data-act=opponent]'],['roster',own,'#exp-team'],['opponent',control,'[data-act=opponent]']]){
    for(const selector of ['.portrait-detail','.player-radar-button']){
     await page.locator(open).click();
+    if(source==='roster'&&await page.locator('[data-team-panel=roster]').count())await page.locator('[data-team-panel=roster]').click();
     await page.locator('#exp-dialog '+selector+'[data-id="'+card.id+'"]').click();
     assert.equal(await page.locator('#exp-dialog-title').innerText(),(source==='opponent'?'对方':'我方')+' · '+card.name+' · 球员详情');
     assert.equal(await page.locator('#exp-detail .skills b').allTextContents().then(a=>a.join('|')),Object.values(card.skills).map(x=>abilityDisplay(Math.min(100,x)).label).join('|'));
@@ -128,9 +129,8 @@ try{
    await page.locator('#exp-challenge').selectOption('none');
    await page.locator('details').filter({has:page.locator('#exp-seed')}).locator('summary').click();
    await page.locator('#exp-seed').fill('42');
-   assert.equal(await page.locator('#exp-simulation').inputValue(),'spatial');
-   const spatial=mobile;
-   await page.locator('#exp-simulation').selectOption(spatial?'spatial':'classic');
+   assert.equal(await page.locator('#exp-simulation').count(),0);
+   const spatial=true;
    await page.locator('#exp-new').click();
    const coaches=page.locator('[data-act=refreshCoach]');
    await coaches.first().waitFor();
@@ -211,13 +211,13 @@ try{
    if(await scout.count()){await closed(scout);await scout.locator('summary').click();assert.ok(await scout.locator('.insight').count()>0);await scout.locator('summary').click();}
    assert.ok(!(await page.locator('#exp-decision').innerText()).includes('系列内疲劳；对手结束后'));
    await fit();
-   await page.locator('[data-act=lineupMenu]').click();await page.locator('.starter-cores summary').click();
+   await page.locator('#exp-team').click();await page.locator('[data-team-panel=cores]').click();
    const coreBox=page.locator('#exp-dialog .core-picker'),coreIds=await coreBox.locator('[data-core-role=first] option').evaluateAll(o=>o.map(x=>x.value).filter(Boolean));
    await coreBox.locator('[data-core-role=first]').selectOption(coreIds[0]);await coreBox.locator('[data-core-role=second]').selectOption(coreIds[0]);await page.locator('[data-act=saveStarters]').click();
    assert.match(await coreBox.locator('.core-error').innerText(),/重复/);
    await coreBox.locator('[data-core-role=second]').selectOption(coreIds[1]);await coreBox.locator('[data-core-role=auxiliary]').selectOption(coreIds[2]);await page.locator('[data-act=saveStarters]').click();
    await page.locator('#exp-dialog').waitFor({state:'hidden'});assert.match(await page.locator('#exp-decision .core-overview').innerText(),/经理指定.*双核/s);
-   await page.locator('[data-act=lineupMenu]').click();await page.locator('.starter-cores summary').click();await page.locator('#exp-dialog [data-core-auto]').click();await page.locator('[data-act=saveStarters]').click();
+   await page.locator('#exp-team').click();await page.locator('[data-team-panel=cores]').click();await page.locator('#exp-dialog [data-core-auto]').click();await page.locator('[data-act=saveStarters]').click();
    await page.locator('#exp-dialog').waitFor({state:'hidden'});assert.match(await page.locator('#exp-decision .core-overview').innerText(),/教练推荐/);
    // Ready-mode custom two-tier picker uses existing IDs, not a native dropdown.
    await page.locator('#exp-directive').click();
@@ -260,7 +260,7 @@ try{
     assert.ok(geometry.stripTop<geometry.headerTop);await fit();
     if(process.env.SCREEN_DIR)await page.screenshot({path:join(process.env.SCREEN_DIR,'live-'+width+'.png')});
    }
-   await page.locator('#exp-live-status button').click();
+   await page.locator('#exp-team').click();
    for(const t of [0,1]){
     await page.locator('#exp-dialog [data-tab="'+t+'"]').click();
     const panel=page.locator('#exp-dialog [data-stat-panel="'+t+'"] .player-lines').first();
